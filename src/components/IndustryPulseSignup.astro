@@ -19,10 +19,15 @@ const isEnd = placement === 'end';
 		</p>
 	</div>
 	<form
-		target="_blank"
 		action="https://assets.mailerlite.com/jsonp/2832235/forms/205443180328388097/subscribe"
 		method="post"
 		class="pulse-signup-form"
+		data-nl-form
+		data-nl-placement={`pulse_${placement}`}
+		data-nl-success-heading="You’re on the list."
+		data-nl-success-body="Next week’s edition will land in your inbox."
+		data-nl-success-link="Read this week’s"
+		data-nl-success-href="/blog/"
 	>
 		<label for={fieldId}>Email address</label>
 		<div class="newsletter-fields">

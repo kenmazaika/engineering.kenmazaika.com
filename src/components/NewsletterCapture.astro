@@ -1,0 +1,108 @@
+---
+// Newsletter capture UX.
+//
+// MailerLite's JSONP endpoint answers a form POST with raw JSON. Previously each
+// form posted with target="_blank", so subscribers got a new tab containing
+// {"success":true}. This script intercepts the submit, posts the same payload
+// with fetch(mode:'no-cors'), and swaps the form for an inline success panel.
+//
+// Progressive enhancement: if this script never runs, the form still posts to
+// MailerLite exactly as before.
+//
+// Analytics is untouched: NewsletterAnalytics.astro fires newsletter_form_submit
+// from a capture-phase listener that runs before this one.
+---
+
+<script>
+	(() => {
+		const w = window as unknown as { __nlCaptureBound?: boolean };
+		if (w.__nlCaptureBound) return;
+		w.__nlCaptureBound = true;
+
+		const panelFor = (form: HTMLFormElement) => {
+			const heading = form.dataset.nlSuccessHeading || 'You’re on the list.';
+			const body =
+				form.dataset.nlSuccessBody ||
+				'Check your inbox — if there’s a confirmation link, one click and you’re set.';
+			const linkLabel = form.dataset.nlSuccessLink || 'Read the latest while you wait';
+			const linkHref = form.dataset.nlSuccessHref || '/blog/';
+
+			const panel = document.createElement('div');
+			panel.className = 'nl-success';
+			panel.setAttribute('role', 'status');
+			panel.setAttribute('aria-live', 'polite');
+			panel.innerHTML = `
+				<span class="nl-success-icon" aria-hidden="true">
+					<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5l3.6 3.6 7.4-8.2"/></svg>
+				</span>
+				<div class="nl-success-copy">
+					<p class="nl-success-title"></p>
+					<p class="nl-success-body"></p>
+					<p class="nl-success-link"><a></a></p>
+				</div>`;
+			panel.querySelector('.nl-success-title')!.textContent = heading;
+			panel.querySelector('.nl-success-body')!.textContent = body;
+			const a = panel.querySelector('.nl-success-link a') as HTMLAnchorElement;
+			a.href = linkHref;
+			a.textContent = `${linkLabel} →`;
+			return panel;
+		};
+
+		const finish = (form: HTMLFormElement) => {
+			if (form.dataset.nlDone === '1') return;
+			form.dataset.nlDone = '1';
+			const panel = panelFor(form);
+			// Insert BEFORE the form: in the 3-column homepage strip the panel then
+			// takes the form's grid cell instead of wrapping to a new row.
+			form.insertAdjacentElement('beforebegin', panel);
+			form.hidden = true;
+		};
+
+		const fail = (form: HTMLFormElement) => {
+			if (form.dataset.nlDone === '1') return;
+			const panel = document.createElement('div');
+			panel.className = 'nl-success is-error';
+			panel.setAttribute('role', 'alert');
+			panel.innerHTML = `
+				<span class="nl-success-icon" aria-hidden="true">!</span>
+				<div class="nl-success-copy">
+					<p class="nl-success-title">That didn’t go through.</p>
+					<p class="nl-success-body">Check your connection and try again — or email me directly and I’ll add you.</p>
+				</div>`;
+			form.insertAdjacentElement('beforebegin', panel);
+			form.hidden = true;
+		};
+
+		document.addEventListener(
+			'submit',
+			(event) => {
+				const form = event.target as HTMLFormElement | null;
+				if (!form || !form.matches('form[data-nl-form]')) return;
+				if (form.dataset.nlDone === '1') {
+					event.preventDefault();
+					return;
+				}
+				event.preventDefault();
+
+				const action = form.getAttribute('action');
+				if (!action) return;
+
+				// Keep the button from being clicked twice while the request is in flight.
+				const button = form.querySelector('button[type="submit"]') as HTMLButtonElement | null;
+				if (button) {
+					button.disabled = true;
+					button.dataset.label = button.textContent || '';
+					button.textContent = 'Sending…';
+				}
+
+				const data = new URLSearchParams();
+				new FormData(form).forEach((value, key) => data.append(key, String(value)));
+
+				fetch(action, { method: 'POST', mode: 'no-cors', body: data })
+					.then(() => finish(form))
+					.catch(() => fail(form));
+			},
+			{ capture: false },
+		);
+	})();
+</script>
