@@ -52,7 +52,7 @@ const offer = OFFERS[campaign];
 		<p class="nl-popup-copy">{offer.copy}</p>
 		<form
 			class="nl-popup-form"
-				action="https://assets.mailerlite.com/jsonp/2832235/forms/205443179908957681/subscribe"
+				action="/api/subscribe"
 			method="post"
 			data-nl-form
 			data-nl-placement={`popup_${campaign}`}
@@ -60,7 +60,9 @@ const offer = OFFERS[campaign];
 			<label class="nl-popup-label" for="nl-popup-email">Email address</label>
 			<div class="nl-popup-fields">
 				<input type="email" name="fields[email]" id="nl-popup-email" autocomplete="email" placeholder="you@example.com" required />
-				<input type="hidden" name="ml-submit" value="1" />
+				<input type="hidden" name="list" value={campaign === 'start' ? 'start' : campaign === 'obsidian' ? 'loop' : 'newsletter'} />
+				<input type="hidden" name="hp" value="" tabindex="-1" autocomplete="off" aria-hidden="true" />
+				<input type="hidden" name="ts" value="0" data-nl-ts />
 				{offer.fields.map((f) => <input type="hidden" name={f.name} value={f.value} />)}
 				<button type="submit">{offer.cta}</button>
 			</div>

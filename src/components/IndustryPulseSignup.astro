@@ -19,7 +19,7 @@ const isEnd = placement === 'end';
 		</p>
 	</div>
 	<form
-		action="https://assets.mailerlite.com/jsonp/2832235/forms/205443180328388097/subscribe"
+		action="/api/subscribe"
 		method="post"
 		class="pulse-signup-form"
 		data-nl-form
@@ -32,7 +32,9 @@ const isEnd = placement === 'end';
 		<label for={fieldId}>Email address</label>
 		<div class="newsletter-fields">
 			<input type="email" name="fields[email]" id={fieldId} autocomplete="email" placeholder="you@company.com" required />
-			<input type="hidden" name="ml-submit" value="1" />
+			<input type="hidden" name="list" value="pulse" />
+			<input type="hidden" name="hp" value="" tabindex="-1" autocomplete="off" aria-hidden="true" />
+			<input type="hidden" name="ts" value="0" data-nl-ts />
 			<button type="submit">Send me next week’s edition</button>
 		</div>
 		<p class="newsletter-note">One email per edition. Unsubscribe anytime.</p>

@@ -100,7 +100,7 @@ const parts = [
 
 					<form
 						class="nftl-form"
-				action="https://assets.mailerlite.com/jsonp/2832235/forms/205439923929482916/subscribe"
+				action="/api/subscribe"
 						method="post"
 						data-nl-form
 						data-nl-placement="loop_breakdown_page"
@@ -108,7 +108,9 @@ const parts = [
 						<label class="sr-only" for="email-hero">Your email</label>
 						<input id="email-hero" type="email" name="fields[email]" placeholder="Your email" required />
 						<input type="hidden" name="metadata__course" value="agent-vault-7day" />
-						<input type="hidden" name="ml-submit" value="1" />
+						<input type="hidden" name="list" value="loop" />
+						<input type="hidden" name="hp" value="" tabindex="-1" autocomplete="off" aria-hidden="true" />
+						<input type="hidden" name="ts" value="0" data-nl-ts />
 						<button type="submit">Get the breakdown</button>
 					</form>
 
@@ -155,7 +157,7 @@ const parts = [
 				</p>
 				<form
 					class="nftl-form nftl-form-center"
-				action="https://assets.mailerlite.com/jsonp/2832235/forms/205439923929482916/subscribe"
+				action="/api/subscribe"
 					method="post"
 					data-nl-form
 					data-nl-placement="loop_breakdown_page"
@@ -163,7 +165,9 @@ const parts = [
 					<label class="sr-only" for="email-cta">Your email</label>
 					<input id="email-cta" type="email" name="fields[email]" placeholder="Your email" required />
 					<input type="hidden" name="metadata__course" value="agent-vault-7day" />
-					<input type="hidden" name="ml-submit" value="1" />
+					<input type="hidden" name="list" value="loop" />
+						<input type="hidden" name="hp" value="" tabindex="-1" autocomplete="off" aria-hidden="true" />
+						<input type="hidden" name="ts" value="0" data-nl-ts />
 					<button type="submit">Get the breakdown</button>
 				</form>
 			</section>

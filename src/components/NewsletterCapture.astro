@@ -65,7 +65,7 @@
 			dismiss(form);
 		};
 
-		const fail = (form: HTMLFormElement) => {
+		const fail = (form: HTMLFormElement, code?: string | null) => {
 			if (form.dataset.nlDone === '1') return;
 			const panel = document.createElement('div');
 			panel.className = 'nl-success is-error';
@@ -74,11 +74,30 @@
 				<span class="nl-success-icon" aria-hidden="true">!</span>
 				<div class="nl-success-copy">
 					<p class="nl-success-title">That didn’t go through.</p>
-					<p class="nl-success-body">Check your connection and try again — or email me directly and I’ll add you.</p>
+					<p class="nl-success-body"></p>
 				</div>`;
+			const msg =
+				code === 'rate_limited'
+					? 'Too many attempts in a row — give it a minute and try again.'
+					: code === 'invalid_email'
+						? 'That email doesn’t look right. Check it and try again.'
+						: 'Check your connection and try again — or email me directly and I’ll add you.';
+			panel.querySelector('.nl-success-body')!.textContent = msg;
 			form.insertAdjacentElement('beforebegin', panel);
 			dismiss(form);
 		};
+
+		// Anti-bot timing: stamp each form when the page is ready.
+		const stamp = () => {
+			document.querySelectorAll<HTMLInputElement>('input[data-nl-ts]').forEach((el) => {
+				el.value = String(Date.now());
+			});
+		};
+		if (document.readyState === 'loading') {
+			document.addEventListener('DOMContentLoaded', stamp, { once: true });
+		} else {
+			stamp();
+		}
 
 		document.addEventListener(
 			'submit',
@@ -105,8 +124,21 @@
 				const data = new URLSearchParams();
 				new FormData(form).forEach((value, key) => data.append(key, String(value)));
 
-				fetch(action, { method: 'POST', mode: 'no-cors', body: data })
-					.then(() => finish(form))
+				fetch(action, {
+					method: 'POST',
+					headers: { accept: 'application/json' },
+					body: data,
+				})
+					.then(async (res) => {
+						let payload: { ok?: boolean; status?: string; error?: string } | null = null;
+						try {
+							payload = await res.json();
+						} catch {
+							/* non-JSON response */
+						}
+						if (payload?.ok || payload?.status === 'ignored') return finish(form);
+						fail(form, payload?.error);
+					})
 					.catch(() => fail(form));
 			},
 			{ capture: false },

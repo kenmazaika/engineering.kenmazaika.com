@@ -51,7 +51,7 @@ const parts = [
 
 				<form
 					class="signup"
-				action="https://assets.mailerlite.com/jsonp/2832235/forms/205439991604577740/subscribe"
+				action="/api/subscribe"
 					method="post"
 					data-nl-form
 					data-nl-placement="start_page"
@@ -59,7 +59,9 @@ const parts = [
 					<label class="sr-only" for="email-hero">Your email</label>
 					<input id="email-hero" type="email" name="fields[email]" placeholder="Your email" required />
 					<input type="hidden" name="metadata__sequence" value="agent-worth-5part" />
-					<input type="hidden" name="ml-submit" value="1" />
+					<input type="hidden" name="list" value="start" />
+					<input type="hidden" name="hp" value="" tabindex="-1" autocomplete="off" aria-hidden="true" />
+					<input type="hidden" name="ts" value="0" data-nl-ts />
 					<button type="submit">Get the 5-Part Breakdown</button>
 				</form>
 				<p class="fine">One email per send, no drip until you confirm. Unsubscribe any time.</p>
@@ -92,7 +94,7 @@ const parts = [
 				</p>
 				<form
 					class="signup signup-center"
-				action="https://assets.mailerlite.com/jsonp/2832235/forms/205439991604577740/subscribe"
+				action="/api/subscribe"
 					method="post"
 					data-nl-form
 					data-nl-placement="start_page"
@@ -100,7 +102,9 @@ const parts = [
 					<label class="sr-only" for="email-bottom">Your email</label>
 					<input id="email-bottom" type="email" name="fields[email]" placeholder="Your email" required />
 					<input type="hidden" name="metadata__sequence" value="agent-worth-5part" />
-					<input type="hidden" name="ml-submit" value="1" />
+					<input type="hidden" name="list" value="start" />
+					<input type="hidden" name="hp" value="" tabindex="-1" autocomplete="off" aria-hidden="true" />
+					<input type="hidden" name="ts" value="0" data-nl-ts />
 					<button type="submit">Get the 5-Part Breakdown</button>
 				</form>
 			</section>
