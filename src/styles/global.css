@@ -1331,6 +1331,7 @@ a:hover { color: var(--color-link-hover); }
 .nl-success-copy { min-width: 0; }
 .nl-success-title {
   margin: 0 0 0.12rem;
+  text-wrap: balance;
   font-family: var(--font-heading);
   font-size: 1.06rem;
   font-weight: 600;
@@ -1339,6 +1340,7 @@ a:hover { color: var(--color-link-hover); }
 }
 .nl-success-body {
   margin: 0;
+  text-wrap: balance;
   font-size: 0.88rem;
   line-height: 1.55;
   color: var(--color-text-secondary);
@@ -1356,7 +1358,7 @@ a:hover { color: var(--color-link-hover); }
 .nl-success-link a:hover { color: var(--color-link-hover); }
 
 /* Thin homepage strip: keep the success panel on one compact line. */
-.nl-strip .nl-success { padding: 0.7rem 0.85rem; align-items: center; }
+.nl-strip .nl-success { padding: 0.7rem 0.85rem; }
 .nl-strip .nl-success-title { font-size: 0.95rem; }
 .nl-strip .nl-success-body { font-size: 0.8rem; }
 .nl-strip .nl-success-link { display: none; }
@@ -1371,3 +1373,6 @@ a:hover { color: var(--color-link-hover); }
 @media (prefers-reduced-motion: reduce) {
   .nl-success { animation: none; }
 }
+
+/* `hidden` must win over per-component display rules (e.g. .nl-strip-form). */
+form[data-nl-form][hidden] { display: none !important; }

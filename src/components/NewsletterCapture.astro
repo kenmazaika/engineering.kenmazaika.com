@@ -23,7 +23,7 @@
 			const heading = form.dataset.nlSuccessHeading || 'You’re on the list.';
 			const body =
 				form.dataset.nlSuccessBody ||
-				'Check your inbox — if there’s a confirmation link, one click and you’re set.';
+				'Check your inbox — the next post lands there.';
 			const linkLabel = form.dataset.nlSuccessLink || 'Read the latest while you wait';
 			const linkHref = form.dataset.nlSuccessHref || '/blog/';
 
@@ -48,6 +48,13 @@
 			return panel;
 		};
 
+		const dismiss = (form: HTMLFormElement) => {
+			// The `hidden` attribute alone loses to the component styles
+			// (`.nl-strip-form { display: flex }`), so set an inline style too.
+			form.hidden = true;
+			form.style.display = 'none';
+		};
+
 		const finish = (form: HTMLFormElement) => {
 			if (form.dataset.nlDone === '1') return;
 			form.dataset.nlDone = '1';
@@ -55,7 +62,7 @@
 			// Insert BEFORE the form: in the 3-column homepage strip the panel then
 			// takes the form's grid cell instead of wrapping to a new row.
 			form.insertAdjacentElement('beforebegin', panel);
-			form.hidden = true;
+			dismiss(form);
 		};
 
 		const fail = (form: HTMLFormElement) => {
@@ -70,7 +77,7 @@
 					<p class="nl-success-body">Check your connection and try again — or email me directly and I’ll add you.</p>
 				</div>`;
 			form.insertAdjacentElement('beforebegin', panel);
-			form.hidden = true;
+			dismiss(form);
 		};
 
 		document.addEventListener(
