@@ -703,7 +703,7 @@ a:hover { color: var(--color-link-hover); }
   line-height: 1.6;
 }
 
-.embeddable-buttondown-form label {
+.pulse-signup-form label {
   display: block;
   margin-bottom: 0.45rem;
   font-size: 0.82rem;

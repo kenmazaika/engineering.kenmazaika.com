@@ -19,14 +19,15 @@ const isEnd = placement === 'end';
 		</p>
 	</div>
 	<form
-		action="https://buttondown.com/api/emails/embed-subscribe/mazaika"
+		target="_blank"
+		action="https://assets.mailerlite.com/jsonp/2832235/forms/205443180328388097/subscribe"
 		method="post"
-		class="embeddable-buttondown-form"
+		class="pulse-signup-form"
 	>
 		<label for={fieldId}>Email address</label>
 		<div class="newsletter-fields">
-			<input type="email" name="email" id={fieldId} autocomplete="email" placeholder="you@company.com" required />
-			<input type="hidden" name="embed" value="1" />
+			<input type="email" name="fields[email]" id={fieldId} autocomplete="email" placeholder="you@company.com" required />
+			<input type="hidden" name="ml-submit" value="1" />
 			<button type="submit">Send me next week’s edition</button>
 		</div>
 		<p class="newsletter-note">One email per edition. Unsubscribe anytime.</p>
