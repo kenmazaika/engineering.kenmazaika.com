@@ -51,7 +51,7 @@ orbit dispatch publish daily-blog-report.md
 
 Orbit renders it as a readable document. I can save it, return to it later, or move it into Work when it contains something worth pursuing.
 
-![Morning report rendered as a Dispatch, with the private figures redacted](/images/orbit-workspace/morning-report-redacted.png)
+<figure class="shot"><img src="/images/orbit-workspace/dispatch-morning-report.png" alt="The morning report as a Dispatch: blog traffic, GA4 and Search Console in one document" width="420" loading="lazy" decoding="async"></figure>
 
 
 That last part matters. Most reports should remain reports. A traffic change can be informative without becoming a task. Orbit lets me read what the agent found without turning every observation into an assignment.
@@ -78,7 +78,7 @@ orbit inbox send \
 
 The command is useful for an agent because it is explicit and small. The resulting Inbox item is useful for me because I can judge it without reconstructing the context from chat.
 
-![Inbox item with the evidence and a Move to Work action](/images/orbit-workspace/inbox-move-to-work.png)
+<figure class="shot"><img src="/images/orbit-workspace/inbox-move-to-work.png" alt="An Inbox item with its evidence, and the Move to Work action" width="420" loading="lazy" decoding="async"></figure>
 
 
 ## Artifacts keep the current draft and the trail behind it
@@ -98,7 +98,7 @@ orbit artifact revise orbit-homepage-post --file draft-v2.md
 
 This post followed that path. It started as a dictation about Orbit while I was away from my desk. Explore shaped the direction. The draft then became an Artifact I could review like the page it is meant to become.
 
-![This post open as an Artifact, with revision tabs and the feedback panel](/images/orbit-workspace/post-as-artifact.png)
+<figure class="shot"><img src="/images/orbit-workspace/post-as-artifact.png" alt="This post open as an Artifact, with the workflow run and the feedback composer" width="420" loading="lazy" decoding="async"></figure>
 
 
 ## Work turns an accepted idea into an execution plan
@@ -113,7 +113,7 @@ That division matches how I want an agent to operate. Reading files, investigati
 
 Work sessions keep the plan, conversation, intermediate results, and approval points together. If I leave and return later, I do not need to reconstruct the job from a chat transcript.
 
-![Guided Work plan with its steps and the point where a human approves](/images/orbit-workspace/guided-work-plan.png)
+<figure class="shot"><img src="/images/orbit-workspace/guided-work-plan.png" alt="A Guided Work plan with its steps, waiting on a decision" width="420" loading="lazy" decoding="async"></figure>
 
 
 ## Explore is for work that does not have a plan yet
@@ -135,6 +135,8 @@ Orbit Cloud hosts the interface, API, and data. The Orbit Bridge runs beside you
 When you give feedback on an Artifact or accept a Work plan, Orbit records an action. The Bridge claims that action, passes the relevant context to OpenClaw or Hermes, and sends progress and results back to Orbit. If the connection drops, the action remains in Orbit instead of disappearing with a chat session.
 
 The Orbit CLI handles direct agent-facing operations such as publishing a Dispatch, creating an Artifact, or sending an Inbox item. The Bridge handles work that needs the agent to plan, revise, or execute.
+
+<figure class="shot"><img src="/images/orbit-workspace/architecture-what-is-orbit.png" alt="How Orbit fits together: Orbit Cloud stores the work, the API and CLI serve it, the Bridge connects it to your agent" width="720" loading="lazy" decoding="async"></figure>
 
 I put the architecture this far down for a reason. You should not have to understand the deployment before you understand why the product exists. The important boundary is simple: Orbit Cloud stores the shared work; the Bridge connects it to an agent you control.
 

@@ -1376,3 +1376,14 @@ a:hover { color: var(--color-link-hover); }
 
 /* `hidden` must win over per-component display rules (e.g. .nl-strip-form). */
 form[data-nl-form][hidden] { display: none !important; }
+
+/* ─── Inline product screenshots ─── */
+.prose figure.shot {
+  margin: 1.9em 0;
+  display: flex;
+  justify-content: center;
+}
+.prose figure.shot img {
+  margin: 0;
+  border: 1px solid var(--color-border);
+}
