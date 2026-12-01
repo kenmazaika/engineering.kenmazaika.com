@@ -51,6 +51,9 @@ orbit dispatch publish daily-blog-report.md
 
 Orbit renders it as a readable document. I can save it, return to it later, or move it into Work when it contains something worth pursuing.
 
+![Morning report rendered as a Dispatch, with the private figures redacted](/images/orbit-workspace/morning-report-redacted.png)
+
+
 That last part matters. Most reports should remain reports. A traffic change can be informative without becoming a task. Orbit lets me read what the agent found without turning every observation into an assignment.
 
 I also use Dispatches for longer strategic notes. Those are still experimental, so I do not treat them as a finished product feature. The useful distinction is already clear, though: long-form material gets a reading surface instead of competing with conversation.
@@ -75,6 +78,9 @@ orbit inbox send \
 
 The command is useful for an agent because it is explicit and small. The resulting Inbox item is useful for me because I can judge it without reconstructing the context from chat.
 
+![Inbox item with the evidence and a Move to Work action](/images/orbit-workspace/inbox-move-to-work.png)
+
+
 ## Artifacts keep the current draft and the trail behind it
 
 Reports and opportunities are only part of the work I do with agents. I also spend a lot of time on documents that change: blog posts, plans, and technical write-ups.
@@ -92,6 +98,9 @@ orbit artifact revise orbit-homepage-post --file draft-v2.md
 
 This post followed that path. It started as a dictation about Orbit while I was away from my desk. Explore shaped the direction. The draft then became an Artifact I could review like the page it is meant to become.
 
+![This post open as an Artifact, with revision tabs and the feedback panel](/images/orbit-workspace/post-as-artifact.png)
+
+
 ## Work turns an accepted idea into an execution plan
 
 Dispatch and Inbox answer, “What did my agent find?” Artifacts answer, “What are we making?” Work handles, “What happens next?”
@@ -103,6 +112,9 @@ Once I accept the plan, the agent handles routine internal work without stopping
 That division matches how I want an agent to operate. Reading files, investigating a bug, preparing a draft, and running tests are normal work. Speaking for me in public is a separate decision.
 
 Work sessions keep the plan, conversation, intermediate results, and approval points together. If I leave and return later, I do not need to reconstruct the job from a chat transcript.
+
+![Guided Work plan with its steps and the point where a human approves](/images/orbit-workspace/guided-work-plan.png)
+
 
 ## Explore is for work that does not have a plan yet
 
