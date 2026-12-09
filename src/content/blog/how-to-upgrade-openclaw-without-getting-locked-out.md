@@ -16,17 +16,6 @@ related:
     url: '/blog/my-175-ai-agent-rig/'
   - title: 'How I Fix Paper Cuts in My Agent'
     url: '/blog/how-i-fix-paper-cuts-in-my-agent/'
-faq:
-  - question: "How long does an OpenClaw upgrade take?"
-    answer: "Mine took about 45 minutes to go from 2026.7.1-2 to 2026.12.2, with the gateway unreachable for most of it. The Hermes update afterwards was quick."
-  - question: "Why did the Gateway fail to start after the upgrade?"
-    answer: "Twice, the old process was still holding its lock file, so the new one decided another instance was already running and quit. The third start came up fine."
-  - question: "Can I roll back an OpenClaw upgrade?"
-    answer: "Yes, if you keep the command to return to the exact version you were on, and back up the SQLite state before changing anything instead of copying a live file."
-  - question: "What breaks after an OpenClaw upgrade?"
-    answer: "For me, three scheduled jobs that called the tools.call tool, which the new version no longer has, and plugins pinned to the old version. I rewrote the jobs and moved the plugins."
-  - question: "Do I need a second agent to upgrade safely?"
-    answer: "No, but it is the thing that kept the failure from mattering. A second agent on the same box gives you a channel you can still message from your phone while the upgraded one is down."
 ---
 
 The thing I'm afraid of when I upgrade my agent isn't that the upgrade fails. It's that it fails in a way that leaves me with no way to talk to the machine. The way I got through that was to have a second agent on the same box run the upgrade for me.
@@ -39,7 +28,7 @@ I'd been putting this off. My OpenClaw install was on 2026.7.1-2, about five mon
 
 ## Why this is scarier than a normal deploy
 
-When the agent upgrades, it replaces the code it is running. The process cycles, and it reconnects to the chat plugin — for me, Telegram. I compared the [chat options separately](/blog/discord-vs-telegram-agentic-work/). If the config schema changed, or a plugin is pinned to the old SDK, you don't get an error in the chat window. You get nothing. The door you use to reach the agent was installed by the agent you just replaced.
+When the agent upgrades, it replaces the code it is running. The process cycles, and it reconnects to the chat plugin — for me, Telegram. If the config schema changed, or a plugin is pinned to the old SDK, you don't get an error in the chat window. You get nothing. The door you use to reach the agent was installed by the agent you just replaced.
 
 Hermes had a major rewrite in that window, and OpenClaw had started batching its deploys. Batching probably made each release less turbulent. It doesn't change the shape of the failure. Five months of changes across many channels is not a situation where I expect a perfect first boot.
 
@@ -99,18 +88,6 @@ Both agents are on the same box. This protects against agent-level breakage: a b
 
 ## Set up the second agent before you need it
 
-Set up the second agent before you need it. Once one is running, the only step is telling it to install the other and reuse the existing provider keys. If you want Telegram or Discord access, that's one plugin. Most of it you can do from your phone.
+Once one is running, the only step is telling it to install the other and reuse the existing provider keys. If you want Telegram or Discord access, that's one plugin. Most of it you can do from your phone.
 
 If you want the next one of these, I write them up in [the newsletter](/subscribe/).
-
-## FAQ
-
-**How long does an OpenClaw upgrade take?** Mine took about 45 minutes to go from 2026.7.1-2 to 2026.12.2, with the gateway unreachable for most of it. The Hermes update afterwards was quick.
-
-**Why did the Gateway fail to start after the upgrade?** Twice, the old process was still holding its lock file, so the new one decided another instance was already running and quit. The third start came up fine.
-
-**Can I roll back an OpenClaw upgrade?** Yes, if you keep the command to return to the exact version you were on, and back up the SQLite state before changing anything instead of copying a live file.
-
-**What breaks after an OpenClaw upgrade?** For me, three scheduled jobs that called `tools.call`, which the new version no longer has, and plugins pinned to the old version. I rewrote the jobs and moved the plugins.
-
-**Do I need a second agent to upgrade safely?** No, but it is the thing that kept the failure from mattering. A second agent on the same box gives you a channel you can still message from your phone while the upgraded one is down.
