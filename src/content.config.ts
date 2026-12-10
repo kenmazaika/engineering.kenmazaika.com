@@ -63,4 +63,15 @@ const blog = defineCollection({
 		}),
 });
 
-export const collections = { blog };
+// Newsletter archive: backup copies of sent emails, rendered on one unindexed page.
+const newsletter = defineCollection({
+	loader: glob({ base: './src/content/newsletter', pattern: '**/*.md' }),
+	schema: z.object({
+		title: z.string(),
+		subject: z.string().optional(),
+		date: z.coerce.date(),
+		issue: z.number().int().optional(),
+	}),
+});
+
+export const collections = { blog, newsletter };

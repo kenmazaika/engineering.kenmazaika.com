@@ -1,0 +1,82 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import FormattedDate from '../components/FormattedDate.astro';
+import Header from '../components/Header.astro';
+import NewsletterSignup from '../components/NewsletterSignup.astro';
+
+const entries = (await getCollection('newsletter')).sort(
+	(a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+const issues = await Promise.all(
+	entries.map(async (entry) => ({ entry, Content: (await render(entry)).Content }))
+);
+const description = 'Backup copies of the Notes from the Loop newsletter. Unlisted.';
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title="Newsletter archive — Notes from the Loop" description={description} noindex />
+	</head>
+	<body>
+		<Header />
+		<main id="main" class="content nl">
+			<header class="nl-head">
+				<p class="nl-eyebrow">Newsletter archive</p>
+				<h1>Notes from the loop</h1>
+				<p class="nl-lede">Backup copies of what went out by email. Unlisted and unindexed.</p>
+				<NewsletterSignup
+					placement="newsletter_archive"
+					variant="endnote"
+					label=""
+					heading=""
+					body=""
+					cta="Subscribe"
+					note="One email when there is something worth sending. Unsubscribe anytime."
+				/>
+			</header>
+
+			{issues.map(({ entry, Content }) => (
+				<article class="nl-issue" id={`issue-${entry.data.issue ?? entry.id}`}>
+					<p class="nl-meta">
+						{entry.data.issue ? `Issue ${entry.data.issue}` : 'Issue'} · <FormattedDate date={entry.data.date} />
+					</p>
+					<h2 class="nl-subject">{entry.data.subject ?? entry.data.title}</h2>
+					<div class="prose"><Content /></div>
+				</article>
+			))}
+		</main>
+		<Footer />
+	</body>
+</html>
+
+<style>
+	.nl { padding-bottom: 4rem; }
+	.nl-head { margin-bottom: 3rem; }
+	.nl-eyebrow {
+		font-family: var(--font-mono);
+		font-size: 0.62rem;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--color-text-muted);
+		margin: 0 0 0.6rem;
+	}
+	.nl-lede { color: var(--color-text-secondary); margin-bottom: 1.6rem; }
+	.nl-issue { border-top: 1px solid var(--color-border); padding-top: 2rem; margin-top: 2.5rem; }
+	.nl-meta {
+		font-family: var(--font-mono);
+		font-size: 0.62rem;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--color-text-muted);
+		margin: 0 0 0.4rem;
+	}
+	.nl-subject { margin-top: 0; border-bottom: none; font-size: 1.5rem; }
+	.prose { font-size: 1.0rem; }
+	.prose :global(p) { margin: 0 0 1.15em; }
+	.prose :global(a) { text-decoration: underline; text-underline-offset: 2px; }
+	.prose :global(h2) { font-size: 1.33rem; border-bottom: none; margin-top: 1.8em; }
+	.prose :global(ul), .prose :global(ol) { margin: 0 0 1.2em 1.2em; }
+</style>
