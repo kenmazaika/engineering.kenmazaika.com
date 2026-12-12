@@ -37,9 +37,9 @@
 .dw-intro-note {
   max-width: 660px;
   margin: 0.95rem 0 0;
-  color: var(--color-accent);
-  font-size: 1rem;
-  line-height: 1.62;
+  color: var(--color-text-secondary);
+  font-size: 1.13rem;
+  line-height: 1.58;
 }
 
 .dw-tool {
@@ -54,7 +54,9 @@
 }
 
 .dw-section:first-of-type {
-  margin-top: 2.1rem;
+  margin-top: 0;
+  padding-top: 2.4rem;
+  border-top: 0;
 }
 
 .dw-h2 {
@@ -105,7 +107,7 @@
   margin-left: auto;
   min-width: 0;
   max-width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.42rem 0.6rem;
   font: inherit;
   font-size: 0.84rem;
@@ -166,7 +168,7 @@
   gap: 0.35rem 1rem;
   margin: 0.55rem 0 0.85rem;
   color: var(--color-text-secondary);
-  font-size: 0.71rem;
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 
@@ -214,19 +216,27 @@
 
 .dw-axis-labels {
   grid-column: 2;
-  display: flex;
-  justify-content: space-between;
-  color: var(--color-text-muted);
-  font-size: 0.66rem;
+  position: relative;
+  height: 0.95rem;
+  color: var(--color-text-secondary);
+  font-size: 0.74rem;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
-.dw-axis-labels span:nth-child(1) { transform: translateX(0); }
-.dw-axis-labels span:nth-child(3) { transform: translateX(-8%); }
-.dw-axis-labels span:nth-child(5) { transform: translateX(-100%); }
-.dw-axis-labels span:nth-child(2),
-.dw-axis-labels span:nth-child(4) { transform: translateX(-50%); }
+/* Ticks are absolutely placed so each label sits on its real quarter of the day:
+   0%, 25%, 50%, 75%, 100% of the bar. */
+.dw-axis-labels span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+}
+
+.dw-axis-labels span:nth-child(1) { left: 0; }
+.dw-axis-labels span:nth-child(2) { left: 25%; transform: translateX(-50%); }
+.dw-axis-labels span:nth-child(3) { left: 50%; transform: translateX(-50%); }
+.dw-axis-labels span:nth-child(4) { left: 75%; transform: translateX(-50%); }
+.dw-axis-labels span:nth-child(5) { left: 100%; transform: translateX(-100%); }
 
 .dw-chart {
   margin: 0;
@@ -249,7 +259,7 @@
   flex-direction: column;
   align-items: flex-start;
   line-height: 1.05;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -262,8 +272,8 @@
 
 .dw-date {
   margin-top: 1px;
-  color: var(--color-text-muted);
-  font-size: 0.6rem;
+  color: var(--color-text-secondary);
+  font-size: 0.68rem;
   font-weight: 400;
 }
 
@@ -338,9 +348,9 @@
 
 .dw-caption {
   margin: 0.55rem 0 0;
-  color: var(--color-text-muted);
-  font-size: 0.71rem;
-  line-height: 1.45;
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.5;
 }
 
 .dw-holidays {
@@ -355,7 +365,7 @@
 }
 
 .dw-days {
-  margin: 0.6rem 0 0;
+  margin: 0.1rem 0 0;
   font-size: 0.79rem;
   color: var(--color-text-secondary);
 }
@@ -364,6 +374,11 @@
   cursor: pointer;
   font-weight: 500;
   width: fit-content;
+  padding: 0.85rem 0;
+}
+
+.dw-days[open] summary {
+  padding-bottom: 0.24rem;
 }
 
 .dw-days summary:focus-visible {
@@ -414,7 +429,7 @@
 
 .dw-select {
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0.5rem 0.65rem;
   font: inherit;
   font-size: 0.88rem;
@@ -516,16 +531,16 @@
   padding-top: 1.2rem;
   border-top: 1px solid var(--color-border);
   color: var(--color-text-secondary);
-  font-size: 0.79rem;
+  font-size: 0.94rem;
   line-height: 1.6;
 }
 
 .dw-method h2 {
-  margin: 0 0 0.45rem;
+  margin: 0 0 0.55rem;
   padding: 0;
   border: 0;
-  font-size: 1.05rem;
-  line-height: 1.3;
+  font-size: 1.5rem;
+  line-height: 1.2;
 }
 
 .dw-method p {
@@ -583,7 +598,7 @@
 .dw-orbit-primary {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.5rem 1rem;
   color: #fff;
   background: var(--color-text);
@@ -599,8 +614,19 @@
 }
 
 .dw-orbit-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
   font-size: 0.83rem;
   color: var(--color-text-secondary);
+}
+
+.dw-orbit-secondary svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  opacity: 0.9;
 }
 
 .dw-orbit-secondary:hover {
@@ -610,7 +636,7 @@
 /* ── Newsletter ─────────────────────────────────────────────────────────── */
 
 .dw-newsletter {
-  width: min(100% - 3rem, 720px);
+  width: min(100% - 2.5rem, 720px);
   margin: 0 auto;
 }
 
@@ -635,7 +661,7 @@
   }
 
   .dw-intro-note {
-    font-size: 0.94rem;
+    font-size: 1.02rem;
   }
 }
 
@@ -672,14 +698,6 @@
   .dw-row {
     grid-template-columns: 2.35rem minmax(0, 1fr);
     column-gap: 0.35rem;
-  }
-
-  .dw-day {
-    font-size: 0.68rem;
-  }
-
-  .dw-axis-labels {
-    font-size: 0.62rem;
   }
 }
 

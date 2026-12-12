@@ -339,7 +339,7 @@ export function chartHTML(days, nowMs, planStartMs, planEndMs, timeZone) {
         <div class="dw-track">
           <div class="dw-rail" aria-hidden="true">${segments}</div>
           ${plan}
-          <span class="dw-now${isToday ? ' is-today' : ''}" aria-hidden="true" style="left:${marker}%"></span>
+          ${isToday ? `<span class="dw-now is-today" aria-hidden="true" style="left:${marker}%"></span>` : ''}
         </div>
       </div>`;
     })
