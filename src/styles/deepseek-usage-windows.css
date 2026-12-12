@@ -1,0 +1,692 @@
+/*
+ * DeepSeek Usage Windows — page-scoped styles.
+ *
+ * Namespaced under `.dw-` / `.dw-page` because the chart rows are also rebuilt
+ * from the client bundle, so Astro's scoped-style attributes cannot reach them.
+ * Only tokens and utilities that already exist in global.css are reused here.
+ */
+
+.dw-page {
+  --dw-off: #dcecdc;
+  --dw-off-line: #c3ddc6;
+  --dw-peak: #f4c6ba;
+  --dw-peak-line: #ecae9e;
+  --dw-plan: #2f6b4d;
+}
+
+.dw-page .article-shell {
+  padding-bottom: 0;
+}
+
+.dw-header {
+  padding-bottom: 1.9rem;
+}
+
+.dw-header h1 {
+  max-width: 15ch;
+}
+
+.dw-intro {
+  max-width: 660px;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 1.13rem;
+  line-height: 1.58;
+}
+
+.dw-intro-note {
+  max-width: 660px;
+  margin: 0.95rem 0 0;
+  color: var(--color-accent);
+  font-size: 1rem;
+  line-height: 1.62;
+}
+
+.dw-tool {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.dw-section {
+  margin-top: 1.7rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.dw-section:first-of-type {
+  margin-top: 2.1rem;
+}
+
+.dw-h2 {
+  margin: 0 0 0.55rem;
+  padding: 0;
+  border: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.dw-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Local time ─────────────────────────────────────────────────────────── */
+
+.dw-zone-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.75rem;
+}
+
+.dw-zone-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.dw-zone-label svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+}
+
+.dw-zone-select {
+  margin-left: auto;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 0.42rem 0.6rem;
+  font: inherit;
+  font-size: 0.84rem;
+  color: var(--color-text);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  cursor: pointer;
+}
+
+.dw-zone-select:disabled,
+.dw-select:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+/* ── Current status ─────────────────────────────────────────────────────── */
+
+.dw-status {
+  margin-top: 0.9rem;
+}
+
+.dw-clock {
+  margin: 0 0 0.2rem;
+  color: var(--color-text-secondary);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.dw-regime {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.62rem;
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  color: var(--color-text);
+}
+
+.dw-countdown {
+  margin: 0.32rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.dw-next {
+  margin: 0.12rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+/* ── Legend and axis ────────────────────────────────────────────────────── */
+
+.dw-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin: 0.55rem 0 0.85rem;
+  color: var(--color-text-secondary);
+  font-size: 0.71rem;
+  line-height: 1.4;
+}
+
+.dw-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.dw-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: 0 0 auto;
+}
+
+.dw-swatch.is-off { background: var(--dw-off); border: 1px solid var(--dw-off-line); }
+.dw-swatch.is-peak { background: var(--dw-peak); border: 1px solid var(--dw-peak-line); }
+
+.dw-swatch-now {
+  width: 2px;
+  height: 12px;
+  background: var(--color-text);
+  border-radius: 1px;
+  flex: 0 0 auto;
+}
+
+.dw-swatch-plan {
+  width: 15px;
+  height: 9px;
+  border: 1.5px solid var(--dw-plan);
+  border-radius: 2px;
+  flex: 0 0 auto;
+}
+
+/* ── Seven-day chart ────────────────────────────────────────────────────── */
+
+.dw-axis {
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr);
+  column-gap: 0.45rem;
+  margin-bottom: 0.35rem;
+}
+
+.dw-axis-labels {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-text-muted);
+  font-size: 0.66rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dw-axis-labels span:nth-child(1) { transform: translateX(0); }
+.dw-axis-labels span:nth-child(3) { transform: translateX(-8%); }
+.dw-axis-labels span:nth-child(5) { transform: translateX(-100%); }
+.dw-axis-labels span:nth-child(2),
+.dw-axis-labels span:nth-child(4) { transform: translateX(-50%); }
+
+.dw-chart {
+  margin: 0;
+}
+
+.dw-row {
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr);
+  column-gap: 0.45rem;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.dw-row:last-child {
+  margin-bottom: 0;
+}
+
+.dw-day {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.05;
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dw-dow {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.dw-date {
+  margin-top: 1px;
+  color: var(--color-text-muted);
+  font-size: 0.6rem;
+  font-weight: 400;
+}
+
+.dw-holiday-dot {
+  width: 4px;
+  height: 4px;
+  margin-left: 1px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  opacity: 0.75;
+}
+
+.dw-track {
+  position: relative;
+  height: 15px;
+}
+
+.dw-rail {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #f3f0f7;
+}
+
+.dw-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.dw-seg.is-off { background: var(--dw-off); }
+.dw-seg.is-peak { background: var(--dw-peak); }
+
+.dw-plan {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  border: 1.5px solid var(--dw-plan);
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.dw-now {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--color-text);
+  opacity: 0.32;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.dw-now.is-today {
+  opacity: 1;
+}
+
+.dw-now.is-today::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-text);
+  transform: translate(-50%, -50%);
+}
+
+.dw-caption {
+  margin: 0.55rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.71rem;
+  line-height: 1.45;
+}
+
+.dw-holidays {
+  margin: 0.35rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.71rem;
+  line-height: 1.45;
+}
+
+.dw-holidays:empty {
+  display: none;
+}
+
+.dw-days {
+  margin: 0.6rem 0 0;
+  font-size: 0.79rem;
+  color: var(--color-text-secondary);
+}
+
+.dw-days summary {
+  cursor: pointer;
+  font-weight: 500;
+  width: fit-content;
+}
+
+.dw-days summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.dw-days ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.05rem;
+}
+
+.dw-days li {
+  margin: 0.18rem 0;
+  line-height: 1.45;
+}
+
+.dw-days strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.dw-fallback {
+  margin: 0.7rem 0 0;
+  padding: 0.55rem 0.75rem;
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  background: var(--color-bg-secondary);
+  border-left: 2px solid var(--color-border);
+}
+
+/* ── Planner ────────────────────────────────────────────────────────────── */
+
+.dw-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 0.85rem;
+}
+
+.dw-field label {
+  display: block;
+  margin-bottom: 0.32rem;
+  color: var(--color-text-secondary);
+  font-size: 0.79rem;
+}
+
+.dw-select {
+  width: 100%;
+  min-height: 42px;
+  padding: 0.5rem 0.65rem;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--color-text);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  cursor: pointer;
+}
+
+.dw-select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.dw-results {
+  margin-top: 1rem;
+}
+
+.dw-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+}
+
+.dw-stat {
+  padding: 0.85rem 1rem 0.9rem;
+  min-width: 0;
+}
+
+.dw-stat + .dw-stat {
+  border-left: 1px solid var(--color-border);
+}
+
+.dw-stat-value {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dw-stat-label {
+  display: block;
+  margin-top: 0.12rem;
+  color: var(--color-text-secondary);
+  font-size: 0.76rem;
+  line-height: 1.35;
+}
+
+.dw-breakdown {
+  margin: 0.8rem 0 0;
+  font-size: 0.94rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.dw-finish {
+  margin: 0.12rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.87rem;
+  line-height: 1.45;
+}
+
+.dw-note {
+  margin: 0.5rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.79rem;
+  line-height: 1.5;
+}
+
+.dw-note-clipped {
+  color: var(--color-text);
+}
+
+.dw-recommendation {
+  margin: 0.8rem 0 0;
+  padding: 0.6rem 0.8rem;
+  background: var(--color-accent-light);
+  border-left: 2px solid var(--color-accent);
+  border-radius: 0 4px 4px 0;
+  color: var(--color-text);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.dw-recommendation strong {
+  font-weight: 600;
+}
+
+/* ── Methodology / Orbit ────────────────────────────────────────────────── */
+
+.dw-method {
+  margin-top: 2.2rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: 0.79rem;
+  line-height: 1.6;
+}
+
+.dw-method h2 {
+  margin: 0 0 0.45rem;
+  padding: 0;
+  border: 0;
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.dw-method p {
+  margin: 0.35rem 0;
+}
+
+.dw-method a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.dw-method a:hover {
+  color: var(--color-accent);
+}
+
+.dw-orbit {
+  margin-top: 2.4rem;
+  padding-top: 1.55rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.dw-orbit .eyebrow {
+  margin-bottom: 0.4rem;
+}
+
+.dw-orbit h2 {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  border: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.dw-orbit p {
+  margin: 0 0 0.55rem;
+  max-width: 620px;
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+
+.dw-orbit .dw-orbit-note {
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+}
+
+.dw-orbit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.1rem;
+  margin-top: 0.95rem;
+}
+
+.dw-orbit-primary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0.5rem 1rem;
+  color: #fff;
+  background: var(--color-text);
+  border-radius: var(--border-radius);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dw-orbit-primary:hover {
+  color: #fff;
+  background: var(--color-accent);
+}
+
+.dw-orbit-secondary {
+  font-size: 0.83rem;
+  color: var(--color-text-secondary);
+}
+
+.dw-orbit-secondary:hover {
+  color: var(--color-accent);
+}
+
+/* ── Newsletter ─────────────────────────────────────────────────────────── */
+
+.dw-newsletter {
+  width: min(100% - 3rem, 720px);
+  margin: 0 auto;
+}
+
+.dw-newsletter .nl-note {
+  margin-top: 3.4rem;
+}
+
+/* ── Small screens ──────────────────────────────────────────────────────── */
+
+@media (max-width: 680px) {
+  .dw-page .article-shell {
+    width: min(100% - 2.5rem, 840px);
+    padding-top: 2.2rem;
+  }
+
+  .dw-header {
+    padding-bottom: 1.6rem;
+  }
+
+  .dw-intro {
+    font-size: 1.02rem;
+  }
+
+  .dw-intro-note {
+    font-size: 0.94rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .dw-controls {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .dw-stat {
+    padding: 0.75rem 0.8rem 0.8rem;
+  }
+
+  .dw-stat-value {
+    font-size: 1.42rem;
+  }
+
+  .dw-stat-label {
+    font-size: 0.7rem;
+  }
+
+  .dw-zone-select {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .dw-zone-row {
+    gap: 0.4rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .dw-axis,
+  .dw-row {
+    grid-template-columns: 2.35rem minmax(0, 1fr);
+    column-gap: 0.35rem;
+  }
+
+  .dw-day {
+    font-size: 0.68rem;
+  }
+
+  .dw-axis-labels {
+    font-size: 0.62rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dw-now,
+  .dw-plan,
+  .dw-seg {
+    transition: none !important;
+  }
+}

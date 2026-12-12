@@ -1,0 +1,583 @@
+---
+import BaseHead from '../../components/BaseHead.astro';
+import Footer from '../../components/Footer.astro';
+import Header from '../../components/Header.astro';
+import NewsletterSignup from '../../components/NewsletterSignup.astro';
+import {
+	getCalendar,
+	getCoverage,
+	getRules,
+	getStatus,
+	MS_HOUR,
+	PRICING_META,
+} from '../../lib/deepseek-pricing.js';
+import {
+	chartHTML,
+	detailsHTML,
+	holidayNoteHTML,
+	resultsHTML,
+	statusClockText,
+	statusCountdownText,
+	statusNextText,
+	statusRegimeText,
+	zoneSelectOptionsHTML,
+} from '../../lib/deepseek-usage-windows-ui.js';
+import '../../styles/deepseek-usage-windows.css';
+
+// Static output: this render is a build-time snapshot in UTC so the page is
+// readable (and honest) without JavaScript. The client script recomputes
+// everything against the visitor's detected zone and live clock.
+const now = Date.now();
+const fallbackTimeZone = 'UTC';
+const defaultDurationHours = 12;
+const durationOptions = [2, 4, 8, 12, 24, 48, 72, 96, 168];
+const startOptions = [
+	{ value: 'now', label: 'Now', hours: 0 },
+	{ value: '2', label: 'In 2 hours', hours: 2 },
+	{ value: '6', label: 'In 6 hours', hours: 6 },
+	{ value: '12', label: 'In 12 hours', hours: 12 },
+	{ value: '24', label: 'In 24 hours', hours: 24 },
+	{ value: '48', label: 'In 48 hours', hours: 48 },
+];
+
+const status = getStatus(now);
+const peakRatio = getRules().peakRatio;
+const days = getCalendar(now, { timeZone: fallbackTimeZone, days: 7 });
+const planStartMs = now;
+const planEndMs = now + defaultDurationHours * MS_HOUR;
+const coverage = getCoverage(planStartMs, planEndMs, { timeZone: fallbackTimeZone });
+
+const zoneOptionsMarkup = zoneSelectOptionsHTML(now, fallbackTimeZone, 'auto');
+const chartMarkup = chartHTML(days, now, planStartMs, planEndMs, fallbackTimeZone);
+const detailsMarkup = detailsHTML(days, fallbackTimeZone);
+const holidayNote = holidayNoteHTML(days);
+const resultsMarkup = resultsHTML(coverage, {
+	timeZone: fallbackTimeZone,
+	days,
+	startMs: planStartMs,
+	endMs: planEndMs,
+});
+
+const verifiedAtMs = Date.parse(PRICING_META.pricing.verifiedAt);
+const verifiedDate = new Intl.DateTimeFormat('en-US', {
+	timeZone: 'UTC',
+	month: 'long',
+	day: 'numeric',
+	year: 'numeric',
+}).format(new Date(verifiedAtMs));
+const verifiedThroughDate = new Intl.DateTimeFormat('en-US', {
+	timeZone: 'UTC',
+	month: 'long',
+	day: 'numeric',
+	year: 'numeric',
+}).format(new Date(`${PRICING_META.holidays.verifiedThrough}T00:00:00Z`));
+
+const pageTitle = 'DeepSeek Peak & Off-Peak Hours — Agent Usage Planner';
+const pageDescription =
+	'See DeepSeek Flash peak and off-peak pricing in your local timezone, including Chinese public holidays. Plan longer AI agent runs around cheaper usage windows.';
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={pageTitle} description={pageDescription} type="website" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@400;500&display=swap"
+			rel="stylesheet"
+		/>
+	</head>
+	<body>
+		<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MF3D6HNN" height="0" width="0" style="display:none;visibility:hidden" aria-hidden="true"></iframe></noscript>
+		<Header />
+		<main id="main" class="dw-page">
+			<div class="article-shell">
+				<header class="article-header dw-header">
+					<h1>DeepSeek Usage Windows</h1>
+					<p class="article-deck dw-intro">
+						See when DeepSeek Flash is cheaper or in surge, so you can plan longer runs and heavier agent usage.
+					</p>
+					<p class="dw-intro-note">
+						Some providers offer DeepSeek with lower headline token prices but higher cache costs. For agent workloads that repeatedly reuse large amounts of context, DeepSeek's direct API can often work out cheaper in practice.
+					</p>
+				</header>
+
+				<div class="dw-tool" data-dw-root>
+					<!-- Local time -->
+					<section class="dw-section" aria-labelledby="dw-time-heading">
+						<h2 class="dw-sr" id="dw-time-heading">Local time</h2>
+						<div class="dw-zone-row">
+							<p class="dw-zone-label">
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+									<circle cx="12" cy="12" r="9"></circle>
+									<path d="M3.6 9h16.8M3.6 15h16.8"></path>
+									<path d="M12 3c2.5 2.4 3.8 5.4 3.8 9s-1.3 6.6-3.8 9c-2.5-2.4-3.8-5.4-3.8-9S9.5 5.4 12 3Z"></path>
+								</svg>
+								Local time
+							</p>
+							<label class="dw-sr" for="dw-zone">Time zone</label>
+							<select class="dw-zone-select" id="dw-zone" data-dw-zone disabled set:html={zoneOptionsMarkup}></select>
+						</div>
+						<p class="dw-fallback" data-dw-fallback>
+							Showing a static preview in UTC. Turn on JavaScript for live local time, an adjustable time zone, and interactive planning.
+						</p>
+					</section>
+
+					<!-- Current pricing status -->
+					<section class="dw-section" aria-labelledby="dw-status-heading">
+						<h2 class="dw-sr" id="dw-status-heading">Current pricing status</h2>
+						<div class="dw-status">
+							<p class="dw-clock" data-dw-clock>{statusClockText(now, fallbackTimeZone)}</p>
+							<p class="dw-regime" data-dw-regime>{statusRegimeText(status, peakRatio)}</p>
+							<p class="dw-countdown" data-dw-countdown>{statusCountdownText(status)}</p>
+							<p class="dw-next" data-dw-next>{statusNextText(status, fallbackTimeZone)}</p>
+						</div>
+					</section>
+
+					<!-- The week ahead -->
+					<section class="dw-section" aria-labelledby="dw-week-heading">
+						<h2 class="dw-h2" id="dw-week-heading">The week ahead</h2>
+						<div class="dw-legend" aria-hidden="true">
+							<span class="dw-legend-item"><span class="dw-swatch is-off"></span>Cheap · 1×</span>
+							<span class="dw-legend-item"><span class="dw-swatch is-peak"></span>Surge · 2×</span>
+							<span class="dw-legend-item"><span class="dw-swatch-now"></span>Now</span>
+							<span class="dw-legend-item"><span class="dw-swatch-plan"></span>Your planned run</span>
+						</div>
+						<div class="dw-axis" aria-hidden="true">
+							<div class="dw-axis-labels">
+								<span>12am</span><span>6am</span><span>Noon</span><span>6pm</span><span>12am</span>
+							</div>
+						</div>
+						<div class="dw-chart" data-dw-chart set:html={chartMarkup}></div>
+						<p class="dw-caption">
+							Vertical line = now. Outlined area = your planned run. Surge hours follow DeepSeek's UTC schedule, so overnight surge can land on a local evening.
+						</p>
+						<p class="dw-holidays" data-dw-holidays set:html={holidayNote}></p>
+						<details class="dw-days">
+							<summary>Day-by-day breakdown</summary>
+							<ul data-dw-days set:html={detailsMarkup}></ul>
+						</details>
+					</section>
+
+					<!-- Planner -->
+					<section class="dw-section" aria-labelledby="dw-planner-heading">
+						<h2 class="dw-h2" id="dw-planner-heading">Plan a usage window</h2>
+						<div class="dw-controls">
+							<div class="dw-field">
+								<label for="dw-start">When to start</label>
+								<select class="dw-select" id="dw-start" data-dw-start disabled>
+									{startOptions.map((option) => (
+										<option value={option.value}>{option.label}</option>
+									))}
+								</select>
+							</div>
+							<div class="dw-field">
+								<label for="dw-duration">Duration</label>
+								<select class="dw-select" id="dw-duration" data-dw-duration disabled>
+									{durationOptions.map((hours) => (
+										<option value={hours} selected={hours === defaultDurationHours}>
+											{hours} hours
+										</option>
+									))}
+								</select>
+							</div>
+						</div>
+						<div class="dw-results" data-dw-results aria-live="off" set:html={resultsMarkup}></div>
+					</section>
+
+					<!-- Methodology -->
+					<section class="dw-method" aria-labelledby="dw-method-heading">
+						<h2 id="dw-method-heading">Methodology and sources</h2>
+						<p>
+							Peak hours follow DeepSeek's published schedule: Monday through Friday, 01:00–04:00 and 06:00–10:00 UTC, with Chinese public holidays billed off-peak in full. Weekends are entirely off-peak. Times here are calculated live in your browser; the pricing data itself is date-stamped.
+						</p>
+						<p>
+							<a href={PRICING_META.pricing.sourceUrl} rel="noopener">DeepSeek API pricing</a> was last verified{' '}
+							<time datetime={PRICING_META.pricing.verifiedAt}>{verifiedDate}</time>
+							{' '}(version {PRICING_META.pricing.version}). Holiday coverage runs through {verifiedThroughDate}{' '}
+							({PRICING_META.holidays.holidayDateCount} dates; windows beyond that are flagged as unverified). Estimates assume token consumption is spread evenly across the window and apply to DeepSeek Flash on DeepSeek's direct API. They are not a token-cost guarantee.
+						</p>
+					</section>
+
+					<!-- Orbit -->
+					<section class="dw-orbit" aria-labelledby="dw-orbit-heading">
+						<p class="eyebrow">Orbit</p>
+						<h2 id="dw-orbit-heading">A home for your agent's work.</h2>
+						<p>
+							Your agent can find opportunities, research what matters to you, and work on your projects while you're doing something else. Orbit gives you a place to see what it found, decide what matters, and work on things together.
+						</p>
+						<p class="dw-orbit-note">Works with OpenClaw and Hermes. Your agent stays on your own machine.</p>
+						<div class="dw-orbit-actions">
+							<a class="dw-orbit-primary" href="https://orbit.notesfromtheloop.com/" data-dw-orbit>Explore Orbit →</a>
+							<a class="dw-orbit-secondary" href="https://www.youtube.com/watch?v=Q5zsygIY1rw" data-dw-orbit>Watch the 6-minute walkthrough</a>
+						</div>
+					</section>
+				</div>
+			</div>
+
+			<div class="dw-newsletter">
+				<NewsletterSignup
+					placement="deepseek_usage_windows"
+					variant="endnote"
+					label="Newsletter"
+					heading="Get the next walkthrough."
+					body="Practical OpenClaw and Hermes workflows, configuration, and measured costs — one email when there is something worth sending."
+					cta="Subscribe"
+				/>
+			</div>
+		</main>
+		<Footer />
+	</body>
+</html>
+
+<script>
+	import { getCalendar, getCoverage, getRules, getStatus, MS_HOUR, dateKeyInZone } from '../../lib/deepseek-pricing.js';
+	import {
+		ZONE_CHOICES,
+		chartHTML,
+		describeOffset,
+		detailsHTML,
+		formatWeekdayClock,
+		holidayNoteHTML,
+		resultsHTML,
+		statusClockText,
+		statusCountdownText,
+		statusNextText,
+		statusRegimeText,
+		zoneLabel,
+	} from '../../lib/deepseek-usage-windows-ui.js';
+
+	const root = document.querySelector('[data-dw-root]');
+	if (root) initDeepSeekWindows(root);
+
+	function initDeepSeekWindows(scope) {
+		const q = (selector) => scope.querySelector(selector);
+		const zoneSelect = q('[data-dw-zone]');
+		const startSelect = q('[data-dw-start]');
+		const durationSelect = q('[data-dw-duration]');
+		const chartEl = q('[data-dw-chart]');
+		const daysEl = q('[data-dw-days]');
+		const holidaysEl = q('[data-dw-holidays]');
+		const resultsEl = q('[data-dw-results]');
+		const clockEl = q('[data-dw-clock]');
+		const regimeEl = q('[data-dw-regime]');
+		const countdownEl = q('[data-dw-countdown]');
+		const nextEl = q('[data-dw-next]');
+		const fallbackEl = q('[data-dw-fallback]');
+
+		const STORAGE = {
+			zone: 'nfdl.deepseek.zone',
+			start: 'nfdl.deepseek.start',
+			duration: 'nfdl.deepseek.duration',
+		};
+		const START_PRESETS = [
+			{ id: 'now', label: 'Now', hours: 0 },
+			{ id: '2', label: 'In 2 hours', hours: 2 },
+			{ id: '6', label: 'In 6 hours', hours: 6 },
+			{ id: '12', label: 'In 12 hours', hours: 12 },
+			{ id: '24', label: 'In 24 hours', hours: 24 },
+			{ id: '48', label: 'In 48 hours', hours: 48 },
+		];
+		const DURATIONS = [2, 4, 8, 12, 24, 48, 72, 96, 168];
+		const DURATION_MAX_HOURS = 168;
+		const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+		const detectedZone = detectZone();
+		const peakRatio = getRules().peakRatio;
+
+		let preference = readStorage(STORAGE.zone) || 'auto';
+		if (preference !== 'auto' && !isValidZone(preference)) preference = 'auto';
+		let timeZone = resolveZone(preference);
+		const storedStart = START_PRESETS.find((preset) => preset.id === readStorage(STORAGE.start));
+		let startId = storedStart ? storedStart.id : 'now';
+		const storedDuration = Number(readStorage(STORAGE.duration));
+		let durationHours = DURATIONS.includes(storedDuration) ? storedDuration : 12;
+		let days = [];
+		let renderedDayKey = '';
+		let lastMinuteKey = '';
+
+		function detectZone() {
+			try {
+				return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+			} catch {
+				return 'UTC';
+			}
+		}
+
+		function isValidZone(zone) {
+			if (!zone) return false;
+			try {
+				new Intl.DateTimeFormat('en-US', { timeZone: zone });
+				return true;
+			} catch {
+				return false;
+			}
+		}
+
+		function resolveZone(value) {
+			if (value && value !== 'auto' && isValidZone(value)) return value;
+			return detectedZone;
+		}
+
+		function readStorage(key) {
+			try {
+				return window.localStorage.getItem(key);
+			} catch {
+				return null;
+			}
+		}
+
+		function writeStorage(key, value) {
+			try {
+				window.localStorage.setItem(key, value);
+			} catch {
+				/* private mode / storage disabled: keep the in-memory choice */
+			}
+		}
+
+		function removeStorage(key) {
+			try {
+				window.localStorage.removeItem(key);
+			} catch {
+				/* ignore */
+			}
+		}
+
+		function track(event, detail = {}) {
+			const dataLayer = window.dataLayer;
+			if (Array.isArray(dataLayer)) {
+				dataLayer.push({ event, tool: 'deepseek-usage-windows', ...detail });
+			}
+		}
+
+		function nowMs() {
+			return Date.now();
+		}
+
+		function planRange(now) {
+			const preset = START_PRESETS.find((entry) => entry.id === startId) ?? START_PRESETS[0];
+			const startMs = now + preset.hours * MS_HOUR;
+			return { startMs, endMs: startMs + durationHours * MS_HOUR };
+		}
+
+		function renderZoneSelect(now) {
+			const zones = [...ZONE_CHOICES];
+			if (!zones.includes(detectedZone)) {
+				const utcIndex = zones.indexOf('UTC');
+				zones.splice(utcIndex + 1, 0, detectedZone);
+			}
+			const selectedValue = preference === 'auto' ? 'auto' : timeZone;
+			const options = [
+				`<option value="auto">Auto — ${zoneLabel(now, detectedZone)}</option>`,
+				...zones.map(
+					(zone) =>
+						`<option value="${zone}">${zoneLabel(now, zone)}</option>`,
+				),
+			];
+			zoneSelect.innerHTML = options.join('');
+			zoneSelect.value = selectedValue;
+		}
+
+		function renderStartOptions(now) {
+			const options = START_PRESETS.map((preset) => {
+				const at = now + preset.hours * MS_HOUR;
+				const label =
+					preset.hours === 0
+						? `Now · ${formatWeekdayClock(at, timeZone)}`
+						: `${preset.label} · ${formatWeekdayClock(at, timeZone)}`;
+				return `<option value="${preset.id}">${label}</option>`;
+			});
+			startSelect.innerHTML = options.join('');
+			startSelect.value = startId;
+		}
+
+		function renderStatus(now) {
+			const status = getStatus(now);
+			clockEl.textContent = statusClockText(now, timeZone);
+			regimeEl.textContent = statusRegimeText(status, peakRatio);
+			countdownEl.textContent = statusCountdownText(status);
+			nextEl.textContent = statusNextText(status, timeZone);
+		}
+
+		function rebuildCalendar(now) {
+			const { startMs, endMs } = planRange(now);
+			days = getCalendar(now, { timeZone, days: 7 });
+			chartEl.innerHTML = chartHTML(days, now, startMs, endMs, timeZone);
+			daysEl.innerHTML = detailsHTML(days, timeZone);
+			const note = holidayNoteHTML(days);
+			holidaysEl.innerHTML = note;
+			renderedDayKey = dateKeyInZone(now, timeZone);
+		}
+
+		function updateNowMarkers(now) {
+			const fields = new Intl.DateTimeFormat('en-US', {
+				timeZone,
+				hour: '2-digit',
+				minute: '2-digit',
+				second: '2-digit',
+				hourCycle: 'h23',
+			}).formatToParts(new Date(now));
+			const get = (type) => Number(fields.find((part) => part.type === type)?.value ?? 0);
+			const seconds = get('hour') * 3600 + get('minute') * 60 + get('second');
+			const percent = (seconds / 86400) * 100;
+			chartEl.querySelectorAll('.dw-now').forEach((marker) => {
+				marker.style.left = `${percent.toFixed(3)}%`;
+			});
+		}
+
+		function updatePlanWindows(now) {
+			const { startMs, endMs } = planRange(now);
+			const rows = chartEl.querySelectorAll('[data-day-index]');
+			rows.forEach((row) => {
+				const day = days[Number(row.getAttribute('data-day-index'))];
+				if (!day) return;
+				const track = row.querySelector('.dw-track');
+				const overlapStart = Math.max(day.startMs, startMs);
+				const overlapEnd = Math.min(day.endMs, endMs);
+				let plan = track.querySelector('.dw-plan');
+				if (overlapEnd > overlapStart) {
+					if (!plan) {
+						plan = document.createElement('span');
+						plan.className = 'dw-plan';
+						track.appendChild(plan);
+					}
+					const left = ((overlapStart - day.startMs) / day.durationMs) * 100;
+					const width = ((overlapEnd - overlapStart) / day.durationMs) * 100;
+					plan.style.left = `${left.toFixed(3)}%`;
+					plan.style.width = `${width.toFixed(3)}%`;
+				} else if (plan) {
+					plan.remove();
+				}
+			});
+		}
+
+		function buildRecommendation(coverage, startMs, endMs) {
+			if (coverage.peakMs < MS_HOUR / 2) return '';
+			const offsets = [1, 2, 3, 4, 6, 8, 12, 24];
+			for (const hours of offsets) {
+				const shift = hours * MS_HOUR;
+				const candidate = getCoverage(startMs + shift, endMs + shift, { timeZone });
+				const meaningful =
+					candidate.peakMs <= coverage.peakMs - MS_HOUR / 2 &&
+					candidate.offPeakShare >= coverage.offPeakShare + 0.04;
+				if (!meaningful) continue;
+				if (candidate.peakMs === 0) {
+					return `Starting ${describeOffset(hours)} later would give you an entirely off-peak window.`;
+				}
+				const saved = coverage.peakMs - candidate.peakMs;
+				const savedHours = Math.round(saved / MS_HOUR);
+				const savedLabel = savedHours === 1 ? 'an hour' : `${savedHours} hours`;
+				return `Starting ${describeOffset(hours)} later would cut surge time by ${savedLabel}.`;
+			}
+			return '';
+		}
+
+		function renderResults(now) {
+			const { startMs, endMs } = planRange(now);
+			const coverage = getCoverage(startMs, endMs, { timeZone });
+			resultsEl.innerHTML = resultsHTML(coverage, {
+				timeZone,
+				days,
+				startMs,
+				endMs,
+				recommendation: buildRecommendation(coverage, startMs, endMs),
+			});
+		}
+
+		function renderAll(now) {
+			renderZoneSelect(now);
+			renderStartOptions(now);
+			durationSelect.value = String(durationHours);
+			renderStatus(now);
+			rebuildCalendar(now);
+			renderResults(now);
+			lastMinuteKey = `${dateKeyInZone(now, timeZone)}-${Math.floor(now / 60000)}`;
+		}
+
+		function tick() {
+			if (document.hidden) return;
+			const now = nowMs();
+			const minuteKey = `${dateKeyInZone(now, timeZone)}-${Math.floor(now / 60000)}`;
+			if (dateKeyInZone(now, timeZone) !== renderedDayKey) {
+				rebuildCalendar(now);
+			}
+			renderStatus(now);
+			updateNowMarkers(now);
+			updatePlanWindows(now);
+			renderResults(now);
+			if (minuteKey !== lastMinuteKey) {
+				renderStartOptions(now);
+				lastMinuteKey = minuteKey;
+			}
+		}
+
+		// ── Wiring ────────────────────────────────────────────────────────────
+
+		zoneSelect.addEventListener('change', () => {
+			const value = zoneSelect.value;
+			if (value === 'auto') {
+				preference = 'auto';
+				timeZone = detectedZone;
+				removeStorage(STORAGE.zone);
+			} else if (isValidZone(value)) {
+				preference = value;
+				timeZone = value;
+				writeStorage(STORAGE.zone, value);
+			}
+			const now = nowMs();
+			renderAll(now);
+			track('deepseek_tool_timezone_change', { time_zone: timeZone });
+		});
+
+		startSelect.addEventListener('change', () => {
+			const value = startSelect.value;
+			startId = START_PRESETS.some((preset) => preset.id === value) ? value : 'now';
+			writeStorage(STORAGE.start, startId);
+			const now = nowMs();
+			updatePlanWindows(now);
+			renderResults(now);
+			track('deepseek_tool_plan_change', { start: startId, duration_hours: durationHours });
+		});
+
+		durationSelect.addEventListener('change', () => {
+			const value = Number(durationSelect.value);
+			durationHours =
+				DURATIONS.includes(value) && value <= DURATION_MAX_HOURS ? value : 12;
+			durationSelect.value = String(durationHours);
+			writeStorage(STORAGE.duration, String(durationHours));
+			const now = nowMs();
+			updatePlanWindows(now);
+			renderResults(now);
+			track('deepseek_tool_plan_change', { start: startId, duration_hours: durationHours });
+		});
+
+		document.querySelectorAll('[data-dw-orbit]').forEach((link) => {
+			link.addEventListener('click', () => track('orbit_cta_click', { placement: 'deepseek_usage_windows' }));
+		});
+
+		function resync() {
+			if (document.hidden) return;
+			const now = nowMs();
+			if (dateKeyInZone(now, timeZone) !== renderedDayKey) {
+				rebuildCalendar(now);
+			}
+			renderStatus(now);
+			updateNowMarkers(now);
+			updatePlanWindows(now);
+			renderResults(now);
+			renderStartOptions(now);
+		}
+
+		document.addEventListener('visibilitychange', resync);
+		window.addEventListener('focus', resync);
+
+		// First paint: enable the controls and replace the static UTC preview.
+		zoneSelect.disabled = false;
+		startSelect.disabled = false;
+		durationSelect.disabled = false;
+		if (fallbackEl) fallbackEl.hidden = true;
+		renderAll(nowMs());
+		window.setInterval(tick, 1000);
+	}
+</script>
