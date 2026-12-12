@@ -265,7 +265,9 @@ export function peakWindowText(day, timeZone) {
 }
 
 function holidayNames(day) {
-  return day.holidays.map((holiday) => holiday.name);
+  // A local calendar day can overlap two holiday dates of the same holiday
+  // period, which would otherwise repeat the name; dedupe for the copy.
+  return [...new Set(day.holidays.map((holiday) => holiday.name))];
 }
 
 export function holidayTitle(day) {
