@@ -166,6 +166,70 @@ a:hover { color: var(--color-link-hover); }
   font-weight: 500;
 }
 
+/* Tools group — desktop. The same list renders twice: as a flat inline group
+   ("Tools · Orbit · DeepSeek Pricing") once the primary row has room for it,
+   and as a native <details> disclosure while the row is tight. No nav
+   JavaScript, no nested menus. */
+.site-nav-tools-inline { display: none; }
+
+.site-nav-tools { position: relative; }
+
+.site-nav-tools > summary {
+  list-style: none;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.site-nav-tools > summary::-webkit-details-marker { display: none; }
+.site-nav-tools > summary::after { content: ' +'; color: var(--color-accent); }
+.site-nav-tools[open] > summary::after { content: ' −'; }
+
+.site-nav-tools-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.9rem);
+  z-index: 10;
+  width: 11rem;
+  padding: 0.45rem;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 12px 30px rgba(30, 20, 10, 0.12);
+}
+
+.site-nav-tools-list a {
+  display: block;
+  padding: 0.45rem 0.65rem;
+  white-space: nowrap;
+}
+
+@media (min-width: 1080px) {
+  .site-nav-tools-inline {
+    display: flex;
+    align-items: center;
+    gap: 1.75rem;
+    padding-left: 1.25rem;
+    border-left: 1px solid var(--color-border);
+  }
+
+  .site-nav-tools-heading,
+  .site-nav-tools-inline a {
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+  }
+
+  .site-nav-tools { display: none; }
+}
+
+/* Just above the mobile breakpoint the primary row is already at capacity;
+   tighten its gap in this belt so the Tools entry fits without wrapping.
+   Entry order, labels and type are untouched. */
+@media (min-width: 761px) and (max-width: 840px) {
+  .site-nav { gap: 1rem; }
+}
+
 .site-nav-mobile { display: none; }
 
 @media (max-width: 680px) {
@@ -201,6 +265,20 @@ a:hover { color: var(--color-link-hover); }
     color: var(--color-text);
     font-size: 0.88rem;
   }
+}
+
+/* "Tools" section heading inside the mobile menu — a hairline divider and a
+   quiet label, so the tool links read as a section of the existing menu. */
+.site-nav-mobile nav .nav-section-heading {
+  margin: 0.35rem 0 0.1rem;
+  padding: 0.5rem 0.8rem 0.1rem;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.5;
+  text-transform: uppercase;
 }
 
 /* ─── Home page ─── */
