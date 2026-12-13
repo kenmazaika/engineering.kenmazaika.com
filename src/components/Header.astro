@@ -7,10 +7,11 @@ const pathname = Astro.url.pathname;
 // disclosure and the mobile menu section — so adding another tool is a
 // one-line change here.
 const tools = [
-	{ label: 'Orbit', href: 'https://orbit.notesfromtheloop.com/' },
+	{ label: 'Orbit', href: 'https://orbit.notesfromtheloop.com/', trackEvent: 'orbit_link_clicked' },
 	{
 		label: 'DeepSeek Pricing',
 		href: '/tools/deepseek-usage-windows/',
+		trackEvent: 'deepseek_link_clicked',
 		active: pathname.startsWith('/tools/deepseek-usage-windows'),
 	},
 ];
@@ -35,14 +36,14 @@ const tools = [
 			<div class="site-nav-tools-inline">
 				<span class="site-nav-tools-heading">Tools</span>
 				{tools.map((tool) => (
-					<a href={tool.href} aria-current={tool.active ? 'page' : undefined}>{tool.label}</a>
+					<a href={tool.href} aria-current={tool.active ? 'page' : undefined} data-track-event={tool.trackEvent} data-track-placement="nav">{tool.label}</a>
 				))}
 			</div>
 			<details class="site-nav-tools">
 				<summary>Tools</summary>
 				<div class="site-nav-tools-list">
 					{tools.map((tool) => (
-						<a href={tool.href} aria-current={tool.active ? 'page' : undefined}>{tool.label}</a>
+						<a href={tool.href} aria-current={tool.active ? 'page' : undefined} data-track-event={tool.trackEvent} data-track-placement="nav">{tool.label}</a>
 					))}
 				</div>
 			</details>
@@ -58,13 +59,35 @@ const tools = [
 					<a href="/loop-breakdown/">Course</a>
 					<p class="nav-section-heading">Tools</p>
 					{tools.map((tool) => (
-						<a href={tool.href}>{tool.label}</a>
+						<a href={tool.href} data-track-event={tool.trackEvent} data-track-placement="nav">{tool.label}</a>
 					))}
 				</nav>
 			</details>
 		</div>
 	</div>
 </header>
+
+<script>
+	// Tool-link clicks: label, not destination, so the three nav surfaces
+	// (inline, disclosure, mobile menu) share one listener. One event per
+	// click, no page-load firing, and the same GTM dataLayer the site already
+	// loads via BaseHead.
+	type DataLayer = Array<Record<string, unknown>>;
+	const w = window as unknown as { dataLayer?: DataLayer };
+
+	document.addEventListener('click', (event) => {
+		const target = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-track-event]') : null;
+		if (!target) return;
+		const name = target.dataset.trackEvent;
+		if (!name) return;
+		w.dataLayer = w.dataLayer || [];
+		w.dataLayer.push({
+			event: name,
+			placement: target.dataset.trackPlacement || 'nav',
+			source_page: window.location.pathname,
+		});
+	});
+</script>
 
 <style>
 	.skip-link {

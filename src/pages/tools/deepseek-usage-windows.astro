@@ -516,6 +516,7 @@ const pageDescription =
 
 		zoneSelect.addEventListener('change', () => {
 			const value = zoneSelect.value;
+			const previousTimeZone = timeZone;
 			if (value === 'auto') {
 				preference = 'auto';
 				timeZone = detectedZone;
@@ -527,7 +528,8 @@ const pageDescription =
 			}
 			const now = nowMs();
 			renderAll(now);
-			track('deepseek_tool_timezone_change', { time_zone: timeZone });
+			// One event per timezone change (never per countdown tick). IANA names only.
+			track('deepseek_timezone_changed', { previous_timezone: previousTimeZone, timezone: timeZone });
 		});
 
 		startSelect.addEventListener('change', () => {
@@ -553,7 +555,9 @@ const pageDescription =
 		});
 
 		document.querySelectorAll('[data-dw-orbit]').forEach((link) => {
-			link.addEventListener('click', () => track('orbit_cta_click', { placement: 'deepseek_usage_windows' }));
+			link.addEventListener('click', () =>
+				track('orbit_cta_clicked', { placement: 'pricing_tool', source_page: window.location.pathname }),
+			);
 		});
 
 		function resync() {
