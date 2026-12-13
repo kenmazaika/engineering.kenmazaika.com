@@ -18,28 +18,53 @@
   padding-bottom: 0;
 }
 
+/*
+ * Introduction band.
+ *
+ * Reuses the light lavender treatment blog posts get from the `harness`
+ * masthead (global.css: .variant-harness .article-masthead and
+ * .masthead-content, lines 983-1051) with the same tokens and type scale.
+ * The one deliberate difference: the band is full-bleed at every width,
+ * where a blog masthead is capped at min(100% - 3rem, 1180px) above 760px.
+ */
+.dw-intro-band {
+  background: var(--color-bg-secondary);
+  border-bottom: 1px solid var(--color-text);
+}
+
+.dw-page .dw-intro-shell {
+  padding-top: clamp(1.6rem, 3.5vw, 3.25rem);
+  padding-bottom: clamp(1.9rem, 3.5vw, 3.1rem);
+}
+
 .dw-header {
-  padding-bottom: 1.9rem;
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
 .dw-header h1 {
-  max-width: 15ch;
+  max-width: 13ch;
+  margin: 0 0 1rem;
+  font-size: clamp(2.65rem, 6vw, 5rem);
+  font-weight: 500;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
 }
 
 .dw-intro {
-  max-width: 660px;
+  max-width: 620px;
   margin: 0;
   color: var(--color-text-secondary);
-  font-size: 1.13rem;
-  line-height: 1.58;
+  font-size: clamp(1.02rem, 1.5vw, 1.18rem);
+  line-height: 1.62;
 }
 
 .dw-intro-note {
-  max-width: 660px;
-  margin: 0.95rem 0 0;
+  max-width: 620px;
+  margin: 0.9rem 0 0;
   color: var(--color-text-secondary);
-  font-size: 1.13rem;
-  line-height: 1.58;
+  font-size: clamp(1.02rem, 1.5vw, 1.18rem);
+  line-height: 1.62;
 }
 
 .dw-tool {
@@ -652,16 +677,31 @@
     padding-top: 2.2rem;
   }
 
-  .dw-header {
-    padding-bottom: 1.6rem;
-  }
-
   .dw-intro {
     font-size: 1.02rem;
   }
 
   .dw-intro-note {
     font-size: 1.02rem;
+  }
+}
+
+/* Blog masthead's mobile treatment (global.css:1225-1258): the band goes
+   edge-to-edge with 1.4rem inner gutters and a 2rem / 2.35rem vertical
+   rhythm, and the headline steps down. */
+@media (max-width: 760px) {
+  .dw-page .dw-intro-shell {
+    width: 100%;
+    padding: 2rem 1.4rem 2.35rem;
+  }
+
+  .dw-header h1 {
+    font-size: clamp(2.3rem, 10.5vw, 3rem);
+  }
+
+  .dw-intro,
+  .dw-intro-note {
+    max-width: 34ch;
   }
 }
 
