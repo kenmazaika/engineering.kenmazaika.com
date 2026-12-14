@@ -127,7 +127,23 @@ const pageDescription =
 				</div>
 			</div>
 
-			<div class="article-shell">
+			<div class="article-shell dw-tool-shell">
+				<aside class="dw-notice" data-dw-notice hidden aria-label="About this tool">
+					<span class="dw-notice-icon" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z"></path>
+						</svg>
+					</span>
+					<div class="dw-notice-copy">
+						<p class="dw-notice-title">Live and location-aware</p>
+						<p class="dw-notice-text">Updates in real time for your local time zone. <strong>Bookmark this page</strong> to check when DeepSeek is cheapest.</p>
+					</div>
+					<button type="button" class="dw-notice-close" data-dw-notice-close aria-label="Dismiss this notice">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+							<path d="M6 6l12 12M18 6 6 18"></path>
+						</svg>
+					</button>
+				</aside>
 				<div class="dw-tool" data-dw-root>
 					<!-- Local time -->
 					<section class="dw-section" aria-labelledby="dw-time-heading">
@@ -148,26 +164,6 @@ const pageDescription =
 							Showing a static preview in UTC. Turn on JavaScript for live local time, an adjustable time zone, and interactive planning.
 						</p>
 					</section>
-
-				<aside class="dw-notice" data-dw-notice hidden aria-label="About this tool">
-					<span class="dw-notice-icon" aria-hidden="true">
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-							<path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z"></path>
-						</svg>
-					</span>
-					<div class="dw-notice-copy">
-						<p class="dw-notice-title">Live and location-aware</p>
-						<p class="dw-notice-text">
-							This tool updates in real time and automatically adjusts to your local time zone.
-							<strong>Bookmark this page</strong> to check when DeepSeek is cheapest.
-						</p>
-					</div>
-					<button type="button" class="dw-notice-close" data-dw-notice-close aria-label="Dismiss this notice">
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-							<path d="M6 6l12 12M18 6 6 18"></path>
-						</svg>
-					</button>
-				</aside>
 
 					<!-- Current pricing status -->
 					<section class="dw-section" aria-labelledby="dw-status-heading">
