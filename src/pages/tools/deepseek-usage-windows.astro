@@ -3,6 +3,8 @@ import BaseHead from '../../components/BaseHead.astro';
 import Footer from '../../components/Footer.astro';
 import Header from '../../components/Header.astro';
 import NewsletterSignup from '../../components/NewsletterSignup.astro';
+import { Picture } from 'astro:assets';
+import mastheadArt from '../../assets/headers/deepseek-usage-windows.jpg';
 import {
 	getCalendar,
 	getCoverage,
@@ -99,6 +101,19 @@ const pageDescription =
 		<Header />
 		<main id="main" class="dw-page">
 			<div class="dw-intro-band">
+				<figure class="dw-masthead-art">
+					<Picture
+						src={mastheadArt}
+						formats={['avif', 'webp']}
+						widths={[640, 960, 1280]}
+						sizes="100vw"
+						alt="A whale in purple and mint ink swims through dotted trajectories and time-window bands on textured ivory paper, printed like a 1960s scientific diagram"
+						loading="eager"
+						decoding="async"
+						fetchpriority="high"
+						class="dw-masthead-img"
+					/>
+				</figure>
 				<div class="article-shell dw-intro-shell">
 					<header class="article-header dw-header">
 						<h1>DeepSeek Usage Windows</h1>
@@ -113,6 +128,25 @@ const pageDescription =
 			</div>
 
 			<div class="article-shell">
+				<aside class="dw-notice" data-dw-notice hidden aria-label="About this tool">
+					<span class="dw-notice-icon" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z"></path>
+						</svg>
+					</span>
+					<div class="dw-notice-copy">
+						<p class="dw-notice-title">Live and location-aware</p>
+						<p class="dw-notice-text">
+							This tool updates in real time and automatically adjusts to your local time zone.
+							<strong>Bookmark this page</strong> to check when DeepSeek is cheapest.
+						</p>
+					</div>
+					<button type="button" class="dw-notice-close" data-dw-notice-close aria-label="Dismiss this notice">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+							<path d="M6 6l12 12M18 6 6 18"></path>
+						</svg>
+					</button>
+				</aside>
 				<div class="dw-tool" data-dw-root>
 					<!-- Local time -->
 					<section class="dw-section" aria-labelledby="dw-time-heading">
@@ -257,6 +291,32 @@ const pageDescription =
 		statusRegimeText,
 		zoneLabel,
 	} from '../../lib/deepseek-usage-windows-ui.js';
+
+	// Bookmark notice: shown to first-time visitors, remembers dismissal locally.
+	// The markup ships hidden so nothing flashes before the preference is read.
+	const NOTICE_KEY = 'nfdl.deepseek.notice.bookmark.v1';
+	const noticeEl = document.querySelector('[data-dw-notice]');
+	if (noticeEl) {
+		let noticeDismissed = false;
+		try {
+			noticeDismissed = window.localStorage.getItem(NOTICE_KEY) === '1';
+		} catch {
+			/* storage unavailable: treat as first visit */
+		}
+		if (noticeDismissed) {
+			noticeEl.remove();
+		} else {
+			noticeEl.hidden = false;
+			noticeEl.querySelector('[data-dw-notice-close]')?.addEventListener('click', () => {
+				noticeEl.remove();
+				try {
+					window.localStorage.setItem(NOTICE_KEY, '1');
+				} catch {
+					/* private mode / storage disabled: dismissal holds for this page view */
+				}
+			});
+		}
+	}
 
 	const root = document.querySelector('[data-dw-root]');
 	if (root) initDeepSeekWindows(root);
