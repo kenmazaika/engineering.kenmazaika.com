@@ -95,8 +95,8 @@
   display: flex;
   align-items: flex-start;
   gap: 0.65rem;
-  margin: 0 0 1.35rem;
-  padding: 0.75rem 0.85rem;
+  margin: 1.65rem 0 0;
+  padding: 0.8rem 0.9rem;
   border-radius: 10px;
   background: #fbf3d5;
   color: #332c19;
@@ -172,10 +172,13 @@
   height: 0.95rem;
 }
 
-/* Tighten the gap between band and notice; dismissed notices are removed from
-   the DOM, so the normal rhythm returns. */
-.dw-page .article-shell:has(.dw-notice) {
-  padding-top: 1.4rem;
+/* The notice sits between the local-time block and the status block. The
+   following section drops its rule so there is one divider, not two around a
+   yellow box. Dismissal removes the element, restoring the normal rhythm. */
+.dw-notice + .dw-section {
+  margin-top: 1.65rem;
+  padding-top: 0;
+  border-top: 0;
 }
 
 .dw-tool {
@@ -788,8 +791,13 @@
     padding-top: 2.2rem;
   }
 
-  .dw-page .article-shell:has(.dw-notice) {
-    padding-top: 1.1rem;
+  .dw-notice {
+    margin-top: 1.3rem;
+    padding: 0.7rem 0.8rem;
+  }
+
+  .dw-notice + .dw-section {
+    margin-top: 1.35rem;
   }
 
   .dw-intro {
