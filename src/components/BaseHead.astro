@@ -112,6 +112,11 @@ const jsonLd = JSON.stringify([personSchema, websiteSchema]);
 	window.dataLayer = window.dataLayer || [];
 	function gtag(){dataLayer.push(arguments);}
 	gtag('js', new Date());
+	// Single helper for every custom event: only gtag-shaped pushes reach GA4
+	// through the GTM container's Google tag (plain dataLayer objects do not).
+	window.ntflTrack = function (name, params) {
+		if (typeof window.gtag === 'function' && name) window.gtag('event', name, params || {});
+	};
 </script>
 
 <!-- Twitter / X -->

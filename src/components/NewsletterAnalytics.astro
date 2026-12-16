@@ -5,14 +5,26 @@
 //   newsletter_form_view   — a signup form was at least 50% visible for 1s
 //   newsletter_form_submit — a *valid* form submission was attempted
 //
-// It deliberately does NOT fire a "confirmed" event. Confirmation happens on
-// Buttondown after double opt-in, which this static site cannot observe. Passing
-// a submit attempt off as a subscriber would inflate the number. Confirmed
-// subscribers are counted in Buttondown by the `nl-<placement>` tag.
-// See docs/newsletter-measurement.md.
+// It deliberately does NOT fire a "confirmed" event: that lives in
+// NewsletterCapture.astro, which observes the /api/subscribe success response
+// (single opt-in via MailerLite) and emits newsletter_subscribe_confirmed or
+// course_registration_confirmed. See docs/newsletter-measurement.md.
 ---
 
 <script>
+	// Newsletter funnel analytics (attempts only — confirmed events live in
+	// NewsletterCapture.astro, inside the fetch success path).
+	//
+	// Fires two GA4 events:
+	//   newsletter_form_view   — a signup form was at least 50% visible for 1s
+	//   newsletter_form_submit — a *valid* form submission was attempted
+	//
+	// Confirmed subscriptions fire newsletter_subscribe_confirmed or
+	// course_registration_confirmed from NewsletterCapture after /api/subscribe
+	// answers ok:true (single opt-in via MailerLite). See
+	// docs/newsletter-measurement.md.
+	import { categoryFor, pageTypeFor } from '../lib/analytics.js';
+
 	type Params = Record<string, string>;
 	const w = window as unknown as { gtag?: (...args: unknown[]) => void; __nlTracked?: Set<string> };
 
@@ -21,16 +33,7 @@
 		const tracked = w.__nlTracked;
 
 		const path = window.location.pathname;
-		const pageType = path === '/' ? 'home' : path.startsWith('/start') ? 'start' : path.startsWith('/subscribe') ? 'subscribe' : path.startsWith('/blog/') ? 'article' : path.startsWith('/blog') ? 'archive' : 'other';
-
-		const categoryFor = (p: string): string => {
-			if (/openclaw|harness|agent-rig|cron|skill/.test(p)) return 'openclaw';
-			if (/hermes/.test(p)) return 'hermes';
-			if (/obsidian|vault/.test(p)) return 'obsidian';
-			if (/model|cost|token|price/.test(p)) return 'models-cost';
-			if (/cold-email|lead|outreach/.test(p)) return 'outbound';
-			return 'other';
-		};
+		const pageType = pageTypeFor(path);
 
 		const send = (event: string, params: Params) => {
 			if (typeof w.gtag !== 'function') return;
