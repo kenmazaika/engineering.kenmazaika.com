@@ -17,6 +17,7 @@ import {
 	cacheMissToHitRatio,
 	chartHTML,
 	detailsHTML,
+	faqEntries,
 	faqHTML,
 	formatRatioShort,
 	formatUsdRate,
@@ -104,6 +105,37 @@ const scheduleText = scheduleWindowsText();
 const quarterPeakMultiplier = formatRatioShort((1 + (peakRatio - 1) / 4));
 const halfPeakMultiplier = formatRatioShort((1 + peakRatio) / 2);
 const peakMultiple = formatRatioShort(peakRatio);
+
+// Structured data (W08-04): the tool as a free WebApplication + FAQPage for
+// the four visible questions. The FAQ answers come from the same helper that
+// renders the on-page copy, so schema and visible text cannot drift apart.
+const canonicalToolUrl = new URL('/tools/deepseek-usage-windows/', Astro.site).href;
+const webApplicationSchema = {
+	'@context': 'https://schema.org',
+	'@type': 'WebApplication',
+	name: pageTitle,
+	url: canonicalToolUrl,
+	description: pageDescription,
+	applicationCategory: 'UtilitiesApplication',
+	operatingSystem: 'Any',
+	offers: {
+		'@type': 'Offer',
+		price: '0',
+		priceCurrency: 'USD',
+	},
+};
+const faqSchema = {
+	'@context': 'https://schema.org',
+	'@type': 'FAQPage',
+	mainEntity: faqEntries().map((entry) => ({
+		'@type': 'Question',
+		name: entry.question,
+		acceptedAnswer: {
+			'@type': 'Answer',
+			text: entry.answer,
+		},
+	})),
+};
 ---
 
 <!doctype html>
@@ -116,6 +148,8 @@ const peakMultiple = formatRatioShort(peakRatio);
 			image="/images/og/deepseek-usage-windows.jpg"
 			imageAlt="A purple whale printed in a vintage scientific diagram, dotted trajectories and mint time-window bands on textured ivory paper"
 		/>
+		<script type="application/ld+json" set:html={JSON.stringify(webApplicationSchema)} />
+		<script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
