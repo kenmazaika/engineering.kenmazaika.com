@@ -15,6 +15,7 @@ import {
   zoneOffsetMs,
   zonedFields,
 } from './deepseek-pricing.js';
+import { PRICING_DATASET } from './deepseek-pricing-data.js';
 
 const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const WEEKDAY_LONG = [
@@ -174,7 +175,7 @@ export function statusClockText(instantMs, timeZone) {
 export function formatRatioShort(ratio) {
   if (!Number.isFinite(ratio)) return '';
   const rounded = Math.round(ratio * 100) / 100;
-  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(2)}×`;
+  return `${rounded}×`;
 }
 
 /** "Off-peak pricing · 1×" / "Surge pricing · 2×". */
@@ -463,4 +464,272 @@ const OFFSET_WORDS = {
 
 export function describeOffset(hours) {
   return OFFSET_WORDS[hours] ?? `${hours} hours`;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Static reference content (crawlable, built from PRICING_DATASET)            */
+/* -------------------------------------------------------------------------- */
+
+const MODEL_ORDER = ['deepseek-flash', 'deepseek-v4-pro'];
+const TOKEN_CATEGORY_LABELS = [
+  { key: 'cache_hit_input', label: 'Input — cache hit' },
+  { key: 'cache_miss_input', label: 'Input — cache miss' },
+  { key: 'output', label: 'Output' },
+];
+
+/**
+ * USD rate per 1M tokens as DeepSeek publishes it: three decimals below a
+ * cent ($0.003), two decimals otherwise ($0.30, $0.60, $1.98).
+ */
+export function formatUsdRate(rate) {
+  const decimals = rate < 0.1 ? 3 : 2;
+  return `$${rate.toFixed(decimals)}`;
+}
+
+/** Dollar amount rounded to cents, always two decimals: $0.95, $44.70. */
+export function formatUsdAmount(amount) {
+  const rounded = Math.round((amount + Number.EPSILON) * 100) / 100;
+  return `$${rounded.toFixed(2)}`;
+}
+
+/** All 12 published rates, formatted, in a fixed model/token order. */
+export function pricingTableRows(dataset = PRICING_DATASET) {
+  const rows = [];
+  for (const modelKey of MODEL_ORDER) {
+    const rates = dataset.models[modelKey].ratesUsdPer1mTokens;
+    for (const category of TOKEN_CATEGORY_LABELS) {
+      rows.push({
+        model: modelKey,
+        tokenType: category.label,
+        offPeak: formatUsdRate(rates[category.key].offPeak),
+        peak: formatUsdRate(rates[category.key].peak),
+      });
+    }
+  }
+  return rows;
+}
+
+export function pricingTableHTML(dataset = PRICING_DATASET) {
+  const rows = pricingTableRows(dataset)
+    .map(
+      (row) =>
+        `<tr><td>${escapeHtml(row.model)}</td><td>${escapeHtml(row.tokenType)}</td><td>${row.offPeak}</td><td>${row.peak}</td></tr>`,
+    )
+    .join('\n');
+  return `<div class="dw-table-wrap">
+  <table class="dw-table">
+    <caption class="dw-sr">DeepSeek direct API list rates in USD per 1 million tokens</caption>
+    <thead><tr><th scope="col">Model</th><th scope="col">Token type</th><th scope="col">Off-peak</th><th scope="col">Peak</th></tr></thead>
+    <tbody>
+${rows}
+    </tbody>
+  </table>
+</div>`;
+}
+
+/**
+ * Illustrative agent workloads. Token counts and cache-hit shares are the
+ * assumptions; every dollar figure is computed from PRICING_DATASET.
+ */
+export const WORKLOAD_EXAMPLES = Object.freeze([
+  {
+    label: 'One long run',
+    tokens: '20M input at 90% cache hits, 1M output',
+    faqTokens: '20M input tokens at 90% cache hits and 1M output tokens',
+    inputTokens: 20_000_000,
+    cacheHitShare: 0.9,
+    outputTokens: 1_000_000,
+  },
+  {
+    label: 'A full day of agent work',
+    tokens: '100M input at 95% cache hits, 2M output',
+    faqTokens: '100M input tokens at 95% cache hits and 2M output tokens',
+    inputTokens: 100_000_000,
+    cacheHitShare: 0.95,
+    outputTokens: 2_000_000,
+  },
+  {
+    label: 'A month of agent work',
+    tokens: '2B input at 95% cache hits, 40M output',
+    faqTokens: '2B input tokens at 95% cache hits and 40M output tokens',
+    inputTokens: 2_000_000_000,
+    cacheHitShare: 0.95,
+    outputTokens: 40_000_000,
+  },
+]);
+
+/** Dollar cost of a workload at one price regime ('offPeak' or 'peak'). */
+export function workloadCostUsd(
+  workload,
+  regime = 'offPeak',
+  modelKey = PRICING_DATASET.defaultModel,
+  dataset = PRICING_DATASET,
+) {
+  const rates = dataset.models[modelKey].ratesUsdPer1mTokens;
+  const hitRate = rates.cache_hit_input[regime];
+  const missRate = rates.cache_miss_input[regime];
+  const outputRate = rates.output[regime];
+  const inputCost =
+    (workload.inputTokens / 1_000_000) *
+    (workload.cacheHitShare * hitRate + (1 - workload.cacheHitShare) * missRate);
+  const outputCost = (workload.outputTokens / 1_000_000) * outputRate;
+  return inputCost + outputCost;
+}
+
+export function workloadRows(dataset = PRICING_DATASET) {
+  return WORKLOAD_EXAMPLES.map((workload) => ({
+    label: workload.label,
+    tokens: workload.tokens,
+    offPeak: formatUsdAmount(workloadCostUsd(workload, 'offPeak', dataset.defaultModel, dataset)),
+    peak: formatUsdAmount(workloadCostUsd(workload, 'peak', dataset.defaultModel, dataset)),
+  }));
+}
+
+export function workloadsTableHTML(dataset = PRICING_DATASET) {
+  const rows = workloadRows(dataset)
+    .map(
+      (row) =>
+        `<tr><td>${escapeHtml(row.label)}</td><td>${escapeHtml(row.tokens)}</td><td>${row.offPeak}</td><td>${row.peak}</td></tr>`,
+    )
+    .join('\n');
+  return `<div class="dw-table-wrap">
+  <table class="dw-table">
+    <caption class="dw-sr">Illustrative DeepSeek Flash workload costs in US dollars, all off-peak versus all peak</caption>
+    <thead><tr><th scope="col">Workload</th><th scope="col">Tokens</th><th scope="col">All off-peak</th><th scope="col">All peak</th></tr></thead>
+    <tbody>
+${rows}
+    </tbody>
+  </table>
+</div>`;
+}
+
+/** The monthly example at 50% cache hits instead of 95%, all off-peak. */
+export function monthlyHalfCacheHitCostText(dataset = PRICING_DATASET) {
+  const monthly = WORKLOAD_EXAMPLES[WORKLOAD_EXAMPLES.length - 1];
+  return formatUsdAmount(
+    workloadCostUsd({ ...monthly, cacheHitShare: 0.5 }, 'offPeak', dataset.defaultModel, dataset),
+  );
+}
+
+/**
+ * Reference dates for the time-zone table: a Monday in December (standard
+ * time in the northern hemisphere) and a Monday in July (daylight time).
+ */
+export const TIMEZONE_TABLE_REFERENCE_DATES = Object.freeze({
+  december: '2026-12-14',
+  july: '2026-07-13',
+});
+
+export const TIMEZONE_TABLE_ROWS = Object.freeze([
+  { timeZone: 'America/Los_Angeles', label: 'Los Angeles (PST / PDT)' },
+  { timeZone: 'America/New_York', label: 'New York (EST / EDT)' },
+  { timeZone: 'Europe/London', label: 'London (GMT / BST)' },
+  { timeZone: 'Europe/Berlin', label: 'Berlin (CET / CEST)' },
+  { timeZone: 'Asia/Kolkata', label: 'Kolkata (IST)' },
+  { timeZone: 'Asia/Shanghai', label: 'Shanghai (CST)' },
+  { timeZone: 'Australia/Sydney', label: 'Sydney (AEDT / AEST)' },
+]);
+
+/**
+ * The two UTC peak windows of one UTC date, expressed as local clock ranges:
+ * "5 PM–8 PM and 10 PM–2 AM". Schedule windows come from PRICING_DATASET.
+ */
+export function localPeakWindowsText(utcDateKey, timeZone, dataset = PRICING_DATASET) {
+  return dataset.schedule.peakWindows
+    .map((window) => {
+      const startMs = Date.parse(`${utcDateKey}T${window.start}:00Z`);
+      const endMs = Date.parse(`${utcDateKey}T${window.end}:00Z`);
+      return `${formatClock(startMs, timeZone)}–${formatClock(endMs, timeZone)}`;
+    })
+    .join(' and ');
+}
+
+export function timezoneTableRows(dataset = PRICING_DATASET) {
+  const { december, july } = TIMEZONE_TABLE_REFERENCE_DATES;
+  return TIMEZONE_TABLE_ROWS.map((row) => {
+    const dec = localPeakWindowsText(december, row.timeZone, dataset);
+    const jul = localPeakWindowsText(july, row.timeZone, dataset);
+    return {
+      label: row.label,
+      december: dec,
+      july: jul === dec ? 'same' : jul,
+    };
+  });
+}
+
+export function timezoneTableHTML(dataset = PRICING_DATASET) {
+  const rows = timezoneTableRows(dataset)
+    .map(
+      (row) =>
+        `<tr><td>${escapeHtml(row.label)}</td><td>${escapeHtml(row.december)}</td><td>${escapeHtml(row.july)}</td></tr>`,
+    )
+    .join('\n');
+  return `<div class="dw-table-wrap">
+  <table class="dw-table">
+    <caption class="dw-sr">DeepSeek peak hours in local time, December and July</caption>
+    <thead><tr><th scope="col">Time zone</th><th scope="col">December</th><th scope="col">July</th></tr></thead>
+    <tbody>
+${rows}
+    </tbody>
+  </table>
+</div>`;
+}
+
+/** Peak windows joined for prose: "01:00–04:00 and 06:00–10:00". */
+export function scheduleWindowsText(dataset = PRICING_DATASET) {
+  return dataset.schedule.peakWindows
+    .map((window) => `${window.start}–${window.end}`)
+    .join(' and ');
+}
+
+/** Cache-hit to cache-miss ratio on the default model, as a whole number. */
+export function cacheMissToHitRatio(dataset = PRICING_DATASET) {
+  const rates = dataset.models[dataset.defaultModel].ratesUsdPer1mTokens;
+  return Math.round(rates.cache_miss_input.offPeak / rates.cache_hit_input.offPeak);
+}
+
+/**
+ * The four visible FAQ entries. The same strings feed the FAQPage JSON-LD, so
+ * the schema answer always equals the text on the page.
+ */
+export function faqEntries(dataset = PRICING_DATASET) {
+  const modelKey = dataset.defaultModel;
+  const rates = dataset.models[modelKey].ratesUsdPer1mTokens;
+  const ratio = cacheMissToHitRatio(dataset);
+  const monthly = WORKLOAD_EXAMPLES[WORKLOAD_EXAMPLES.length - 1];
+  const quoteTailStart = dataset.quote.indexOf('All other hours');
+  const quoteTail =
+    quoteTailStart >= 0
+      ? dataset.quote.slice(quoteTailStart).replace(/\.$/, '')
+      : 'all other hours are off-peak, including weekends and Chinese public holidays in full';
+  const lowerTail = quoteTail.charAt(0).toLowerCase() + quoteTail.slice(1);
+
+  return [
+    {
+      question: "What are DeepSeek's peak and off-peak hours?",
+      answer: `Peak is ${scheduleWindowsText(dataset)} UTC, Monday through Friday, excluding Chinese public holidays. All other hours — including weekends and Chinese public holidays in full — are off-peak. Off-peak prices are half of peak prices.`,
+    },
+    {
+      question: 'Do weekends and Chinese public holidays really bill off-peak the whole day?',
+      answer: `Yes. DeepSeek's pricing page says "${lowerTail}." Officially shifted working weekends still bill off-peak.`,
+    },
+    {
+      question: 'How much does a cache hit save on DeepSeek?',
+      answer: `On ${modelKey} a cache-hit input token costs ${formatUsdRate(rates.cache_hit_input.offPeak)} per million off-peak versus ${formatUsdRate(rates.cache_miss_input.offPeak)} for a cache miss — ${ratio} times cheaper. Output tokens are billed separately at ${formatUsdRate(rates.output.offPeak)} per million off-peak.`,
+    },
+    {
+      question: 'How much does a month of agent work cost on DeepSeek?',
+      answer: `With heavy context reuse, low single-digit dollars a day and tens of dollars a month, depending on volume. One month of ${monthly.faqTokens} is about ${formatUsdAmount(workloadCostUsd(monthly, 'offPeak', modelKey, dataset))} all off-peak, ${formatUsdAmount(workloadCostUsd(monthly, 'peak', modelKey, dataset))} all peak. See the examples above for the assumptions.`,
+    },
+  ];
+}
+
+/** Visible FAQ markup; question/answer text is plain HTML-escaped text. */
+export function faqHTML(dataset = PRICING_DATASET) {
+  return faqEntries(dataset)
+    .map(
+      (entry) =>
+        `<h3>${escapeHtml(entry.question)}</h3>\n<p>${escapeHtml(entry.answer)}</p>`,
+    )
+    .join('\n');
 }

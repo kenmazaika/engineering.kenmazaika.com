@@ -673,6 +673,89 @@
   font-weight: 600;
 }
 
+/* ── Pricing reference / related reading ────────────────────────────────── */
+
+.dw-pricing p {
+  margin: 0.55rem 0;
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+
+.dw-pricing .dw-h3 {
+  margin: 1.6rem 0 0.45rem;
+  padding: 0;
+  border: 0;
+  font-size: 1.12rem;
+  line-height: 1.3;
+}
+
+.dw-pricing a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.dw-pricing a:hover {
+  color: var(--color-accent);
+}
+
+.dw-table-wrap {
+  margin: 0.7rem 0 0.5rem;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dw-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.dw-table th,
+.dw-table td {
+  padding: 0.42rem 0.65rem;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.dw-table thead th {
+  font-weight: 600;
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-text);
+}
+
+.dw-table td:nth-child(n + 3),
+.dw-table th:nth-child(n + 3) {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dw-pricing-note {
+  color: var(--color-text-secondary);
+  font-size: 0.79rem;
+  line-height: 1.5;
+}
+
+.dw-faq h3 {
+  margin: 1.1rem 0 0.25rem;
+  padding: 0;
+  border: 0;
+  font-size: 0.98rem;
+  line-height: 1.35;
+}
+
+.dw-faq p {
+  margin: 0.25rem 0 0;
+}
+
+.dw-tool .related-posts {
+  margin-top: 2.4rem;
+  padding: 1.25rem 1.4rem;
+}
+
 /* ── Methodology / Orbit ────────────────────────────────────────────────── */
 
 .dw-method {

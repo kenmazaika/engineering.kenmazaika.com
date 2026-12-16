@@ -14,16 +14,27 @@ import {
 	PRICING_META,
 } from '../../lib/deepseek-pricing.js';
 import {
+	cacheMissToHitRatio,
 	chartHTML,
 	detailsHTML,
+	faqHTML,
+	formatRatioShort,
+	formatUsdRate,
 	holidayNoteHTML,
+	monthlyHalfCacheHitCostText,
+	pricingTableHTML,
 	resultsHTML,
+	scheduleWindowsText,
 	statusClockText,
 	statusCountdownText,
 	statusNextText,
 	statusRegimeText,
+	timezoneTableHTML,
+	workloadRows,
+	workloadsTableHTML,
 	zoneSelectOptionsHTML,
 } from '../../lib/deepseek-usage-windows-ui.js';
+import { PRICING_DATASET } from '../../lib/deepseek-pricing-data.js';
 import '../../styles/deepseek-usage-windows.css';
 
 // Static output: this render is a build-time snapshot in UTC so the page is
@@ -77,6 +88,22 @@ const verifiedThroughDate = new Intl.DateTimeFormat('en-US', {
 const pageTitle = 'DeepSeek Peak & Off-Peak Hours — Agent Usage Planner';
 const pageDescription =
 	'See DeepSeek Flash peak and off-peak pricing in your local timezone, including Chinese public holidays. Plan longer AI agent runs around cheaper usage windows.';
+
+// Static pricing reference — every figure on the page is rendered at build
+// time from PRICING_DATASET (single source of truth for the tool and tables).
+const flashRates = PRICING_DATASET.models[PRICING_DATASET.defaultModel].ratesUsdPer1mTokens;
+const cacheMissRatio = cacheMissToHitRatio();
+const pricingTableMarkup = pricingTableHTML();
+const workloadsTableMarkup = workloadsTableHTML();
+const timezoneTableMarkup = timezoneTableHTML();
+const faqMarkup = faqHTML();
+const workloadRowsData = workloadRows();
+const monthlyWorkloadRow = workloadRowsData[workloadRowsData.length - 1];
+const halfCacheHitCost = monthlyHalfCacheHitCostText();
+const scheduleText = scheduleWindowsText();
+const quarterPeakMultiplier = formatRatioShort((1 + (peakRatio - 1) / 4));
+const halfPeakMultiplier = formatRatioShort((1 + peakRatio) / 2);
+const peakMultiple = formatRatioShort(peakRatio);
 ---
 
 <!doctype html>
@@ -225,6 +252,49 @@ const pageDescription =
 							</div>
 						</div>
 						<div class="dw-results" data-dw-results aria-live="off" set:html={resultsMarkup}></div>
+					</section>
+
+					<!-- DeepSeek API pricing (static reference, rendered at build time) -->
+					<section class="dw-section dw-pricing" aria-labelledby="dw-pricing-heading">
+						<h2 class="dw-h2" id="dw-pricing-heading">DeepSeek API pricing</h2>
+						<p>
+							DeepSeek's direct API lists two models: <strong>deepseek-flash</strong>, the daily-driver workhorse, and <strong>deepseek-v4-pro</strong>. Prices are per 1 million tokens in US dollars, from <a href={PRICING_META.pricing.sourceUrl} rel="noopener">DeepSeek's API pricing page</a> (checked at build time; see the verification date below the table).
+						</p>
+						<div set:html={pricingTableMarkup}></div>
+						<p class="dw-pricing-note">
+							<em>Rates verified on <time datetime={PRICING_META.pricing.verifiedAt}>{verifiedDate}</time>. Off-peak rates are half of peak rates in every category. Tables, prices and terms are DeepSeek's; this page just does the scheduling arithmetic.</em>
+						</p>
+
+						<h3 class="dw-h3">Peak and off-peak</h3>
+						<p>
+							Peak hours are {scheduleText} UTC, Monday through Friday, excluding Chinese public holidays. Everything else is off-peak, including weekends and Chinese public holidays in full. Peak prices are exactly {peakMultiple} the off-peak price, so a window that falls half in peak and half off-peak costs {halfPeakMultiplier} the off-peak list price for the same tokens — that is the multiplier the planner above shows. The chart calls peak hours "surge" so the row is easy to scan; it is the same thing.
+						</p>
+
+						<h3 class="dw-h3">Cache hits do most of the work for agents</h3>
+						<p>
+							Agent runs reread the same context every turn. That repeated input bills as cache hits, at 1/{cacheMissRatio}th of the cache-miss rate on Flash ({formatUsdRate(flashRates.cache_hit_input.offPeak)} vs {formatUsdRate(flashRates.cache_miss_input.offPeak)} per million). The token split matters more than the clock: a run that is 95% cache hits costs a fraction of a run that misses every time, even before you time it around peak. The examples below assume a high cache-hit share because that is what a long agent session with a stable context actually looks like.
+						</p>
+
+						<h3 class="dw-h3" id="dw-timezones-heading">When peak hours fall in your time zone</h3>
+						<p>
+							Peak windows are written in UTC on purpose — Daylight Saving changes the local clock, not DeepSeek's schedule. In December (standard time) and July (daylight time) the two windows land as follows:
+						</p>
+						<div set:html={timezoneTableMarkup}></div>
+						<p>
+							One thing the table does not show: the schedule is anchored to the <strong>UTC weekday</strong>, not your local weekday. On the US west coast the Monday 01:00–04:00 UTC window is Sunday evening, 5–8 PM PST, and the Monday 06:00–10:00 UTC window runs 10 PM Sunday to 2 AM Monday. That is why the calendar above can mark a local Sunday as surging. The planner above always recomputes these clocks for the zone you pick, DST included.
+						</p>
+
+						<h3 class="dw-h3">What a workload costs</h3>
+						<p>
+							Three illustrative agent workloads, using Flash list rates and assuming the cache-hit shares shown. These are arithmetic on DeepSeek's published rates, not a bill prediction.
+						</p>
+						<div set:html={workloadsTableMarkup}></div>
+						<p>
+							Most real windows land between those two columns. If a quarter of your hours fall in peak, you pay roughly a {quarterPeakMultiplier} premium on that workload; half in peak, {halfPeakMultiplier}. That is the number the planner above estimates for whichever start time and duration you pick. Cache-hit share moves the bill far more than the clock does: drop the monthly example from 95% to 50% cache hits at the same token counts and the off-peak bill goes from {monthlyWorkloadRow.offPeak} to about {halfCacheHitCost}.
+						</p>
+
+						<h3 class="dw-h3">Questions readers ask</h3>
+						<div class="dw-faq" set:html={faqMarkup}></div>
 					</section>
 
 					<!-- Methodology -->
