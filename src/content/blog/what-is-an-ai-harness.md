@@ -4,7 +4,7 @@ description: "The work worth automating is not judgment. It is the repeated midd
 seoDescription: "What an AI work harness actually does — tools, memory, schedules, files — and when a repeated job justifies one."
 seoTitle: "What Is an AI Work Harness? Turn Repetitive Runbooks Into Reliable Work"
 socialTitle: "Your AI wrote the answer. Who moved it into the system?"
-ogCategory: 'Field Note \u00b7 AI & Engineering'
+ogCategory: 'Field Note · AI & Engineering'
 pubDate: 'Sep 11, 2026'
 updatedDate: 'Sep 14, 2026'
 heroImage: ../../assets/headers/what-is-an-ai-harness-work-thread.png
