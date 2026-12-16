@@ -7,11 +7,10 @@ const pathname = Astro.url.pathname;
 // disclosure and the mobile menu section — so adding another tool is a
 // one-line change here.
 const tools = [
-	{ label: 'Orbit', href: 'https://orbit.notesfromtheloop.com/', trackEvent: 'orbit_link_clicked' },
+	{ label: 'Orbit', href: 'https://orbit.notesfromtheloop.com/' },
 	{
 		label: 'DeepSeek Pricing',
 		href: '/tools/deepseek-usage-windows/',
-		trackEvent: 'deepseek_link_clicked',
 		active: pathname.startsWith('/tools/deepseek-usage-windows'),
 	},
 ];
@@ -36,14 +35,14 @@ const tools = [
 			<div class="site-nav-tools-inline">
 				<span class="site-nav-tools-heading">Tools</span>
 				{tools.map((tool) => (
-					<a href={tool.href} aria-current={tool.active ? 'page' : undefined} data-track-event={tool.trackEvent} data-track-placement="nav">{tool.label}</a>
+					<a href={tool.href} aria-current={tool.active ? 'page' : undefined} data-track-placement="nav">{tool.label}</a>
 				))}
 			</div>
 			<details class="site-nav-tools">
 				<summary>Tools</summary>
 				<div class="site-nav-tools-list">
 					{tools.map((tool) => (
-						<a href={tool.href} aria-current={tool.active ? 'page' : undefined} data-track-event={tool.trackEvent} data-track-placement="nav">{tool.label}</a>
+						<a href={tool.href} aria-current={tool.active ? 'page' : undefined} data-track-placement="nav">{tool.label}</a>
 					))}
 				</div>
 			</details>
@@ -59,7 +58,7 @@ const tools = [
 					<a href="/loop-breakdown/">Course</a>
 					<p class="nav-section-heading">Tools</p>
 					{tools.map((tool) => (
-						<a href={tool.href} data-track-event={tool.trackEvent} data-track-placement="nav">{tool.label}</a>
+						<a href={tool.href} data-track-placement="nav">{tool.label}</a>
 					))}
 				</nav>
 			</details>
@@ -68,24 +67,95 @@ const tools = [
 </header>
 
 <script>
-	// Tool-link clicks: label, not destination, so the three nav surfaces
-	// (inline, disclosure, mobile menu) share one listener. One event per
-	// click, no page-load firing, and the same GTM dataLayer the site already
-	// loads via BaseHead.
-	type DataLayer = Array<Record<string, unknown>>;
-	const w = window as unknown as { dataLayer?: DataLayer };
+	// One delegated click classifier for outbound / CTA links (W19).
+	//
+	// Exactly ONE custom event per click: a single if/else chain, one gtag
+	// 'event' through window.ntflTrack (gtag shim in BaseHead.astro). Plain
+	// dataLayer event objects never reach GA4 on this site.
+	//
+	// Intentional overlap with GA4 enhanced measurement is documented in
+	// docs/newsletter-measurement.md: `click` still fires for every outbound
+	// link, and `file_download` still fires for PDFs (no manual PDF event).
+	import { track } from '../lib/analytics.js';
+
+	type ClickParams = Record<string, string>;
+
+	function placementFor(a: HTMLAnchorElement): string {
+		const explicit = a.dataset.trackPlacement;
+		if (explicit) return explicit;
+		if (a.closest('.site-header, .site-nav, .site-nav-mobile, header, footer')) return 'nav';
+		if (a.closest('.dw-orbit')) return 'pricing_tool';
+		if (a.closest('.hero-newsletter')) return 'home_hero';
+		if (a.closest('.nl-popup')) return 'popup';
+		if (a.closest('.article-signup')) return 'article_footer';
+		if (a.closest('.prose')) return 'article_body';
+		return 'other';
+	}
+
+	function githubRepo(host: string, pathname: string): string | null {
+		if (host === 'github.com' && pathname.startsWith('/kenmazaika/')) {
+			const repo = pathname.split('/')[2];
+			return repo ? `kenmazaika/${repo}` : null;
+		}
+		if (host === 'gist.github.com' && pathname.startsWith('/kenmazaika/')) {
+			const id = pathname.split('/')[2];
+			return id ? `gist:${id}` : null;
+		}
+		return null;
+	}
+
+	const SIGNUP_TARGETS = ['/subscribe/', '/start/', '/loop-breakdown/'];
 
 	document.addEventListener('click', (event) => {
-		const target = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-track-event]') : null;
-		if (!target) return;
-		const name = target.dataset.trackEvent;
-		if (!name) return;
-		w.dataLayer = w.dataLayer || [];
-		w.dataLayer.push({
-			event: name,
-			placement: target.dataset.trackPlacement || 'nav',
-			source_page: window.location.pathname,
-		});
+		const a = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
+		if (!a) return;
+
+		let url: URL;
+		try {
+			url = new URL(a.href, window.location.origin);
+		} catch {
+			return;
+		}
+		if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+		const placement = placementFor(a);
+		const page_path = window.location.pathname;
+		const host = url.hostname.toLowerCase();
+		const params: ClickParams = { placement, page_path };
+
+		// 1. Curated resource links (data-resource) — never on PDF links, which
+		//    enhanced measurement already counts as file_download.
+		const resource = a.dataset.resource;
+		if (resource) {
+			params.resource = resource;
+			params.link_host = host;
+			track('resource_click', params);
+			return;
+		}
+
+		// 2. Orbit product outbound clicks.
+		if (host === 'orbit.notesfromtheloop.com') {
+			params.link_url = url.href;
+			track('orbit_outbound_click', params);
+			return;
+		}
+
+		// 3. Ken's own GitHub repos and gists only (third-party GitHub links do
+		//    not match the allowlist and are left to enhanced `click`).
+		const repo = githubRepo(host, url.pathname);
+		if (repo) {
+			params.repo = repo;
+			params.link_url = url.href;
+			track('github_repo_click', params);
+			return;
+		}
+
+		// 4. Signup / course / starter CTA links from non-nav surfaces.
+		const inChrome = a.closest('.site-header, .site-nav, .site-nav-mobile, header, footer');
+		if (!inChrome && host === window.location.hostname.toLowerCase() && SIGNUP_TARGETS.includes(url.pathname)) {
+			params.target = url.pathname;
+			track('signup_cta_click', params);
+		}
 	});
 </script>
 
