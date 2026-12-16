@@ -20,7 +20,7 @@ related:
 
 The thing I'm afraid of when I upgrade my agent isn't that the upgrade fails. It's that it fails in a way that leaves me with no way to talk to the machine. The way I got through that was to have a second agent on the same box run the upgrade for me.
 
-My OpenClaw instance runs on [a box under my desk](/blog/my-175-ai-agent-rig/). The monitor lives in a different room, so getting a keyboard in front of the thing means going and grabbing it, carrying it over, and plugging everything back in. It takes about ten minutes before I can type anything. Most of the time I'm experimenting with these agents I have five minutes, not ten, and I'm not going to spend them setting up a monitor to restart a service.
+My OpenClaw instance runs on [a box under my desk](/blog/my-175-ai-agent-rig/). The monitor lives in a different room, so getting a keyboard in front of the thing means going and grabbing it, carrying it over, and plugging everything back in. [It takes about ten minutes before I can type anything](/blog/vnc-from-my-phone/). Most of the time I'm experimenting with these agents I have five minutes, not ten, and I'm not going to spend them setting up a monitor to restart a service.
 
 So the risk isn't the version number. It's the connectivity. If an upgrade breaks my Telegram connection to the agent, the recovery cost is not "rerun the upgrade." It's "go find a keyboard."
 

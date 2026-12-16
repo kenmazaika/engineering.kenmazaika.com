@@ -95,7 +95,7 @@ The important word is *narrow*. “Help me manage my life” is not a job. “At
 
 The workflows matter because they are receipts that this setup does real work. They are not a catalog of everything an agent could theoretically do.
 
-**Apartment scouting.** Until I signed a lease, the agent checked new rental listings every morning at 8am. It filtered about 120 listings by school district, commute time, budget, bedrooms, and the light visible in the photos. One to three places reached my inbox. I signed a lease on one of its top picks. The agent did not choose my apartment; it kept the good options from disappearing into the pile.
+**[Apartment scouting](/blog/hermes-workflow-apartment-scouting/).** Until I signed a lease, the agent checked new rental listings every morning at 8am. It filtered about 120 listings by school district, commute time, budget, bedrooms, and the light visible in the photos. One to three places reached my inbox. I signed a lease on one of its top picks. The agent did not choose my apartment; it kept the good options from disappearing into the pile.
 
 **Expense logging.** I run an Airbnb. I send “I paid the cleaner $160,” and the agent turns it into a row in Google Sheets. It is a small workflow, which is exactly why it works: one input, one destination, no interpretation theater.
 

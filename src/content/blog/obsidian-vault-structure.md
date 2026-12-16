@@ -454,4 +454,4 @@ You don't have to adopt twelve shelves, and I'd rather you didn't use the ones y
 Start with the inbox and one project, see whether the vault starts surviving, and add shelves when a real problem
 asks for one.
 
-The repo is at github.com/kenmazaika/jdak-template. Point your agent at it and start filing.
+The repo is at [github.com/kenmazaika/jdak-template](https://github.com/kenmazaika/jdak-template). Point your agent at it and start filing.

@@ -181,7 +181,7 @@ I asked for jobs I could do, near me. The unicorn remote role was not the assign
 - If you want executive framing, decision-ready artifacts, and a tool that answers the assignment you actually gave it, use OpenClaw.
 - If memory starts making new work feel pre-decided, treat it as a product failure, not a prompt-writing problem. Clear it, constrain it, or move the work.
 
-I moved the main workflow to OpenClaw. Hermes still runs for what I've already built there, and this isn't a claim that it has no value — it's a decision about which failure I'm willing to live with. For me, repeated steering was the one I couldn't.
+I moved the main workflow to OpenClaw. [Hermes still runs for what I've already built there](/blog/how-to-upgrade-openclaw-without-getting-locked-out/), and this isn't a claim that it has no value — it's a decision about which failure I'm willing to live with. For me, repeated steering was the one I couldn't.
 
 ## Full receipts
 

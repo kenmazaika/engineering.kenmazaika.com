@@ -42,9 +42,9 @@ I kept tuning an image with DeepSeek Flash, and it kept failing. Work on the pro
 
 > "I'm blind. I don't have vision. I'm guessing, and you're the one verifying."
 
-That re-framed the problem completely. The fix wasn't better prompting — it was routing to a model with the right capability. Once I switched to a vision-capable model, the image work came out really good.
+That re-framed the problem completely. [The fix wasn't better prompting](/blog/hermes-workflow-question-the-instruction/) — it was routing to a model with the right capability. Once I switched to a vision-capable model, the image work came out really good.
 
-A 97% model that can't see is useless for design work, and it's worse than useless: it will confidently guess and quietly make you the verifier. You think you're tuning a prompt; you're actually relaying instructions to someone who can't see the work.
+[A 97% model that can't see is useless for design work](/blog/designing-blind/), and it's worse than useless: it will confidently guess and quietly make you the verifier. You think you're tuning a prompt; you're actually relaying instructions to someone who can't see the work.
 
 And vision here means real design analysis, not a cheap "is this renderable?" check. It's the model being able to say: the border of this is butting up against this other thing, which makes it really hard to read. That's the human element of design that some models get and others don't. The battery's vision test backed this up with data: Grok tier one, Sol close runner-up, OpenAI mid-tier, then a cliff — vision-capable models whose design work is not professional-grade.
 

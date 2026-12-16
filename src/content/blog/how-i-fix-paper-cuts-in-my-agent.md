@@ -45,4 +45,4 @@ Prioritize verified, recurring problems that are inexpensive to fix. Distinguish
 Return a concise, actionable report without making any changes.
 ```
 
-I run this weekly because adding a skill or a scheduled job gives the agent new places to get tripped up. The scan only reports. I send mine to the Orbit Inbox, where I can hand a finding back to the agent for a closer look and approve the fix separately. Email or chat would work too; I just need somewhere I'll come back to when I have time.
+I run this weekly because adding a skill or a scheduled job gives the agent new places to get tripped up. The scan only reports. I send mine to the [Orbit Inbox](/blog/orbit-a-workspace-for-you-and-your-agent/), where I can hand a finding back to the agent for a closer look and approve the fix separately. Email or chat would work too; I just need somewhere I'll come back to when I have time.

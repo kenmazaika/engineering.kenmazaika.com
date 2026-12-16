@@ -128,7 +128,7 @@ The test is the useful part, so it is in a small kit: a blank guide template, on
 
 My guide is not in it — a finished guide is a personal artifact, and someone else's tells you nothing about yours. Mine is above; the failed one is below.
 
-The kit is here: https://gist.github.com/kenmazaika/c74400587ea6579ab8f20c41e5927394
+The kit is here: [https://gist.github.com/kenmazaika/c74400587ea6579ab8f20c41e5927394](https://gist.github.com/kenmazaika/c74400587ea6579ab8f20c41e5927394)
 
 ## The guide that failed
 

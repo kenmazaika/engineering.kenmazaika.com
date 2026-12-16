@@ -48,7 +48,7 @@ The wiki sits above both of those. It is where the unfinished thinking can live.
 
 ## The wiki starts with direction, not documents
 
-The most important file in my wiki may be the one with the least research in it: my goals.
+The most important file in my wiki may be the one with the least research in it: [my goals](/blog/create-an-intent-map-and-work-map-for-your-personal-agent/).
 
 It tells Hermes what I am actually trying to do:
 
@@ -115,7 +115,7 @@ The next research cycle could start from that model instead of starting over. Th
 
 ## The scouting loop exists in three different forms
 
-The apartment-scouting workflow is an even cleaner example of why these layers should stay separate.
+The [apartment-scouting workflow](/blog/hermes-workflow-apartment-scouting/) is an even cleaner example of why these layers should stay separate.
 
 A dictation about the workflow was captured by the Holographic fact store. When I started drafting this article, Hermes queried that store and retrieved the earlier idea: let the agent scout messy sources, apply a rubric, and send a small review set while the human makes the decision.
 

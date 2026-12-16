@@ -58,7 +58,7 @@ The design decision isn't big window or small window. It's where the handoff bou
 
 OpenClaw does it with files. The workspace is the memory: `MEMORY.md`, the `memory/` notes, the skill files, and one file per stage. A fresh session reads the files it needs and nothing else; the transcript never crosses the boundary. My own workspace rules put it plainly — "Mental notes don't survive session restarts; files do." So the handoff is a path, not a paragraph of pasted context.
 
-Hermes does the same thing with a Kanban board. One card per stage, one fresh agent per card. The board is durable state; the card is the handoff. Hermes's `waffle-it` skill compiles a request into exactly that: a maker creates, a critic reviews without the maker's running context, a verifier runs the objective checks, and the orchestrator owns the outcome. Different mechanism, same contract — the unit of handoff is a file on disk the next agent can reload without the previous agent's conversation.
+Hermes does the same thing with a Kanban board. One card per stage, one fresh agent per card. The board is durable state; the card is the handoff. Hermes's [`waffle-it`](/blog/hermes-workflow-i-thought-kanban-was-for-me-to-manage/) skill compiles a request into exactly that: a maker creates, a critic reviews without the maker's running context, a verifier runs the objective checks, and the orchestrator owns the outcome. Different mechanism, same contract — the unit of handoff is a file on disk the next agent can reload without the previous agent's conversation.
 
 Here's the actual stage contract from my `masthead-studio` skill, trimmed to the part that matters:
 

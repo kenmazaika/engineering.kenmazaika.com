@@ -58,7 +58,7 @@ The asset both models built is a chart of DeepSeek's new surge pricing. DeepSeek
 
 Peak hours are 01:00–04:00 and 06:00–10:00 UTC — 9am to noon and 2 to 6pm in Beijing, seven hours out of every twenty-four. Peak is exactly double off-peak: output runs 2.4× the old price off-peak and 4.7× at peak. Ten million output tokens cost $2.80 under the old rate, $6.60 off-peak, $13.20 at peak.
 
-If you run agents, the questions are concrete: how big is the hike, and when should work be scheduled to dodge the peak? A rate table doesn't answer that at a glance. A 24-hour chart does — flat dashed line for the old price, sawtooth for the new one, spikes on Beijing business hours. Your agent doesn't care what time it is. Your bill does.
+If you run agents, the questions are concrete: how big is the hike, and [when should work be scheduled to dodge the peak](/tools/deepseek-usage-windows/)? A rate table doesn't answer that at a glance. A 24-hour chart does — flat dashed line for the old price, sawtooth for the new one, spikes on Beijing business hours. Your agent doesn't care what time it is. Your bill does.
 
 
 <p class="inline-cta"><em>I write about AI tools with receipts; <a href="/subscribe/">get the next post by email</a>.</em></p>

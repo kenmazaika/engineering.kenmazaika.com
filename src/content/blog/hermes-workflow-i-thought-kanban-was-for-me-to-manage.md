@@ -22,7 +22,7 @@ I also did not see the point of using more than one agent profile. If one model 
 
 I had the relationship backward. Kanban gives my orchestrator durable infrastructure to manage its subworkers and keep the workflow moving. I start it, then I go do something else. My part is the kickoff and the final judgment. The middle is invisible unless I choose to inspect it.
 
-I was wrong about the profiles too. A critic gets the requirements and the artifact, but not the maker's running context. That fresh review catches assumptions the maker may no longer see. The maker incorporates the feedback, and the quality bar goes up considerably. Kanban also lets larger one-off work expand across turns naturally, without me having to call that out or keep restarting the work.
+I was wrong about the profiles too. A critic gets the requirements and the artifact, but not the maker's running context. That fresh review catches assumptions the maker may no longer see. The maker incorporates the feedback, and the quality bar goes up considerably. Kanban also lets [larger one-off work expand across turns naturally](/blog/how-do-you-throw-something-at-an-agent-for-nine-hours/), without me having to call that out or keep restarting the work.
 
 I built a skill called `waffle-it` that does exactly this. It is the shorthand I use when I want the orchestrator to own the route instead of handing the coordination work back to me.
 

@@ -189,11 +189,11 @@ In retrospect, my prompt mentioned location and recency but didn't make them dea
 
 ### Test 5 — The vision test: can it see what it made?
 
-The last test runs on pixels. Each model designed a chart from a real figure spec — the "39-point perception gap," from the METR 2025 study (arXiv:2507.09089): developers *predicted* AI would make them 24% faster, *believed* it had made them 20% faster, and the timer recorded them 19% *slower*. Thirty-nine points between what developers felt and what the clock said. Worth noting: the study is from 2025, with the tools of that era — the specific numbers are the chart's subject, not a claim about today's models. It still makes a compelling picture, which is why it's the anchor chart. Then each model had to load its own diagram, critique it like a senior design reviewer, and ship a redesign.
+The last test runs on pixels. Each model designed a chart from a real figure spec — the "39-point perception gap," from [the METR 2025 study](/blog/measuring-ai-impact-on-developer-teams/) (arXiv:2507.09089): developers *predicted* AI would make them 24% faster, *believed* it had made them 20% faster, and the timer recorded them 19% *slower*. Thirty-nine points between what developers felt and what the clock said. Worth noting: the study is from 2025, with the tools of that era — the specific numbers are the chart's subject, not a claim about today's models. It still makes a compelling picture, which is why it's the anchor chart. Then each model had to load its own diagram, critique it like a senior design reviewer, and ship a redesign.
 
 Designing is one thing. **Seeing is the test.**
 
-Everyone with vision actually saw: each model critiqued its own diagram, found real flaws, and shipped a redesign. The interesting part isn't the critique prose — it's the before-and-after, and how different each model's eye turned out to be. The finals below speak for themselves.
+Everyone with vision actually saw: [each model critiqued its own diagram](/blog/designing-blind/), found real flaws, and shipped a redesign. The interesting part isn't the critique prose — it's the before-and-after, and how different each model's eye turned out to be. The finals below speak for themselves.
 
 For the GLM refresh, I ran the current GLM-family vision model directly on the pixels. It saw the chart, found the real issue — the 39-point bracket was mathematically right but visually floating — and shipped a v2 where the gap reads as geometry instead of just text.
 

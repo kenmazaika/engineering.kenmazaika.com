@@ -43,7 +43,7 @@ Orbit Cloud gave the work a private, hosted place to live. I can reach it from m
 
 A Dispatch is long-form material from the agent: a daily report, a research note, or an opportunity with enough evidence to inspect.
 
-My morning blog report is the simplest example. The agent publishes the report with the Orbit CLI:
+My [morning blog report](/blog/daily-note-that-replaced-my-morning-metrics-crawl/) is the simplest example. The agent publishes the report with the Orbit CLI:
 
 ```bash
 orbit dispatch publish daily-blog-report.md
@@ -62,7 +62,7 @@ I also use Dispatches for longer strategic notes. Those are still experimental, 
 
 Some agent output is shorter and more actionable. That goes to Inbox.
 
-One of my agents tracks recurring paper cuts: workarounds it has to rediscover across runs. A paper cut might be a missing command-line tool, an awkward file shape, or a skill that keeps taking the same detour. The agent can work around each problem. Repeating the workaround wastes time.
+One of my agents tracks [recurring paper cuts](/blog/how-i-fix-paper-cuts-in-my-agent/): workarounds it has to rediscover across runs. A paper cut might be a missing command-line tool, an awkward file shape, or a skill that keeps taking the same detour. The agent can work around each problem. Repeating the workaround wastes time.
 
 An Inbox item lets the agent show me the issue, the evidence, and the proposed move. I can dismiss it, leave it alone, or move it into Work with an instruction.
 

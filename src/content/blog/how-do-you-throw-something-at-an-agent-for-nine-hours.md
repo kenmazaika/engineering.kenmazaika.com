@@ -60,7 +60,7 @@ The DeepSeek dashboard showed **$7.59** for the sprint. A few unrelated jobs ran
 
 That's the whole bill. The VMs run free on the same physical machine that hosts my agent — hardware I already own — so there's no hosting or compute to add. Concurrency was capped at two workers because the host had about 3.4 GiB of RAM free. Done by hand the old way, this would have taken me about a week.
 
-I used DeepSeek for this and time long runs around its peak pricing. I built a tool that shows the current status and the week ahead: **https://notesfromtheloop.com/tools/deepseek-usage-windows/**. Weekends and off-peak hours are cheaper.
+I used DeepSeek for this and time long runs around its peak pricing. I built a tool that shows the current status and the week ahead: **[https://notesfromtheloop.com/tools/deepseek-usage-windows/](/tools/deepseek-usage-windows/)**. Weekends and off-peak hours are cheaper.
 
 The next thing I'm thinking about is the next sprint. Watching Orbit change in substantial ways without much work from me is fun.
 

@@ -24,7 +24,7 @@ I ran into this while asking Hermes to tune an image-generation prompt. The imag
 
 Hermes can use one model for the main conversation, a separate image-generation model to render the file, and a vision-capable model or tool to analyze the pixels. Those roles are not interchangeable. A successful render only proves that the image generator worked. It does not prove that the agent reviewing the result can see it.
 
-Without that vision route, the feedback loop is broken. Hermes can keep changing words in the prompt, but it cannot judge the composition, visual hierarchy, legibility, spacing, or whether the latest change made the image better. I become the only visual reviewer. The agent is effectively designing blind, so more prompt edits are not the first fix. The vision model or tool needs to work before the agent can give grounded visual feedback.
+Without that vision route, the feedback loop is broken. Hermes can keep changing words in the prompt, but it cannot judge the composition, visual hierarchy, legibility, spacing, or whether the latest change made the image better. I become the only visual reviewer. The agent is effectively [designing blind](/blog/designing-blind/), so more prompt edits are not the first fix. The vision model or tool needs to work before the agent can give grounded visual feedback.
 
 The same pattern showed up in writing. I asked for a final voice polish and mentioned headings like "Act one." The headings were a symptom. The draft kept changing speakers, so renaming sections would not give the article a consistent voice.
 

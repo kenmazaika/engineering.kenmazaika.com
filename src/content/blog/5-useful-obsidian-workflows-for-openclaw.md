@@ -152,4 +152,4 @@ The result is a system that retains more of its value each time I use it. That h
 
 The difficult part is that it is easy to build only half of this system. That is what happened to me at first: I had an agent writing Markdown, but not enough structure to make the vault dependable. Files accumulated, yet the agent still could not reliably decide where new work belonged, what state to update, or how to resume it later.
 
-That is why I put together a free seven-part course covering the complete setup: the vault structure, the inbox, and the loops that keep everything usable. If you want to build the system without repeating my half-working first attempt, start with the [seven-part breakdown](https://notesfromtheloop.com/loop-breakdown/?utm_source=engineering.kenmazaika.com&utm_medium=blog&utm_campaign=obsidian-value).
+That is why I put together a free seven-part course covering the complete setup: the vault structure, the inbox, and the loops that keep everything usable. If you want to build the system without repeating my half-working first attempt, start with the [seven-part breakdown](/loop-breakdown/).
