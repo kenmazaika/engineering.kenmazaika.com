@@ -11,13 +11,14 @@ import NewsletterSignup from '../components/NewsletterSignup.astro';
 import CodeCopyScript from '../components/CodeCopyScript.astro';
 import { POPUP_ENABLED, withPublication } from '../consts';
 
-type Props = CollectionEntry<'blog'>['data'] & { slug: string; readingMinutes?: number };
+type Props = CollectionEntry<'blog'>['data'] & { slug: string; readingMinutes?: number; body?: string };
 const {
 	title,
 	description,
 	pubDate,
 	updatedDate,
 	slug,
+	body = '',
 	seoTitle,
 	seoDescription,
 	socialTitle,
@@ -63,11 +64,30 @@ const articleSchema = {
 	mainEntityOfPage: canonicalURL.href,
 };
 
-// FAQPage schema — emitted only when the post defines `faq` in frontmatter.
-const faqSchema = faq && faq.length > 0 ? {
+// FAQPage schema — emitted only for `faq` entries whose question text is
+// actually rendered in the post body. Most posts carrying `faq:` frontmatter
+// have no visible FAQ section; FAQPage markup with no on-page Q&A violates
+// Google's guidelines, so unmatched questions are dropped (and the block is
+// omitted entirely when nothing matches). Visible prose is never changed.
+const normalizeForMatch = (value: string) =>
+	value
+		.toLowerCase()
+		.replace(/[\u2018\u2019]/g, "'")
+		.replace(/[\u201c\u201d]/g, '"')
+		.replace(/[\u2013\u2014]/g, '-')
+		.replace(/[`*_~]/g, '')
+		.replace(/<[^>]+>/g, '')
+		.replace(/\s+/g, ' ')
+		.trim();
+const normalizedBody = normalizeForMatch(body);
+const visibleFaq = (faq ?? []).filter((item) => {
+	const question = normalizeForMatch(item.question);
+	return question.length > 0 && normalizedBody.includes(question);
+});
+const faqSchema = visibleFaq.length > 0 ? {
 	'@context': 'https://schema.org',
 	'@type': 'FAQPage',
-	mainEntity: faq.map((item) => ({
+	mainEntity: visibleFaq.map((item) => ({
 		'@type': 'Question',
 		name: item.question,
 		acceptedAnswer: {
