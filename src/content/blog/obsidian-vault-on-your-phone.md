@@ -42,6 +42,8 @@ I run OpenClaw on a secondhand rig that stays on in the corner. I talk to it fro
 
 That's what this is — a setup guide, seven steps, roughly ten minutes. It works the same whether you run **OpenClaw** or **Hermes**, and it assumes you already talk to your agent from somewhere other than the machine it runs on.
 
+> **The vault.** These steps work with any Obsidian vault. The one on my phone is the twelve-shelf structure in [A Walkthrough of My Obsidian Vault](/blog/obsidian-vault-structure/), packaged as the open-source [JDAK template](https://github.com/kenmazaika/jdak-template) if you want a starting point.
+
 ## What you're working with
 
 **Obsidian** is a program for writing and reading notes stored as Markdown — plain text, readable in any editor, diffable in git. It's built to be rearranged: folders, tags, links, plugins.
