@@ -297,7 +297,7 @@ const faqSchema = {
 					<section class="dw-section dw-pricing" aria-labelledby="dw-pricing-heading">
 						<h2 class="dw-h2" id="dw-pricing-heading">DeepSeek API pricing</h2>
 						<p>
-							DeepSeek's direct API lists two models: <strong>deepseek-flash</strong>, the daily-driver workhorse, and <strong>deepseek-v4-pro</strong>. Prices are per 1 million tokens in US dollars, from <a href={PRICING_META.pricing.sourceUrl} rel="noopener">DeepSeek's API pricing page</a> (checked at build time; see the verification date below the table).
+							DeepSeek's direct API lists two models: <strong>deepseek-flash</strong>, the daily-driver workhorse, and <strong>deepseek-v4-pro</strong>. Prices are per 1 million tokens in US dollars, from <a href={PRICING_META.pricing.sourceUrl} rel="noopener" data-resource="deepseek_pricing_source" data-track-placement="pricing_tool">DeepSeek's API pricing page</a> (checked at build time; see the verification date below the table).
 						</p>
 						<div set:html={pricingTableMarkup}></div>
 						<p class="dw-pricing-note">
@@ -359,8 +359,8 @@ const faqSchema = {
 						</p>
 						<p class="dw-orbit-note">Works with OpenClaw and Hermes. Your agent stays on your own machine.</p>
 						<div class="dw-orbit-actions">
-							<a class="dw-orbit-primary" href="https://orbit.notesfromtheloop.com/" data-dw-orbit>Explore Orbit →</a>
-							<a class="dw-orbit-secondary" href="https://www.youtube.com/watch?v=Q5zsygIY1rw" data-dw-orbit><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="7.1" fill="none" stroke="currentColor" stroke-width="1.3"></circle><path d="M6.6 5.3l4 2.7-4 2.7z" fill="currentColor"></path></svg>Watch the 6-minute walkthrough</a>
+							<a class="dw-orbit-primary" href="https://orbit.notesfromtheloop.com/" data-track-placement="pricing_tool">Explore Orbit →</a>
+							<a class="dw-orbit-secondary" href="https://www.youtube.com/watch?v=Q5zsygIY1rw" data-resource="youtube_walkthrough" data-track-placement="pricing_tool"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="7.1" fill="none" stroke="currentColor" stroke-width="1.3"></circle><path d="M6.6 5.3l4 2.7-4 2.7z" fill="currentColor"></path></svg>Watch the 6-minute walkthrough</a>
 						</div>
 					</section>
 
@@ -425,6 +425,12 @@ const faqSchema = {
 		} else {
 			noticeEl.hidden = false;
 			noticeEl.querySelector('[data-dw-notice-close]')?.addEventListener('click', () => {
+				if (typeof window.ntflTrack === 'function') {
+					window.ntflTrack('bookmark_prompt_dismissed', {
+						page_path: window.location.pathname,
+						action: 'dismiss',
+					});
+				}
 				noticeEl.remove();
 				try {
 					window.localStorage.setItem(NOTICE_KEY, '1');
@@ -532,10 +538,29 @@ const faqSchema = {
 		}
 
 		function track(event, detail = {}) {
-			const dataLayer = window.dataLayer;
-			if (Array.isArray(dataLayer)) {
-				dataLayer.push({ event, tool: 'deepseek-usage-windows', ...detail });
+			// Only gtag-shaped commands reach GA4 through the GTM container.
+			const t = (window as unknown as { ntflTrack?: (name: string, params?: Record<string, unknown>) => void }).ntflTrack;
+			if (typeof t === 'function') {
+				t(event, {
+					tool: 'deepseek-usage-windows',
+					page_path: window.location.pathname,
+					...detail,
+				});
 			}
+		}
+
+		// Per-page-load dedupe so trivial toggling does not inflate volume.
+		const trackedZones = new Set();
+		const trackedPlans = new Set();
+		function trackPlanChange(control) {
+			const key = `${startId}:${durationHours}`;
+			if (trackedPlans.has(key)) return;
+			trackedPlans.add(key);
+			track('deepseek_tool_plan_change', {
+				start: startId,
+				duration_hours: durationHours,
+				control,
+			});
 		}
 
 		function nowMs() {
@@ -715,8 +740,12 @@ const faqSchema = {
 			}
 			const now = nowMs();
 			renderAll(now);
-			// One event per timezone change (never per countdown tick). IANA names only.
-			track('deepseek_timezone_changed', { previous_timezone: previousTimeZone, timezone: timeZone });
+			// Once per distinct zone per page load (never per countdown tick).
+			// IANA names only — no PII.
+			if (timeZone !== previousTimeZone && !trackedZones.has(timeZone)) {
+				trackedZones.add(timeZone);
+				track('deepseek_timezone_changed', { previous_timezone: previousTimeZone, timezone: timeZone });
+			}
 		});
 
 		startSelect.addEventListener('change', () => {
@@ -726,7 +755,7 @@ const faqSchema = {
 			const now = nowMs();
 			updatePlanWindows(now);
 			renderResults(now);
-			track('deepseek_tool_plan_change', { start: startId, duration_hours: durationHours });
+			trackPlanChange('start');
 		});
 
 		durationSelect.addEventListener('change', () => {
@@ -738,14 +767,12 @@ const faqSchema = {
 			const now = nowMs();
 			updatePlanWindows(now);
 			renderResults(now);
-			track('deepseek_tool_plan_change', { start: startId, duration_hours: durationHours });
+			trackPlanChange('duration');
 		});
 
-		document.querySelectorAll('[data-dw-orbit]').forEach((link) => {
-			link.addEventListener('click', () =>
-				track('orbit_cta_clicked', { placement: 'pricing_tool', source_page: window.location.pathname }),
-			);
-		});
+		// Outbound clicks in this section are handled by the site-wide delegated
+		// classifier in Header.astro (orbit_outbound_click / resource_click), so
+		// there is no second listener here.
 
 		function resync() {
 			if (document.hidden) return;
