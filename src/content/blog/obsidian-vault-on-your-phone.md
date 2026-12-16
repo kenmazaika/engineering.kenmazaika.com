@@ -1,8 +1,8 @@
 ---
 title: "Connect Obsidian on Your Phone to Your OpenClaw or Hermes Agent"
 description: "Your agent runs on a machine you don't sit at, and Obsidian only opens vaults that exist on the device it's installed on. This is the bridge I use: Remotely Save, a free Dropbox app, and the normal Dropbox client on both ends — about ten minutes, and the vault your phone writes in is the same one your agent reads."
-seoDescription: "Put an Obsidian vault on your phone so an agent running on another machine can read and write it. The sync path that works."
-seoTitle: "How to Connect Obsidian on Your Phone to an OpenClaw or Hermes Vault"
+seoDescription: "Access your Obsidian vault on your phone with Dropbox sync — the setup that lets an agent on another machine read and write the same files."
+seoTitle: "How to Access an Obsidian Vault on Your Phone (OpenClaw or Hermes)"
 socialTitle: "Obsidian on your phone, your agent's vault on the rig"
 ogCategory: 'Field Note · AI & Engineering'
 pubDate: 'Oct 22, 2026'
@@ -69,7 +69,7 @@ Nothing in there is proprietary. That's the whole reason this works: the agent d
 
 ## Step 1 — Install Obsidian and make a vault
 
-Install it from the App Store or Play Store, then create a new vault and name it. Mine is `JDAK Vault` because I run it on the [JDAK framework](https://github.com/kenmazaika/jdak-template); the name is yours.
+Install it from the App Store or Play Store, then create a new vault and name it. Mine is `JDAK Vault` because I run it on the [JDAK framework](https://github.com/kenmazaika/jdak-template) — the Johnny Decimal Agent Kit; the name is yours.
 
 Create two short notes before you go further. An empty vault can't prove anything is syncing, and one file can't show you that edits travel both ways.
 
