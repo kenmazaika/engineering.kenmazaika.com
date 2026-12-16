@@ -55,9 +55,9 @@ Three pieces already exist, and this post assumes them.
 - **The hooks.** [Agent hooks: named triggers for durable agent work](/blog/agent-hooks/). Hooks keep the vault
   and the agent on the same page, so a run starts from files instead of reconstructed context.
 
-> **The vault underneath.** Those loops run inside the twelve-shelf structure: [A Walkthrough of My Obsidian Vault](/blog/obsidian-vault-structure/), packaged as the open-source [JDAK template](https://github.com/kenmazaika/jdak-template).
-
 That is the point of building on them. Each loop adds work, not plumbing.
+
+> **The vault underneath.** Those loops run inside the twelve-shelf structure: [A Walkthrough of My Obsidian Vault](/blog/obsidian-vault-structure/), packaged as the open-source [JDAK template](https://github.com/kenmazaika/jdak-template).
 
 ## The seven questions every agent loop asks
 
