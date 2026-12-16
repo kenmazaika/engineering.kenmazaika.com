@@ -65,7 +65,7 @@ The DeepSeek meter recorded **1.75 billion tokens across 14,347 requests** and c
 
 Most of that traffic was cached context. An agent repeatedly carries instructions, conversation history, and working material forward. When the provider can reuse that context, a cache read costs a fraction of fresh input. The model still reports a large number of tokens because it processed a large context, but the bill reflects how those tokens were served.
 
-That distinction matters more than the raw total. “How many tokens did the agent use?” is not enough to forecast the next bill. I need to know how many were fresh input, cached input, and output, then apply the provider's price to each category.
+That distinction matters more than the raw total. “How many tokens did the agent use?” is not enough to forecast the next bill. I need to know how many were fresh input, cached input, and output, then [apply the provider's price to each category](/tools/deepseek-usage-windows/).
 
 ![DeepSeek platform usage for the trailing 30 days](/post-assets/cost-to-run-an-agent/deepseek-usage.png)
 *The DeepSeek meter for the September 5–October 5 window.*
