@@ -42,6 +42,8 @@ post is the tour: what's on each shelf, why it's there, and when you should skip
 I've written about most of these shelves on their own, because each one took a while to get right. I'll point you at
 those as we go.
 
+> **The template.** Everything below is packaged as [JDAK, the Johnny Decimal Agent Kit](https://github.com/kenmazaika/jdak-template) — open source, with the folders, schema, and install steps already wired. If you would rather fork it than build it, that is the shortcut; the rest of this post is the tour of what each shelf is for.
+
 ## The two failures that built the shelves
 
 The first was a wiki where everything was a concept. My opinions, facts I had found, articles I had saved — same
