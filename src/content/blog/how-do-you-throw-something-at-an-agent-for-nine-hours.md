@@ -28,7 +28,7 @@ For short tasks I still use OpenClaw. Past one turn cycle, I use [Hermes and its
 
 ## The sprint I ran
 
-[Orbit](https://notesfromtheloop.com/blog/orbit-a-workspace-for-you-and-your-agent/) is an open-source workspace that connects to an agent: a UI, skills, integration points, a CLI, compatible with OpenClaw and Hermes. It has four coupled surfaces — frontend, backend, server scripts and plumbing, and the markdown files that tell the agent how to use it.
+[Orbit](https://notesfromtheloop.com/blog/orbit-a-workspace-for-you-and-your-agent/) is an [open-source workspace](https://github.com/kenmazaika/orbit) that connects to an agent: a UI, skills, integration points, a CLI, compatible with OpenClaw and Hermes. It has four coupled surfaces — frontend, backend, server scripts and plumbing, and the markdown files that tell the agent how to use it.
 
 For this sprint I wrote a numbered list in Notepad: nine items, about four sentences each. Some were small UI improvements; for a couple I had ChatGPT make reference screenshots. Two or three frontend items I left open: figure this out. Others were end-to-end changes — the database model, the plumbing that gets data into it, and the markdown files that describe it.
 

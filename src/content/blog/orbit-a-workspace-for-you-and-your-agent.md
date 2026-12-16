@@ -43,7 +43,7 @@ Orbit Cloud gave the work a private, hosted place to live. I can reach it from m
 
 A Dispatch is long-form material from the agent: a daily report, a research note, or an opportunity with enough evidence to inspect.
 
-My [morning blog report](/blog/daily-note-that-replaced-my-morning-metrics-crawl/) is the simplest example. The agent publishes the report with the Orbit CLI:
+My [morning blog report](/blog/daily-note-that-replaced-my-morning-metrics-crawl/) is the simplest example. The agent publishes the report with the [Orbit CLI](https://github.com/kenmazaika/orbit-cli):
 
 ```bash
 orbit dispatch publish daily-blog-report.md
@@ -144,7 +144,7 @@ I put the architecture this far down for a reason. You should not have to unders
 
 Orbit Cloud is the easiest way to use Orbit. It is hosted, private to your workspace, and free during the private beta. Create a workspace, generate a setup instruction, and give that instruction to your OpenClaw or Hermes agent. The agent installs and connects the Bridge, then verifies the connection before it reports success.
 
-Orbit is also open source. The CLI, frontend, API, and Bridge can be inspected and self-hosted on Cloudflare. I want that option to remain available, but I do not think self-hosting should be the price of finding out whether Orbit is useful to you.
+Orbit is also open source. The [CLI](https://github.com/kenmazaika/orbit-cli), [frontend and API](https://github.com/kenmazaika/orbit), and [Bridge](https://github.com/kenmazaika/orbit-bridge) can be inspected and self-hosted on Cloudflare. I want that option to remain available, but I do not think self-hosting should be the price of finding out whether Orbit is useful to you.
 
 If your agent is already producing reports, opportunities, drafts, or half-finished work inside chat, Orbit gives that work a place to go.
 **[Request free Orbit Cloud beta access →](https://orbit.notesfromtheloop.com/?utm_source=notesfromtheloop&utm_medium=article&utm_campaign=orbit-launch&utm_content=closing-cta)**
