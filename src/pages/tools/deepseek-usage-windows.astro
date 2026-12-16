@@ -201,6 +201,7 @@ const peakMultiple = formatRatioShort(peakRatio);
 							<p class="dw-countdown" data-dw-countdown>{statusCountdownText(status)}</p>
 							<p class="dw-next" data-dw-next>{statusNextText(status, fallbackTimeZone)}</p>
 						</div>
+						<p class="dw-buildtime" data-dw-buildtime>At build time (UTC) — live status updates in your browser.</p>
 					</section>
 
 					<!-- The week ahead -->
@@ -252,6 +253,7 @@ const peakMultiple = formatRatioShort(peakRatio);
 							</div>
 						</div>
 						<div class="dw-results" data-dw-results aria-live="off" set:html={resultsMarkup}></div>
+						<p class="dw-buildtime" data-dw-buildtime>At build time (UTC) — live status updates in your browser.</p>
 					</section>
 
 					<!-- DeepSeek API pricing (static reference, rendered at build time) -->
@@ -718,6 +720,7 @@ const peakMultiple = formatRatioShort(peakRatio);
 		startSelect.disabled = false;
 		durationSelect.disabled = false;
 		if (fallbackEl) fallbackEl.hidden = true;
+		document.querySelectorAll('[data-dw-buildtime]').forEach((el) => el.remove());
 		renderAll(nowMs());
 		window.setInterval(tick, 1000);
 	}

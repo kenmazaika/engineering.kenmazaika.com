@@ -739,6 +739,13 @@
   line-height: 1.5;
 }
 
+.dw-buildtime {
+  margin: 0.4rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.79rem;
+  line-height: 1.5;
+}
+
 .dw-faq h3 {
   margin: 1.1rem 0 0.25rem;
   padding: 0;
