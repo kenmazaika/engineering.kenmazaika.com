@@ -50,6 +50,8 @@ In practice, that has given me five useful interfaces I did not have in chat:
 
 None require a special Obsidian plugin. They work because Obsidian edits ordinary Markdown files that OpenClaw and Hermes can also read and write. Here is what each one looks like in my workflow.
 
+> **The structure underneath.** These five interfaces run on the twelve-shelf vault in [A Walkthrough of My Obsidian Vault](/blog/obsidian-vault-structure/), packaged as the open-source [JDAK template](https://github.com/kenmazaika/jdak-template).
+
 ## 1. Give the agent a map it can follow
 
 My first attempt at an LLM-maintained wiki produced linked pages but no reliable way to decide where a new item belonged or which existing file it should update.
