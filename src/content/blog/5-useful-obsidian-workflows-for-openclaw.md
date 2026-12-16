@@ -1,6 +1,7 @@
 ---
 title: "5 Useful Obsidian Workflows for OpenClaw"
 description: "Five practical ways to use Obsidian with OpenClaw: durable project state, phone-based approvals, scheduled reports, inspectable context, and resumable work."
+seoDescription: "Five practical ways to use Obsidian with OpenClaw or Hermes: durable project state, phone approvals, scheduled reports, inspectable context, resumable work."
 seoTitle: "5 Useful Obsidian Workflows for OpenClaw and Hermes"
 socialTitle: "5 useful Obsidian workflows for OpenClaw"
 ogCategory: 'Field Note · Agent Workflows'
