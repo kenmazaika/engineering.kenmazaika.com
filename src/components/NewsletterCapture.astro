@@ -1,19 +1,26 @@
 ---
 // Newsletter capture UX.
 //
-// MailerLite's JSONP endpoint answers a form POST with raw JSON. Previously each
-// form posted with target="_blank", so subscribers got a new tab containing
-// {"success":true}. This script intercepts the submit, posts the same payload
-// with fetch(mode:'no-cors'), and swaps the form for an inline success panel.
+// The first-party worker at /api/subscribe answers a form POST with JSON
+// ({ok:true,status:'active'}) and creates an active MailerLite subscriber
+// (single opt-in). This script intercepts the submit, posts the same payload
+// with fetch(), swaps the form for an inline success panel, and fires ONE
+// confirmed conversion event on the success path only:
+//
+//   newsletter_subscribe_confirmed  (list != 'loop')   — key event in GA4
+//   course_registration_confirmed   (list == 'loop')   — key event in GA4
+//
+// Bot/honeypot responses ({ok:true,status:'ignored'}) show the panel but do
+// NOT fire a conversion event. NewsletterAnalytics.astro fires the attempt
+// events (view/submit) from a capture-phase listener that runs before this one.
 //
 // Progressive enhancement: if this script never runs, the form still posts to
-// MailerLite exactly as before.
-//
-// Analytics is untouched: NewsletterAnalytics.astro fires newsletter_form_submit
-// from a capture-phase listener that runs before this one.
+// /api/subscribe and the worker returns its HTML success page.
 ---
 
 <script>
+	import { categoryFor, pageTypeFor, track } from '../lib/analytics.js';
+
 	(() => {
 		const w = window as unknown as { __nlCaptureBound?: boolean };
 		if (w.__nlCaptureBound) return;
@@ -55,9 +62,25 @@
 			form.style.display = 'none';
 		};
 
-		const finish = (form: HTMLFormElement) => {
+		const finish = (form: HTMLFormElement, confirmed: boolean) => {
 			if (form.dataset.nlDone === '1') return;
 			form.dataset.nlDone = '1';
+			if (confirmed) {
+				const list = form.querySelector<HTMLInputElement>('input[name="list"]')?.value || 'newsletter';
+				const placement =
+					form.dataset.nlPlacement ||
+					form.closest('[data-nl-placement]')?.getAttribute('data-nl-placement') ||
+					'unknown';
+				const path = window.location.pathname;
+				const isCourse = list === 'loop';
+				track(isCourse ? 'course_registration_confirmed' : 'newsletter_subscribe_confirmed', {
+					list,
+					placement,
+					page_path: path,
+					page_type: pageTypeFor(path),
+					content_category: isCourse ? 'obsidian_course' : categoryFor(path),
+				});
+			}
 			const panel = panelFor(form);
 			// Insert BEFORE the form: in the 3-column homepage strip the panel then
 			// takes the form's grid cell instead of wrapping to a new row.
@@ -136,7 +159,10 @@
 						} catch {
 							/* non-JSON response */
 						}
-						if (payload?.ok || payload?.status === 'ignored') return finish(form);
+						// Only an accepted, active subscription is a conversion.
+						// Honeypot/too-fast "ignored" responses show the panel but do not count.
+						if (payload?.ok === true && payload?.status !== 'ignored') return finish(form, true);
+						if (payload?.ok || payload?.status === 'ignored') return finish(form, false);
 						fail(form, payload?.error);
 					})
 					.catch(() => fail(form));

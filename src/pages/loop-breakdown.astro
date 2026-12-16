@@ -1,9 +1,12 @@
 ---
 // Notes from the Loop — 7-part breakdown landing page.
 // Hidden: noindex + excluded from the sitemap via HIDDEN_PATHS. Not linked from anywhere.
-// Form posts to Buttondown with metadata__course=agent-vault-7day (the course cohort).
+// Forms post to the first-party /api/subscribe worker with list=loop (single
+// opt-in), and NewsletterCapture observes the success response so course
+// registrations emit course_registration_confirmed.
 import BaseHead from '../components/BaseHead.astro';
 import NewsletterAnalytics from '../components/NewsletterAnalytics.astro';
+import NewsletterCapture from '../components/NewsletterCapture.astro';
 import { SITE_TITLE } from '../consts';
 
 const shelves = [
@@ -182,6 +185,7 @@ const parts = [
 			<p><a href="/subscribe/">Subscribe</a> · <a href="/blog/">Writing</a> · <a href="/about/">About</a></p>
 		</footer>
 		<NewsletterAnalytics />
+		<NewsletterCapture />
 	</body>
 </html>
 
