@@ -16,7 +16,7 @@ related:
     url: '/blog/what-is-an-ai-harness/'
   - title: 'Which AI Model Should You Run for Agent Work? 11 Models, 5 Real Tasks, Receipts'
     url: '/blog/best-ai-model-for-agent-work/'
-  - title: 'How Much Does It Cost to Run a Capable AI Agent Each Month? About $50'
+  - title: 'What Does It Cost to Run an OpenClaw Agent? About $50'
     url: '/blog/cost-to-run-an-agent/'
 faq:
   - question: "Why is my AI voice agent slow to respond?"
