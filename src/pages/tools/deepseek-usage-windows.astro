@@ -85,9 +85,9 @@ const verifiedThroughDate = new Intl.DateTimeFormat('en-US', {
 	year: 'numeric',
 }).format(new Date(`${PRICING_META.holidays.verifiedThrough}T00:00:00Z`));
 
-const pageTitle = 'DeepSeek Peak & Off-Peak Hours — Agent Usage Planner';
+const pageTitle = 'DeepSeek API Pricing: Peak & Off-Peak Hours Calculator';
 const pageDescription =
-	'See DeepSeek Flash peak and off-peak pricing in your local timezone, including Chinese public holidays. Plan longer AI agent runs around cheaper usage windows.';
+	'DeepSeek API pricing for Flash and V4 Pro, peak and off-peak hours in your time zone, Chinese public holidays, and what an agent workload costs. Free calculator.';
 
 // Static pricing reference — every figure on the page is rendered at build
 // time from PRICING_DATASET (single source of truth for the tool and tables).
@@ -146,6 +146,9 @@ const peakMultiple = formatRatioShort(peakRatio);
 						<h1>DeepSeek Usage Windows</h1>
 						<p class="article-deck dw-intro">
 							See when DeepSeek Flash is cheaper or in surge, so you can plan longer runs and heavier agent usage.
+						</p>
+						<p class="dw-lead">
+							DeepSeek Flash API pricing and off-peak hours, in your local time zone — plus what a workload actually costs.
 						</p>
 						<p class="dw-intro-note">
 							Some providers offer DeepSeek with lower headline token prices but higher cache costs. For agent workloads that repeatedly reuse large amounts of context, DeepSeek's direct API can often work out cheaper in practice.
