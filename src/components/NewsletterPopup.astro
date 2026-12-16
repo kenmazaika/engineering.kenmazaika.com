@@ -39,6 +39,7 @@ const offer = OFFERS[campaign];
 <div
 	id="nl-popup"
 	class={forceOpen ? 'nl-popup is-open' : 'nl-popup'}
+	data-campaign={campaign}
 	data-force-open={forceOpen ? 'true' : undefined}
 	role="dialog"
 	aria-modal="false"
@@ -193,10 +194,27 @@ const offer = OFFERS[campaign];
 	const CTA_KEY = 'km-nl-cta-clicked';
 	const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
 
+	const campaign = popup.dataset.campaign || 'general';
+	let dismissedFired = false;
+
+	function trackPopup(event: string) {
+		const w = window as unknown as { ntflTrack?: (name: string, params: Record<string, string>) => void };
+		if (typeof w.ntflTrack === 'function') {
+			w.ntflTrack(event, { campaign, page_path: window.location.pathname });
+		}
+	}
+
 	function hide(persist = false) {
+		const wasOpen = popup.classList.contains('is-open');
 		popup.classList.remove('is-open');
 		popup.setAttribute('aria-hidden', 'true');
 		if (persist) localStorage.setItem(DISMISS_KEY, String(Date.now()));
+		// Only a popup that was actually shown can be dismissed; force-open test
+		// pages and Escape presses before show() never emit funnel events.
+		if (wasOpen && persist && popup.dataset.forceOpen !== 'true' && !dismissedFired) {
+			dismissedFired = true;
+			trackPopup('newsletter_popup_dismissed');
+		}
 	}
 
 	if (popup.dataset.forceOpen === 'true') {
@@ -220,6 +238,7 @@ const offer = OFFERS[campaign];
 			popup.setAttribute('aria-hidden', 'false');
 			closeBtn.focus();
 			cleanup();
+			trackPopup('newsletter_popup_shown');
 		}
 
 		function cleanup() {

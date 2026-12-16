@@ -11,6 +11,10 @@ document.addEventListener('click', (event) => {
   if (!text) return;
 
   navigator.clipboard.writeText(text).then(() => {
+    const label = wrapper ? wrapper.getAttribute('data-copy-label') || 'snippet' : 'snippet';
+    if (typeof window.ntflTrack === 'function') {
+      window.ntflTrack('snippet_copy_click', { label: label, page_path: window.location.pathname });
+    }
     button.textContent = 'Copied';
     setTimeout(() => {
       button.textContent = 'Copy';
@@ -32,6 +36,7 @@ document.querySelectorAll('.prose pre').forEach((pre) => {
 
   const wrapper = document.createElement('div');
   wrapper.className = 'code-block-wrapper';
+  wrapper.setAttribute('data-copy-label', label);
 
   const chrome = document.createElement('div');
   chrome.className = 'code-block-chrome';
