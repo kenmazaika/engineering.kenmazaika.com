@@ -245,10 +245,132 @@ describe('missing future holiday data', () => {
     assert.equal(beyond.peakMs, 7 * MS_HOUR);
   });
 
-  it('the verified boundary is exclusive: a window ending exactly at 2028-01-01 is fully verified', () => {
-    const coverage = getCoverage(at('2027-12-31T23:00:00Z'), at('2028-01-01T00:00:00Z'));
+  it('the verified boundary is a Beijing midnight: a window ending at 2027-12-31T16:00Z is fully verified', () => {
+    // 2027-12-31T16:00:00Z = 2028-01-01 00:00 Asia/Shanghai, and the end is
+    // exclusive: the last billed instant is 2027-12-31 23:59:59.999 Beijing.
+    const coverage = getCoverage(at('2027-12-31T15:00:00Z'), at('2027-12-31T16:00:00Z'));
     assert.equal(coverage.unverifiedHolidayPeriod, false);
-    assert.equal(coverage.endMs, at('2028-01-01T00:00:00Z'));
+    assert.equal(coverage.endMs, at('2027-12-31T16:00:00Z'));
+  });
+
+  it('the first unverified instant is 2028-01-01 00:00 Asia/Shanghai (2027-12-31T16:00:00Z)', () => {
+    // A window whose last billed instant is 2027-12-31T16:00:00Z — already
+    // 2028-01-01 00:00 Beijing — is flagged even though UTC still says Dec 31.
+    const coverage = getCoverage(at('2027-12-31T16:00:00Z'), at('2027-12-31T16:00:01Z'));
+    assert.equal(coverage.unverifiedHolidayPeriod, true);
+    assert.equal(coverage.unverifiedFrom, '2028-01-01');
+  });
+
+  it('UTC-midnight windows inside the 8-hour band are flagged once they cross Beijing midnight', () => {
+    // 2027-12-31T23:00Z -> 2028-01-01T00:00Z is already 2028-01-01 in Beijing.
+    const late = getCoverage(at('2027-12-31T23:00:00Z'), at('2028-01-01T00:00:00Z'));
+    assert.equal(late.unverifiedHolidayPeriod, true);
+    // 2027-12-31T15:59:59Z is still 2027-12-31 23:59:59 Beijing.
+    const edge = getCoverage(at('2027-12-31T15:00:00Z'), at('2027-12-31T15:59:59Z'));
+    assert.equal(edge.unverifiedHolidayPeriod, false);
+  });
+});
+
+describe('date-key arithmetic at month, year and leap-day boundaries', () => {
+  it('rolls over month ends', () => {
+    assert.equal(addDaysToDateKey('2026-01-31', 1), '2026-02-01');
+    assert.equal(addDaysToDateKey('2026-04-30', 1), '2026-05-01');
+    assert.equal(addDaysToDateKey('2026-12-31', 1), '2027-01-01');
+  });
+
+  it('rolls over year ends in both directions', () => {
+    assert.equal(addDaysToDateKey('2026-12-31', 1), '2027-01-01');
+    assert.equal(addDaysToDateKey('2027-12-31', 1), '2028-01-01');
+    assert.equal(addDaysToDateKey('2027-01-01', -1), '2026-12-31');
+  });
+
+  it('handles the 2028 leap day', () => {
+    assert.equal(addDaysToDateKey('2028-02-28', 1), '2028-02-29');
+    assert.equal(addDaysToDateKey('2028-02-29', 1), '2028-03-01');
+    assert.equal(addDaysToDateKey('2028-03-01', -1), '2028-02-29');
+    // 2027 is not a leap year.
+    assert.equal(addDaysToDateKey('2027-02-28', 1), '2027-03-01');
+  });
+});
+
+describe('pricing data currency and transitions', () => {
+  it('pins the verified model versions and dataset version', () => {
+    // Checked against https://api-docs.deepseek.com/quick_start/pricing.md
+    // on 2026-12-16T17:57:36Z (changelog 2026-12-14: Flash-1214, pricing unchanged).
+    assert.equal(PRICING_DATASET.models['deepseek-flash'].modelVersion, 'DeepSeek-V4.1-Flash-1214');
+    assert.equal(PRICING_DATASET.models['deepseek-v4-pro'].modelVersion, 'DeepSeek-V4-Pro-0813');
+    assert.equal(PRICING_DATASET.version, '2026.12.16');
+    assert.equal(PRICING_DATASET.verifiedAt, '2026-12-16T17:57:36Z');
+  });
+
+  it('pins all 12 published rates (USD per 1M tokens, off-peak / peak)', () => {
+    const published = {
+      'deepseek-flash': {
+        cache_hit_input: [0.003, 0.006],
+        cache_miss_input: [0.15, 0.3],
+        output: [0.6, 1.2],
+      },
+      'deepseek-v4-pro': {
+        cache_hit_input: [0.022, 0.044],
+        cache_miss_input: [0.66, 1.32],
+        output: [1.98, 3.96],
+      },
+    };
+    for (const [modelKey, categories] of Object.entries(published)) {
+      const rates = PRICING_DATASET.models[modelKey].ratesUsdPer1mTokens;
+      assert.deepEqual(Object.keys(rates).sort(), ['cache_hit_input', 'cache_miss_input', 'output']);
+      for (const [category, [offPeak, peak]] of Object.entries(categories)) {
+        assert.equal(rates[category].offPeak, offPeak, `${modelKey} ${category} off-peak`);
+        assert.equal(rates[category].peak, peak, `${modelKey} ${category} peak`);
+      }
+    }
+  });
+
+  it('effectiveAt is not in the future relative to verifiedAt', () => {
+    assert.ok(Date.parse(PRICING_DATASET.effectiveAt) <= Date.parse(PRICING_DATASET.verifiedAt));
+    assert.ok(Date.parse(PRICING_DATASET.verifiedAt) <= Date.now());
+  });
+
+  it('getCoverage reports the single pricing era it priced with', () => {
+    // The engine is single-era: every window, past or future, is priced with
+    // the current published list. The era metadata travels with the coverage
+    // so the page can say which price list an estimate used.
+    const coverage = getCoverage(at('2026-09-01T00:00:00Z'), at('2026-09-01T05:00:00Z'));
+    assert.equal(coverage.pricingVersion, '2026.12.16');
+    assert.equal(coverage.pricingEffectiveAt, '2026-09-10T04:00:00Z');
+    assert.equal(coverage.pricingVerifiedAt, '2026-12-16T17:57:36Z');
+    // A window before effectiveAt is still priced with the current list —
+    // the tool never claims historical rates.
+    const current = getCoverage(at('2026-12-16T00:00:00Z'), at('2026-12-16T05:00:00Z'));
+    assert.equal(coverage.peakMs, current.peakMs);
+    assert.equal(coverage.multiplier, current.multiplier);
+    assert.ok(Math.abs(coverage.multiplier - 1.6) < 1e-12);
+  });
+
+  it('deepseek-v4-pro builds its own rules with 2x ratios in every category', () => {
+    const rules = createPricingRules({ model: 'deepseek-v4-pro' });
+    assert.equal(rules.modelKey, 'deepseek-v4-pro');
+    assert.equal(rules.modelVersion, 'DeepSeek-V4-Pro-0813');
+    assert.equal(rules.peakRatio, 2);
+    for (const [category, ratio] of Object.entries(rules.ratios)) {
+      assert.ok(Math.abs(ratio - 2) < 1e-12, `${category} ratio is ${ratio}`);
+    }
+    const coverage = getCoverage(at('2026-12-16T01:00:00Z'), at('2026-12-16T06:00:00Z'), { rules });
+    // 3h of peak out of 5h: 0.6*2 + 0.4*1 = 1.6x.
+    assert.equal(coverage.uniform, true);
+    assert.ok(Math.abs(coverage.multiplier - 1.6) < 1e-12);
+    assert.equal(coverage.modelKey, 'deepseek-v4-pro');
+  });
+
+  it('makeup working day labels name the right holiday shifts', () => {
+    const labels = Object.fromEntries(
+      HOLIDAY_DATASET.makeupWorkingDays.map((day) => [day.date, day.note]),
+    );
+    assert.equal(labels['2026-01-04'], "New Year's Day shift");
+    assert.equal(labels['2026-09-20'], 'National Day shift');
+    assert.equal(labels['2027-09-26'], 'National Day shift');
+    assert.equal(labels['2026-02-14'], 'Spring Festival shift');
+    assert.equal(labels['2027-10-09'], 'National Day shift');
   });
 });
 
@@ -725,7 +847,7 @@ describe('data integrity', () => {
     assert.equal(PRICING_META.holidays.unverifiedFrom, '2028-01-01');
     assert.equal(PRICING_META.holidays.calendarTimeZone, 'Asia/Shanghai');
     assert.equal(PRICING_META.pricing.sourceUrl, 'https://api-docs.deepseek.com/quick_start/pricing/');
-    assert.equal(PRICING_META.pricing.version, '2026.12.12');
+    assert.equal(PRICING_META.pricing.version, '2026.12.16');
     assert.equal(PRICING_META.holidays.holidayDateCount, 62);
   });
 

@@ -87,6 +87,8 @@ export function createPricingRules(options = {}) {
     modelKey,
     modelVersion: model.modelVersion,
     pricingVersion: pricing.version,
+    pricingEffectiveAt: pricing.effectiveAt ?? null,
+    pricingVerifiedAt: pricing.verifiedAt ?? null,
     peakWeekdays: new Set(pricing.schedule.peakWeekdays),
     windows,
     calendarTimeZone: holidays.calendarTimeZone,
@@ -562,8 +564,13 @@ export function getCoverage(startMs, endMs, options = {}) {
     }
   }
 
-  const unverifiedFromMs = dateKeyToUtcMidnight(rules.unverifiedFrom);
-  const extendsIntoUnverified = endMs > unverifiedFromMs;
+  // Holiday dates are Asia/Shanghai calendar dates, so the verified boundary is
+  // a Beijing midnight, not a UTC one. `endMs` is exclusive: the last billed
+  // instant decides whether the window reaches into the unverified period.
+  const lastBilledKey =
+    totalMs > 0 ? dateKeyInZone(endMs - 1, rules.calendarTimeZone) : null;
+  const extendsIntoUnverified =
+    lastBilledKey !== null && lastBilledKey > rules.verifiedThrough;
 
   // Optional presentation split: how the same window falls across the viewer's
   // local calendar days. Durations are unchanged by construction.
@@ -611,6 +618,8 @@ export function getCoverage(startMs, endMs, options = {}) {
     localDays,
     modelKey: rules.modelKey,
     pricingVersion: rules.pricingVersion,
+    pricingEffectiveAt: rules.pricingEffectiveAt,
+    pricingVerifiedAt: rules.pricingVerifiedAt,
   };
 }
 

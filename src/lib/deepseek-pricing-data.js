@@ -10,7 +10,7 @@
  * tests in `tests/deepseek-pricing.test.js` will tell you what moved.
  *
  * Source: https://api-docs.deepseek.com/quick_start/pricing/
- * Verified: 2026-12-12T04:58:02Z
+ * Verified: 2026-12-16T17:57:36Z
  */
 
 /** Peak windows, quoted verbatim from the pricing page (footnote 2). */
@@ -22,8 +22,8 @@ const PRICING_QUOTE =
 export const PRICING_DATASET = {
   schemaVersion: 1,
   dataset: 'deepseek-pricing',
-  version: '2026.12.12',
-  verifiedAt: '2026-12-12T04:58:02Z',
+  version: '2026.12.16',
+  verifiedAt: '2026-12-16T17:57:36Z',
   effectiveAt: '2026-09-10T04:00:00Z',
   sourceUrl: 'https://api-docs.deepseek.com/quick_start/pricing/',
   sourceSnapshot: 'evidence/raw/pricing-2026-12-12.md',
@@ -47,7 +47,7 @@ export const PRICING_DATASET = {
   models: {
     'deepseek-flash': {
       modelId: 'deepseek-flash',
-      modelVersion: 'DeepSeek-V4.1-Flash-1017',
+      modelVersion: 'DeepSeek-V4.1-Flash-1214',
       legacyNamesAccepted: ['deepseek-v4-flash', 'deepseek-v4-flash-vision-exp'],
       // USD per 1M tokens, exactly as published.
       ratesUsdPer1mTokens: {
@@ -94,8 +94,8 @@ const GOVERNMENT_2027 =
 export const HOLIDAY_DATASET = {
   schemaVersion: 1,
   dataset: 'cn-public-holidays',
-  version: '2026.12.12',
-  verifiedAt: '2026-12-12T04:58:02Z',
+  version: '2026.12.16',
+  verifiedAt: '2026-12-16T17:57:36Z',
   calendarTimeZone: 'Asia/Shanghai',
   verifiedThrough: '2027-12-31',
   unverifiedFrom: '2028-01-01',
@@ -289,16 +289,16 @@ export const HOLIDAY_DATASET = {
    * Saturday or Sunday, so they are never encoded as peak.
    */
   makeupWorkingDays: [
-    { date: '2026-01-04', year: 2026, note: 'Spring Festival shift' },
+    { date: '2026-01-04', year: 2026, note: "New Year's Day shift" },
     { date: '2026-02-14', year: 2026, note: 'Spring Festival shift' },
     { date: '2026-02-28', year: 2026, note: 'Spring Festival shift' },
     { date: '2026-05-09', year: 2026, note: 'Labour Day shift' },
-    { date: '2026-09-20', year: 2026, note: 'Mid-Autumn shift' },
+    { date: '2026-09-20', year: 2026, note: 'National Day shift' },
     { date: '2026-10-10', year: 2026, note: 'National Day shift' },
     { date: '2027-01-31', year: 2027, note: 'Spring Festival shift' },
     { date: '2027-02-14', year: 2027, note: 'Spring Festival shift' },
     { date: '2027-05-08', year: 2027, note: 'Labour Day shift' },
-    { date: '2027-09-26', year: 2027, note: 'Labour Day shift' },
+    { date: '2027-09-26', year: 2027, note: 'National Day shift' },
     { date: '2027-10-09', year: 2027, note: 'National Day shift' },
   ],
 
