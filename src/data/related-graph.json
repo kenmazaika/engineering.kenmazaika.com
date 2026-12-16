@@ -1,0 +1,1490 @@
+{
+  "generated": {
+    "source": "research/w06-content-graph.jsonl (W06 content graph)",
+    "generated_by": "scripts/build-related-graph.mjs",
+    "rules": "W06 §4.4 scoring: 3.0*same_primary_cluster + 1.5*shared_secondary_cluster + 2.0*body_edge_either_direction + 0.75*|concepts∩| + 0.4*|tools∩| + 0.5*gravity + role_bias - 2.0*already_linked_from_body - 5.0*hidden; top 4, max 2 per non-primary cluster, reciprocity enforced, value_rating<=2 and hidden excluded"
+  },
+  "posts": {
+    "5-useful-obsidian-workflows-for-openclaw": {
+      "title": "5 Useful Obsidian Workflows for OpenClaw",
+      "clusters": [
+        "C1"
+      ],
+      "concepts": [
+        "five agent-facing vault interfaces",
+        "schema over dump",
+        "project registry routing rule",
+        "approval surface",
+        "auditable run artifacts",
+        "editable agent memory"
+      ],
+      "tools": [
+        "Obsidian",
+        "OpenClaw",
+        "Hermes",
+        "OpenCLI/GA4 reporting",
+        "loop-breakdown course"
+      ],
+      "body_inbound": [],
+      "body_outbound": [],
+      "is_entry_point": true,
+      "value_rating": 3,
+      "related": [
+        "obsidian-vault-structure",
+        "obsidian-inbox-system",
+        "obsidian-vault-on-your-phone",
+        "agent-hooks"
+      ]
+    },
+    "a-feature-that-makes-your-agent-show-its-receipts": {
+      "title": "Does AI Citation Grounding Actually Catch Errors? I Tested It On vs Off",
+      "clusters": [
+        "C8"
+      ],
+      "concepts": [
+        "grounded citations vs citation presence",
+        "verbatim quote per claim",
+        "[unverified] marking",
+        "on/off same-question test",
+        "cache-blend pricing",
+        "receipts as argument"
+      ],
+      "tools": [
+        "Hermes Grounded Citations",
+        "DeepSeek API",
+        "OpenRouter",
+        "chat-deep.ai pricing",
+        "findings markdown files"
+      ],
+      "body_inbound": [
+        "best-ai-model-for-agent-work"
+      ],
+      "body_outbound": [],
+      "is_entry_point": false,
+      "value_rating": 4,
+      "related": [
+        "designing-blind",
+        "inspect-harness",
+        "measuring-ai-impact-on-developer-teams"
+      ]
+    },
+    "agent-hooks": {
+      "title": "Agent Hooks: Named Triggers for Durable Agent Work",
+      "clusters": [
+        "C1"
+      ],
+      "concepts": [
+        "named trigger",
+        "kit / pointer / record",
+        "direction-routing-collaboration-compounding",
+        "live ticket as durable work log",
+        "recordkeeping vs consequential change boundary",
+        "resumable chat work"
+      ],
+      "tools": [
+        "Obsidian vault",
+        "TOOLS.md",
+        "AGENTS.md",
+        "live-session kit",
+        "QBall project bundle",
+        "OpenClaw",
+        "Hermes"
+      ],
+      "body_inbound": [
+        "how-i-run-agent-loops-openclaw-obsidian",
+        "i-gave-openclaw-less-memory",
+        "more-context-makes-your-agent-dumber",
+        "obsidian-inbox-system",
+        "obsidian-vault-structure",
+        "route-the-file-before-you-write-it"
+      ],
+      "body_outbound": [],
+      "is_entry_point": false,
+      "value_rating": 4,
+      "related": [
+        "obsidian-inbox-system",
+        "5-useful-obsidian-workflows-for-openclaw",
+        "obsidian-vault-on-your-phone",
+        "create-an-intent-map-and-work-map-for-your-personal-agent"
+      ]
+    },
+    "before-you-blame-the-model-audit-your-hermes-setup": {
+      "title": "Before You Blame the Model, Audit Your Hermes Setup",
+      "clusters": [
+        "C9"
+      ],
+      "concepts": [
+        "audit the plumbing before the model",
+        "silent fallback providers",
+        "prioritised audit output",
+        "read-only first pass"
+      ],
+      "tools": [
+        "Hermes",
+        "web_extract",
+        "provider configuration",
+        "logs"
+      ],
+      "body_inbound": [],
+      "body_outbound": [],
+      "is_entry_point": false,
+      "value_rating": 3,
+      "related": [
+        "hermes-workflow-question-the-instruction",
+        "inspect-harness",
+        "my-agent-kept-writing-the-same-post"
+      ]
+    },
+    "best-ai-model-for-agent-work": {
+      "title": "Which AI Model Should You Run for Agent Work? 11 Models, 5 Real Tasks, Receipts",
+      "clusters": [
+        "C5",
+        "C8"
+      ],
+      "concepts": [
+        "held-constant model battery",
+        "checkable answer",
+        "converged reference figure",
+        "research vs generic",
+        "vision self-critique",
+        "no per-model tuning",
+        "rankings rot, method doesn't"
+      ],
+      "tools": [
+        "Hermes Agent (harness)",
+        "deepseek-v4-flash",
+        "glm-4.5 / glm-5.3",
+        "mimo-v2.5",
+        "kimi-k2.6",
+        "grok-4.6",
+        "gpt-5.5 / 5.6 luna / terra / sol",
+        "SQLite session database",
+        "battery PDF"
+      ],
+      "body_inbound": [
+        "hermes-vs-openclaw",
+        "my-default-model-stack-for-ai-agent-work",
+        "what-is-an-ai-harness"
+      ],
+      "body_outbound": [
+        "a-feature-that-makes-your-agent-show-its-receipts",
+        "hermes-vs-openclaw",
+        "what-is-an-ai-harness",
+        "my-175-ai-agent-rig",
+        "my-default-model-stack-for-ai-agent-work"
+      ],
+      "is_entry_point": true,
+      "value_rating": 5,
+      "related": [
+        "hermes-vs-openclaw",
+        "my-default-model-stack-for-ai-agent-work",
+        "your-first-useful-hour-with-openclaw",
+        "what-is-an-ai-harness"
+      ]
+    },
+    "capture-workflow": {
+      "title": "Capture workflow: a reusable Hermes use case for work that contains your judgment",
+      "clusters": [
+        "C4"
+      ],
+      "concepts": [
+        "two-shot prompting",
+        "Raw / Shaped / Riff contract",
+        "checkpoint before execution",
+        "dictation as source material",
+        "Proof as iteration surface",
+        "one-shot vs two-shot decision rule"
+      ],
+      "tools": [
+        "Hermes",
+        "Telegram topics",
+        "Wispr Flow",
+        "Proof",
+        "Markdown dictation files (~/.hermes/dictations/)"
+      ],
+      "body_inbound": [
+        "obsidian-vault-structure"
+      ],
+      "body_outbound": [],
+      "is_entry_point": false,
+      "value_rating": 3,
+      "related": [
+        "hermes-workflow-i-thought-kanban-was-for-me-to-manage",
+        "meta-prompting-let-ai-write-your-prompt",
+        "how-do-you-throw-something-at-an-agent-for-nine-hours"
+      ]
+    },
+    "cost-to-run-an-agent": {
+      "title": "What Does It Cost to Run an OpenClaw Agent? About $50 a Month",
+      "clusters": [
+        "C7"
+      ],
+      "concepts": [
+        "plan plus metered two-line budget",
+        "price the route not the model",
+        "cache reads vs fresh input",
+        "unattended work as implicit spend",
+        "retry storm",
+        "auto-recharge",
+        "budget boundaries"
+      ],
+      "tools": [
+        "OpenClaw",
+        "Hermes",
+        "ChatGPT subscription",
+        "DeepSeek V4 meter",
+        "Grok prepaid credit",
+        "cron"
+      ],
+      "body_inbound": [
+        "my-175-ai-agent-rig",
+        "support-isnt-tickets-its-loops"
+      ],
+      "body_outbound": [
+        "support-isnt-tickets-its-loops",
+        "my-default-model-stack-for-ai-agent-work",
+        "my-175-ai-agent-rig"
+      ],
+      "is_entry_point": true,
+      "value_rating": 5,
+      "related": [
+        "my-175-ai-agent-rig",
+        "how-to-upgrade-openclaw-without-getting-locked-out",
+        "vnc-from-my-phone",
+        "pass-password-store-for-ai-agents"
+      ]
+    },
+    "create-an-intent-map-and-work-map-for-your-personal-agent": {
+      "title": "Create an Intent Map and Work Map for Your Personal Agent",
+      "clusters": [
+        "C1"
+      ],
+      "concepts": [
+        "intent vs work map",
+        "owner owns intent, evidence owns state",
+        "staleness marking",
+        "surfaces table",
+        "verification dates"
+      ],
+      "tools": [
+        "Obsidian vault",
+        "Markdown",
+        "agent prompt templates",
+        "cron jobs"
+      ],
+      "body_inbound": [],
+      "body_outbound": [],
+      "is_entry_point": true,
+      "value_rating": 4,
+      "related": [
+        "agent-hooks",
+        "5-useful-obsidian-workflows-for-openclaw",
+        "hermes-memory-skills-wiki-learns"
+      ]
+    },
+    "daily-note-that-replaced-my-morning-metrics-crawl": {
+      "title": "The daily note that replaced my morning metrics crawl",
+      "clusters": [
+        "C3"
+      ],
+      "concepts": [
+        "one-page daily briefing",
+        "fixed section order",
+        "never invent a number",
+        "browser automation for logins",
+        "incremental build in chat first"
+      ],
+      "tools": [
+        "Obsidian",
+        "OpenCLI",
+        "GA4",
+        "Google Search Console",
+        "Buttondown",
+        "KDP",
+        "Goodreads",
+        "Amazon"
+      ],
+      "body_inbound": [
+        "obsidian-inbox-system"
+      ],
+      "body_outbound": [],
+      "is_entry_point": true,
+      "value_rating": 4,
+      "related": [
+        "how-i-run-agent-loops-openclaw-obsidian",
+        "hermes-workflow-apartment-scouting",
+        "how-i-fix-paper-cuts-in-my-agent",
+        "support-isnt-tickets-its-loops"
+      ]
+    },
+    "designing-blind": {
+      "title": "Designing Blind: Does an AI Vision Model Actually Improve Design Output?",
+      "clusters": [
+        "C8",
+        "C9"
+      ],
+      "concepts": [
+        "designing blind",
+        "vision encoder as the only variable",
+        "self-critique loop",
+        "pixel-verified fixes",
+        "fidelity probe",
+        "finish vs strategy",
+        "honest refusal"
+      ],
+      "tools": [
+        "deepseek-v4-flash",
+        "deepseek-v4-flash-vision-exp",
+        "DeepSeek peak/off-peak pricing",
+        "chart/design assets"
+      ],
+      "body_inbound": [],
+      "body_outbound": [],
+      "is_entry_point": true,
+      "value_rating": 5,
+      "related": [
+        "inspect-harness",
+        "a-feature-that-makes-your-agent-show-its-receipts",
+        "measuring-ai-impact-on-developer-teams",
+        "hermes-workflow-question-the-instruction"
+      ]
+    },
+    "discord-vs-telegram-agentic-work": {
+      "title": "Discord vs. Telegram for Agentic Work: Three Setups, One Verdict",
+      "clusters": [
+        "C6"
+      ],
+      "concepts": [
+        "channel vs thread as container",
+        "unit of organization is the project",
+        "message length ceiling",
+        "file-baton pattern",
+        "surface vs harness",
+        "delivery-surface choice"
+      ],
+      "tools": [
+        "Discord",
+        "Telegram",
+        "OpenClaw",
+        "Hermes",
+        "Nitro",
+        "files in threads"
+      ],
+      "body_inbound": [
+        "hermes-vs-openclaw"
+      ],
+      "body_outbound": [
+        "hermes-vs-openclaw"
+      ],
+      "is_entry_point": false,
+      "value_rating": 4,
+      "related": [
+        "orbit-a-workspace-for-you-and-your-agent",
+        "setting-up-voice-channels-with-openclaw-and-discord",
+        "cost-to-run-an-agent"
+      ]
+    },
+    "give-your-agent-your-voice": {
+      "title": "I Thought My AI Voice Guide Was Working. I Never Tested It.",
+      "clusters": [
+        "C2",
+        "C8"
+      ],
+      "concepts": [
+        "control test for a voice guide",
+        "no-guide baseline",
+        "self-specificity rule causing fabrication",
+        "rules fighting each other",
+        "sentence-length statistics as evidence",
+        "guide as filter for AI idioms"
+      ],
+      "tools": [
+        "voice guide markdown file",
+        "Wispr/r/OpenClaw source post",
+        "ChatGPT",
+        "GitHub gist (kit and failed guide)",
+        "Hermes skills"
+      ],
+      "body_inbound": [
+        "i-gave-openclaw-less-memory",
+        "my-agent-kept-writing-the-same-post",
+        "obsidian-vault-structure",
+        "route-the-file-before-you-write-it"
+      ],
+      "body_outbound": [
+        "my-agent-kept-writing-the-same-post",
+        "route-the-file-before-you-write-it",
+        "i-gave-openclaw-less-memory"
+      ],
+      "is_entry_point": false,
+      "value_rating": 5,
+      "related": [
+        "more-context-makes-your-agent-dumber",
+        "my-agent-kept-writing-the-same-post",
+        "i-gave-openclaw-less-memory"
+      ]
+    },
+    "hermes-memory-skills-wiki-learns": {
+      "title": "Hermes Workflow: Memory Remembers, Skills Repeat, and a Wiki Learns",
+      "clusters": [
+        "C1"
+      ],
+      "concepts": [
+        "memory / skill / wiki / Obsidian separation",
+        "goals-first wiki schema",
+        "gap question instead of summary",
+        "two-job research loop",
+        "synthesis with provenance",
+        "compounding knowledge"
+      ],
+      "tools": [
+        "Hermes",
+        "Holographic memory (SQLite fact store)",
+        "MEMORY.md / USER.md",
+        "skills",
+        "Obsidian",
+        "wiki folders (goals, raw, questions, working, concepts, entities, meta)"
+      ],
+      "body_inbound": [],
+      "body_outbound": [],
+      "is_entry_point": true,
+      "value_rating": 5,
+      "related": [
+        "obsidian-vault-structure",
+        "obsidian-vault-on-your-phone",
+        "create-an-intent-map-and-work-map-for-your-personal-agent"
+      ]
+    },
+    "hermes-vs-openclaw": {
+      "title": "Hermes vs OpenClaw: Why I Moved My Main Workflow (Test Data Included).",
+      "clusters": [
+        "C5",
+        "C8"
+      ],
+      "concepts": [
+        "paired side-by-side evaluation",
+        "automatic vs explicit learning",
+        "academic vs executive framing",
+        "memory as steering bias",
+        "portable skills",
+        "which failure can you live with"
+      ],
+      "tools": [
+        "Hermes Agent",
+        "OpenClaw",
+        "DuckDB",
+        "PDF artifacts",
+        "skills",
+        "Discord/Telegram"
+      ],
+      "body_inbound": [
+        "best-ai-model-for-agent-work",
+        "discord-vs-telegram-agentic-work",
+        "how-to-upgrade-openclaw-without-getting-locked-out",
+        "my-agent-kept-writing-the-same-post",
+        "what-is-an-ai-harness"
+      ],
+      "body_outbound": [
+        "what-is-an-ai-harness",
+        "discord-vs-telegram-agentic-work",
+        "my-agent-kept-writing-the-same-post",
+        "hermes-workflow-six-bots-one-media-company",
+        "my-agent-kept-writing-the-same-post",
+        "best-ai-model-for-agent-work",
+        "discord-vs-telegram-agentic-work"
+      ],
+      "is_entry_point": false,
+      "value_rating": 5,
+      "related": [
+        "best-ai-model-for-agent-work",
+        "your-first-useful-hour-with-openclaw",
+        "what-is-an-ai-harness",
+        "my-default-model-stack-for-ai-agent-work"
+      ]
+    },
+    "hermes-workflow-apartment-scouting": {
+      "title": "Hermes Workflow: Using the Scouting Pattern for Apartment Hunting",
+      "clusters": [
+        "C3"
+      ],
+      "concepts": [
+        "alerts as ingestion layer",
+        "dedicated agent inbox",
+        "weighted scoring rubric",
+        "fit vs confidence",
+        "thin cron, judgment in the skill",
+        "Collect-Normalize-Enrich-Score-Filter-Deliver-Decide"
+      ],
+      "tools": [
+        "Hermes",
+        "Hermes cron",
+        "Himalaya",
+        "Zillow/Trulia alerts",
+        "Gmail",
+        "Maps skill",
+        "apartment-scout skill"
+      ],
+      "body_inbound": [],
+      "body_outbound": [],
+      "is_entry_point": false,
+      "value_rating": 4,
+      "related": [
+        "support-isnt-tickets-its-loops",
+        "daily-note-that-replaced-my-morning-metrics-crawl",
+        "how-i-run-agent-loops-openclaw-obsidian",
+        "how-i-fix-paper-cuts-in-my-agent"
+      ]
+    },
+    "hermes-workflow-i-thought-kanban-was-for-me-to-manage": {
+      "title": "Hermes Workflow: I thought Kanban was for me to manage",
+      "clusters": [
+        "C4"
+      ],
+      "concepts": [
+        "orchestrator owns the middle",
+        "critic without maker context",
+        "waffle-it intent compiler",
+        "proportionate complexity",
+        "independent verification",
+        "human external-action gate",
+        "version preservation"
+      ],
+      "tools": [
+        "Hermes Kanban",
+        "agent profiles",
+        "waffle-it skill",
+        "kanban skill"
+      ],
+      "body_inbound": [
+        "how-do-you-throw-something-at-an-agent-for-nine-hours"
+      ],
+      "body_outbound": [],
+      "is_entry_point": false,
+      "value_rating": 4,
+      "related": [
+        "how-do-you-throw-something-at-an-agent-for-nine-hours",
+        "meta-prompting-let-ai-write-your-prompt",
+        "capture-workflow"
+      ]
+    },
+    "hermes-workflow-question-the-instruction": {
+      "title": "Hermes Workflow: Teach Your Agent to Question the Instruction",
+      "clusters": [
+        "C9"
+      ],
+      "concepts": [
+        "symptom vs root cause",
+        "layer of the request",
+        "designing blind",
+        "always-loaded user profile instruction",
+        "meta-problem over literal instruction"
+      ],
+      "tools": [
+        "Hermes USER.md",
+        "Hermes persistent memory"
+      ],
+      "body_inbound": [],
+      "body_outbound": [],
+      "is_entry_point": false,
+      "value_rating": 3,
+      "related": [
+        "designing-blind",
+        "before-you-blame-the-model-audit-your-hermes-setup",
+        "my-agent-kept-writing-the-same-post"
+      ]
+    },
+    "hermes-workflow-six-bots-one-media-company": {
+      "title": "Hermes Workflow: Six Bots, One Media Company",
+      "clusters": [
+        "C4"
+      ],
+      "concepts": [
+        "six-bot content pipeline",
+        "one decision per bot",
+        "shared vault for voice and proof",
+        "inspectable handoffs",
+        "approval gate"
+      ],
+      "tools": [
+        "Hermes",
+        "shared vault",
+        "X/@VibeMarketer_ field guide"
+      ],
+      "body_inbound": [
+        "hermes-vs-openclaw"
+      ],
+      "body_outbound": [],
+      "is_entry_point": false,
+      "value_rating": 2,
+      "related": [
+        "meta-prompting-let-ai-write-your-prompt",
+        "capture-workflow",
+        "how-do-you-throw-something-at-an-agent-for-nine-hours"
+      ]
+    },
+    "how-do-you-throw-something-at-an-agent-for-nine-hours": {
+      "title": "How do you throw something at an agent for nine hours?",
+      "clusters": [
+        "C4"
+      ],
+      "concepts": [
+        "long-horizon sprint",
+        "cards resume after crashes",
+        "clean-room acceptance",
+        "verification owning the budget",
+        "human decision gate",
+        "off-peak pricing windows",
+        "cost of blocking"
+      ],
+      "tools": [
+        "Orbit",
+        "Hermes Kanban",
+        "ChatGPT meta-prompt",
+        "Dropbox sprint folder",
+        "DeepSeek",
+        "clean-room VMs",
+        "deepseek-usage-windows calculator (/tools/deepseek-usage-windows/)"
+      ],
+      "body_inbound": [],
+      "body_outbound": [
+        "hermes-workflow-i-thought-kanban-was-for-me-to-manage",
+        "orbit-a-workspace-for-you-and-your-agent",
+        "meta-prompting-let-ai-write-your-prompt"
+      ],
+      "is_entry_point": false,
+      "value_rating": 5,
+      "related": [
+        "hermes-workflow-i-thought-kanban-was-for-me-to-manage",
+        "meta-prompting-let-ai-write-your-prompt",
+        "capture-workflow",
+        "orbit-a-workspace-for-you-and-your-agent"
+      ]
+    },
+    "how-i-fix-paper-cuts-in-my-agent": {
+      "title": "How I Fix Paper Cuts in My Agent",
+      "clusters": [
+        "C3",
+        "C7"
+      ],
+      "concepts": [
+        "paper cut",
+        "successful sessions hide the failures",
+        "root-cause grouping and deduplication",
+        "report-only scan",
+        "weekly maintenance loop"
+      ],
+      "tools": [
+        "OpenClaw",
+        "session history and tool logs",
+        "jq",
+        "Orbit Inbox",
+        "Uber agent-skills post"
+      ],
+      "body_inbound": [],
+      "body_outbound": [],
+      "is_entry_point": false,
+      "value_rating": 3,
+      "related": [
+        "support-isnt-tickets-its-loops",
+        "daily-note-that-replaced-my-morning-metrics-crawl",
+        "how-i-run-agent-loops-openclaw-obsidian",
+        "hermes-workflow-apartment-scouting"
+      ]
+    },
+    "how-i-run-agent-loops-openclaw-obsidian": {
+      "title": "How I Run Agent Loops with OpenClaw and Obsidian",
+      "clusters": [
+        "C3"
+      ],
+      "concepts": [
+        "agent loops vs conversations",
+        "seven loop questions",
+        "contract/parameters/procedure split",
+        "append-only ledger",
+        "staged run directories",
+        "record vs card",
+        "empty run is a success"
+      ],
+      "tools": [
+        "OpenClaw cron",
+        "Obsidian vault",
+        "skills (SKILL.md)",
+        "git",
+        "Orbit",
+        "GitHub PRs"
+      ],
+      "body_inbound": [
+        "obsidian-vault-structure"
+      ],
+      "body_outbound": [
+        "obsidian-inbox-system",
+        "obsidian-vault-on-your-phone",
+        "agent-hooks",
+        "obsidian-vault-structure",
+        "more-context-makes-your-agent-dumber"
+      ],
+      "is_entry_point": false,
+      "value_rating": 5,
+      "related": [
+        "daily-note-that-replaced-my-morning-metrics-crawl",
+        "support-isnt-tickets-its-loops",
+        "hermes-workflow-apartment-scouting",
+        "how-i-fix-paper-cuts-in-my-agent"
+      ]
+    },
+    "how-to-upgrade-openclaw-without-getting-locked-out": {
+      "title": "How I Upgrade My Agent Without Getting Locked Out",
+      "clusters": [
+        "C7"
+      ],
+      "concepts": [
+        "the chat door is the single point of failure",
+        "second harness as recovery path",
+        "consistent backup of state database",
+        "prompt generators",
+        "config migration breakage",
+        "rollback target"
+      ],
+      "tools": [
+        "OpenClaw",
+        "Hermes",
+        "Telegram",
+        "ChatGPT (prompt generation)",
+        "SQLite state",
+        "systemd/gateway"
+      ],
+      "body_inbound": [],
+      "body_outbound": [
+        "my-175-ai-agent-rig",
+        "hermes-vs-openclaw"
+      ],
+      "is_entry_point": false,
+      "value_rating": 3,
+      "related": [
+        "cost-to-run-an-agent",
+        "my-175-ai-agent-rig",
+        "pass-password-store-for-ai-agents",
+        "vnc-from-my-phone"
+      ]
+    },
+    "i-gave-openclaw-less-memory": {
+      "title": "I Gave OpenClaw Less Memory. It Got More Reliable.",
+      "clusters": [
+        "C2"
+      ],
+      "concepts": [
+        "lexical vs semantic recall",
+        "memory as pointer system",
+        "authoritative state vs guidance",
+        "five-layer memory architecture",
+        "embeddings as escalation path",
+        "recall benchmark"
+      ],
+      "tools": [
+        "OpenClaw memorySearch (provider: none, FTS)",
+        "OpenAI text-embedding-3-small",
+        "embeddinggemma-300m",
+        "MEMORY.md",
+        "BALLS.md / QBall registry",
+        "Obsidian vault"
+      ],
+      "body_inbound": [
+        "give-your-agent-your-voice",
+        "obsidian-vault-structure"
+      ],
+      "body_outbound": [
+        "my-agent-kept-writing-the-same-post",
+        "give-your-agent-your-voice",
+        "route-the-file-before-you-write-it",
+        "agent-hooks",
+        "obsidian-vault-structure"
+      ],
+      "is_entry_point": false,
+      "value_rating": 5,
+      "related": [
+        "my-agent-kept-writing-the-same-post",
+        "more-context-makes-your-agent-dumber",
+        "give-your-agent-your-voice",
+        "route-the-file-before-you-write-it"
+      ]
+    },
+    "inspect-harness": {
+      "title": "Inspecting the Harness Before Changing an Agent Behavior",
+      "clusters": [
+        "C8",
+        "C9"
+      ],
+      "concepts": [
+        "harness inspection bundle",
+        "reverse prompting",
+        "behavior spans files",
+        "read-only inspection",
+        "patch vs redesign"
+      ],
+      "tools": [
+        "ChatGPT (stronger model)",
+        "TOOLS.md / AGENTS.md",
+        "skills",
+        "scripts and hooks",
+        "scheduled jobs"
+      ],
+      "body_inbound": [
+        "more-context-makes-your-agent-dumber",
+        "what-is-an-ai-harness"
+      ],
+      "body_outbound": [
+        "meta-prompting-let-ai-write-your-prompt"
+      ],
+      "is_entry_point": false,
+      "value_rating": 4,
+      "related": [
+        "designing-blind",
+        "measuring-ai-impact-on-developer-teams",
+        "a-feature-that-makes-your-agent-show-its-receipts",
+        "before-you-blame-the-model-audit-your-hermes-setup"
+      ]
+    },
+    "measuring-ai-impact-on-developer-teams": {
+      "title": "How can you measure the impact of AI on your dev team’s velocity?",
+      "clusters": [
+        "C8"
+      ],
+      "concepts": [
+        "39-point perception gap",
+        "velocity absorbs the gain",
+        "commits to releases attenuation",
+        "containment of review",
+        "variance versus measurement",
+        "operational evidence",
+        "dynamo lag analogy"
+      ],
+      "tools": [
+        "METR studies",
+        "NBER 35275",
+        "DORA 2025",
+        "GitClear",
+        "Faros AI",
+        "Gartner",
+        "Stanford Digital Economy Lab",
+        "MCP servers"
+      ],
+      "body_inbound": [],
+      "body_outbound": [],
+      "is_entry_point": true,
+      "value_rating": 5,
+      "related": [
+        "inspect-harness",
+        "a-feature-that-makes-your-agent-show-its-receipts",
+        "designing-blind"
+      ]
+    },
+    "meta-prompting-let-ai-write-your-prompt": {
+      "title": "Meta-Prompting: Let the AI Write Your Prompt",
+      "clusters": [
+        "C4"
+      ],
+      "concepts": [
+        "prompt generation vs prompt writing",
+        "raw thinking dump",
+        "structured plan as prompt",
+        "constraints as quality bar"
+      ],
+      "tools": [
+        "any chat model",
+        "the 22KB measuring-AI-impact research output"
+      ],
+      "body_inbound": [
+        "how-do-you-throw-something-at-an-agent-for-nine-hours",
+        "inspect-harness",
+        "your-first-useful-hour-with-openclaw"
+      ],
+      "body_outbound": [],
+      "is_entry_point": true,
+      "value_rating": 4,
+      "related": [
+        "how-do-you-throw-something-at-an-agent-for-nine-hours",
+        "hermes-workflow-i-thought-kanban-was-for-me-to-manage",
+        "capture-workflow"
+      ]
+    },
+    "more-context-makes-your-agent-dumber": {
+      "title": "More Context Makes Your Agent Dumber. The Fix Is a File Handoff.",
+      "clusters": [
+        "C2"
+      ],
+      "concepts": [
+        "context rot / dilution",
+        "file handoff between fresh contexts",
+        "keep / hand off / withhold",
+        "maker-critic-verifier separation",
+        "orchestrator + parallel subagents",
+        "KV-cache economics",
+        "restorable compression"
+      ],
+      "tools": [
+        "OpenClaw workspace files",
+        "Hermes Kanban",
+        "waffle-it skill",
+        "masthead-studio skill",
+        "Chroma study",
+        "Anthropic research system",
+        "Manus"
+      ],
+      "body_inbound": [
+        "how-i-run-agent-loops-openclaw-obsidian",
+        "what-is-an-ai-harness"
+      ],
+      "body_outbound": [
+        "agent-hooks",
+        "inspect-harness"
+      ],
+      "is_entry_point": true,
+      "value_rating": 5,
+      "related": [
+        "my-agent-kept-writing-the-same-post",
+        "give-your-agent-your-voice",
+        "i-gave-openclaw-less-memory",
+        "route-the-file-before-you-write-it"
+      ]
+    },
+    "my-175-ai-agent-rig": {
+      "title": "The $175 Production Box I Use to Run an AI Agent 24/7",
+      "clusters": [
+        "C7"
+      ],
+      "concepts": [
+        "always-on host as first requirement",
+        "production-grade definition",
+        "teach once then schedule",
+        "narrow loops vs unbounded autonomy",
+        "cheap replaceable hardware"
+      ],
+      "tools": [
+        "Dell OptiPlex",
+        "Linux",
+        "Hermes",
+        "OpenClaw",
+        "Telegram/Discord",
+        "Google Sheets",
+        "cron"
+      ],
+      "body_inbound": [
+        "best-ai-model-for-agent-work",
+        "cost-to-run-an-agent",
+        "how-to-upgrade-openclaw-without-getting-locked-out",
+        "support-isnt-tickets-its-loops"
+      ],
+      "body_outbound": [
+        "cost-to-run-an-agent",
+        "support-isnt-tickets-its-loops"
+      ],
+      "is_entry_point": true,
+      "value_rating": 5,
+      "related": [
+        "how-to-upgrade-openclaw-without-getting-locked-out",
+        "cost-to-run-an-agent",
+        "vnc-from-my-phone",
+        "pass-password-store-for-ai-agents"
+      ]
+    },
+    "my-agent-kept-writing-the-same-post": {
+      "title": "My Agent Kept Writing the Same Post. The Memory Was the Problem.",
+      "clusters": [
+        "C2",
+        "C9"
+      ],
+      "concepts": [
+        "feedback generalized into global rule",
+        "applicability conditions dropped on consolidation",
+        "propagation across memory layers",
+        "auto-generated skills",
+        "recall bias / single-thread steering"
+      ],
+      "tools": [
+        "Hermes hologram memory store",
+        "MEMORY.md",
+        "wiki voice guides",
+        "ken-writing-feedback skill",
+        "industry-pulse skill",
+        "OpenClaw (comparison)"
+      ],
+      "body_inbound": [
+        "give-your-agent-your-voice",
+        "hermes-vs-openclaw",
+        "i-gave-openclaw-less-memory",
+        "obsidian-vault-structure"
+      ],
+      "body_outbound": [
+        "hermes-vs-openclaw",
+        "give-your-agent-your-voice"
+      ],
+      "is_entry_point": true,
+      "value_rating": 4,
+      "related": [
+        "i-gave-openclaw-less-memory",
+        "more-context-makes-your-agent-dumber",
+        "give-your-agent-your-voice",
+        "route-the-file-before-you-write-it"
+      ]
+    },
+    "my-default-model-stack-for-ai-agent-work": {
+      "title": "My Default Model Stack for AI Agent Work",
+      "clusters": [
+        "C5"
+      ],
+      "concepts": [
+        "three-layer model stack",
+        "baseline / workhorse / vision",
+        "route by capability not vibes",
+        "the $20 try-it",
+        "provider diversification as insurance",
+        "building vs sustainment phase",
+        "blind-model failure"
+      ],
+      "tools": [
+        "ChatGPT subscription",
+        "DeepSeek Flash",
+        "grok",
+        "sol",
+        "local LLM (rejected)",
+        "battery post"
+      ],
+      "body_inbound": [
+        "best-ai-model-for-agent-work",
+        "cost-to-run-an-agent"
+      ],
+      "body_outbound": [
+        "best-ai-model-for-agent-work"
+      ],
+      "is_entry_point": true,
+      "value_rating": 5,
+      "related": [
+        "best-ai-model-for-agent-work",
+        "what-is-an-ai-harness",
+        "hermes-vs-openclaw",
+        "your-first-useful-hour-with-openclaw"
+      ]
+    },
+    "obsidian-inbox-system": {
+      "title": "Set Up an Inbox System in Your Obsidian Vault",
+      "clusters": [
+        "C1"
+      ],
+      "concepts": [
+        "inbox as agent protocol",
+        "handoff note with checkboxes",
+        "decision cards",
+        "ticket as conversation in a file",
+        "README as agent rulebook",
+        "queue depth as throttle",
+        "deterministic sweep, no model call"
+      ],
+      "tools": [
+        "Obsidian",
+        "Templater",
+        "JDAK (github.com/kenmazaika/jdak-template)",
+        "bash/grep script",
+        "Dropbox sync",
+        "OpenClaw",
+        "Hermes"
+      ],
+      "body_inbound": [
+        "how-i-run-agent-loops-openclaw-obsidian",
+        "obsidian-vault-on-your-phone",
+        "obsidian-vault-structure"
+      ],
+      "body_outbound": [
+        "daily-note-that-replaced-my-morning-metrics-crawl",
+        "agent-hooks",
+        "obsidian-vault-structure"
+      ],
+      "is_entry_point": true,
+      "value_rating": 5,
+      "related": [
+        "obsidian-vault-on-your-phone",
+        "obsidian-vault-structure",
+        "5-useful-obsidian-workflows-for-openclaw",
+        "agent-hooks"
+      ]
+    },
+    "obsidian-vault-on-your-phone": {
+      "title": "Connect Obsidian on Your Phone to Your OpenClaw or Hermes Agent",
+      "clusters": [
+        "C1"
+      ],
+      "concepts": [
+        "vault sync topology",
+        "conflict resolution by the agent",
+        "approval surface on a phone",
+        "cron vs watcher",
+        "JDAK_VAULT_ROOT"
+      ],
+      "tools": [
+        "Obsidian",
+        "Remotely Save",
+        "Dropbox",
+        "rclone bisync",
+        "systemd",
+        "JDAK",
+        "OpenClaw",
+        "Hermes"
+      ],
+      "body_inbound": [
+        "how-i-run-agent-loops-openclaw-obsidian",
+        "obsidian-vault-structure"
+      ],
+      "body_outbound": [
+        "obsidian-inbox-system",
+        "obsidian-vault-structure"
+      ],
+      "is_entry_point": true,
+      "value_rating": 4,
+      "related": [
+        "obsidian-vault-structure",
+        "5-useful-obsidian-workflows-for-openclaw",
+        "obsidian-inbox-system",
+        "agent-hooks"
+      ]
+    },
+    "obsidian-vault-structure": {
+      "title": "A Walkthrough of My Obsidian Vault",
+      "clusters": [
+        "C1"
+      ],
+      "concepts": [
+        "file store as agent memory",
+        "PARA",
+        "Johnny Decimal",
+        "authority levels",
+        "shelf-per-failure design",
+        "JDAK vault layout",
+        "compounding context"
+      ],
+      "tools": [
+        "Obsidian",
+        "OpenClaw",
+        "Hermes",
+        "JDAK (github.com/kenmazaika/jdak-template)",
+        "git",
+        "Dropbox"
+      ],
+      "body_inbound": [
+        "how-i-run-agent-loops-openclaw-obsidian",
+        "i-gave-openclaw-less-memory",
+        "obsidian-inbox-system",
+        "obsidian-vault-on-your-phone"
+      ],
+      "body_outbound": [
+        "my-agent-kept-writing-the-same-post",
+        "obsidian-inbox-system",
+        "route-the-file-before-you-write-it",
+        "give-your-agent-your-voice",
+        "capture-workflow",
+        "pass-password-store-for-ai-agents",
+        "agent-hooks",
+        "how-i-run-agent-loops-openclaw-obsidian",
+        "i-gave-openclaw-less-memory",
+        "obsidian-vault-on-your-phone"
+      ],
+      "is_entry_point": true,
+      "value_rating": 5,
+      "related": [
+        "obsidian-inbox-system",
+        "obsidian-vault-on-your-phone",
+        "5-useful-obsidian-workflows-for-openclaw",
+        "hermes-memory-skills-wiki-learns"
+      ]
+    },
+    "orbit-a-workspace-for-you-and-your-agent": {
+      "title": "Orbit: A Workspace for You and Your Agent",
+      "clusters": [
+        "C6"
+      ],
+      "concepts": [
+        "agent work needs a landing surface",
+        "Dispatch / Inbox / Artifacts / Work / Explore",
+        "find vs commit separation",
+        "immutable revisions",
+        "approval at external boundary",
+        "Bridge beside the agent"
+      ],
+      "tools": [
+        "Orbit Cloud",
+        "Orbit CLI",
+        "Orbit Bridge",
+        "OpenClaw",
+        "Hermes",
+        "clipboard/browser-based publishing workflow"
+      ],
+      "body_inbound": [
+        "how-do-you-throw-something-at-an-agent-for-nine-hours"
+      ],
+      "body_outbound": [],
+      "is_entry_point": false,
+      "value_rating": 4,
+      "related": [
+        "discord-vs-telegram-agentic-work",
+        "setting-up-voice-channels-with-openclaw-and-discord",
+        "how-do-you-throw-something-at-an-agent-for-nine-hours"
+      ]
+    },
+    "pass-password-store-for-ai-agents": {
+      "title": "Set Up a Secrets Store Your Agent Can Use",
+      "clusters": [
+        "C7"
+      ],
+      "concepts": [
+        "shared encrypted store for agent and phone",
+        "ciphertext on GitHub, private filenames",
+        "HTTPS + PAT over SSH",
+        "agent/ browsing convention is not a boundary",
+        "short always-loaded block plus long policy note",
+        "proof test: length and hash prefix"
+      ],
+      "tools": [
+        "pass",
+        "GPG",
+        "GitHub private repo",
+        "Pass for iOS",
+        "Bitwarden (rejected)",
+        "AGENTS.md / TOOLS.md"
+      ],
+      "body_inbound": [
+        "obsidian-vault-structure"
+      ],
+      "body_outbound": [],
+      "is_entry_point": true,
+      "value_rating": 4,
+      "related": [
+        "my-175-ai-agent-rig",
+        "cost-to-run-an-agent",
+        "how-to-upgrade-openclaw-without-getting-locked-out",
+        "vnc-from-my-phone"
+      ]
+    },
+    "route-the-file-before-you-write-it": {
+      "title": "Route the File Before You Write It.",
+      "clusters": [
+        "C2"
+      ],
+      "concepts": [
+        "route at the moment of commitment",
+        "one registry row per project",
+        "QBall bundle",
+        "state/rationale/lineage separation",
+        "canonical paths vs symlinks",
+        "registry staleness as maintenance cost"
+      ],
+      "tools": [
+        "OpenClaw",
+        "AGENTS.md",
+        "qball-router",
+        "project-boot",
+        "project-status",
+        "vault-keeper",
+        "BALLS.md",
+        "obsidian vault"
+      ],
+      "body_inbound": [
+        "give-your-agent-your-voice",
+        "i-gave-openclaw-less-memory",
+        "obsidian-vault-structure"
+      ],
+      "body_outbound": [
+        "give-your-agent-your-voice",
+        "agent-hooks"
+      ],
+      "is_entry_point": false,
+      "value_rating": 4,
+      "related": [
+        "i-gave-openclaw-less-memory",
+        "more-context-makes-your-agent-dumber",
+        "my-agent-kept-writing-the-same-post"
+      ]
+    },
+    "setting-up-voice-channels-with-openclaw-and-discord": {
+      "title": "Setting Up Voice Channels With OpenClaw and Discord",
+      "clusters": [
+        "C6"
+      ],
+      "concepts": [
+        "turn-taking config over model choice",
+        "realtime front end vs agent brain",
+        "consult policy",
+        "barge-in",
+        "voice cost per minute",
+        "dictation vs conversation modes"
+      ],
+      "tools": [
+        "OpenClaw",
+        "Discord voice",
+        "gpt-realtime-2.1",
+        "deepseek-v4-flash",
+        "Wispr Flow",
+        "OpenAI API"
+      ],
+      "body_inbound": [],
+      "body_outbound": [],
+      "is_entry_point": false,
+      "value_rating": 3,
+      "related": [
+        "orbit-a-workspace-for-you-and-your-agent",
+        "discord-vs-telegram-agentic-work",
+        "best-ai-model-for-agent-work"
+      ]
+    },
+    "support-isnt-tickets-its-loops": {
+      "title": "Support Isn't Tickets. It's Loops.",
+      "clusters": [
+        "C3"
+      ],
+      "concepts": [
+        "ticket vs loop",
+        "learn step closes the loop",
+        "containment vs resolution",
+        "loop engineering",
+        "six things a loop needs",
+        "harness collapses the stack",
+        "runbook ceiling"
+      ],
+      "tools": [
+        "OpenClaw",
+        "Hermes",
+        "harness / MCP",
+        "Firehose Project (story)",
+        "MetricNet figure"
+      ],
+      "body_inbound": [
+        "cost-to-run-an-agent",
+        "my-175-ai-agent-rig",
+        "what-is-an-ai-harness",
+        "your-first-useful-hour-with-openclaw"
+      ],
+      "body_outbound": [
+        "what-is-an-ai-harness",
+        "my-175-ai-agent-rig",
+        "cost-to-run-an-agent"
+      ],
+      "is_entry_point": true,
+      "value_rating": 5,
+      "related": [
+        "how-i-run-agent-loops-openclaw-obsidian",
+        "hermes-workflow-apartment-scouting",
+        "how-i-fix-paper-cuts-in-my-agent",
+        "daily-note-that-replaced-my-morning-metrics-crawl"
+      ]
+    },
+    "vnc-from-my-phone": {
+      "title": "The Backup Way to Log Into My Agent Machine (VNC From My Phone)",
+      "clusters": [
+        "C7"
+      ],
+      "concepts": [
+        "the door that does not depend on the agents",
+        "out-of-band access",
+        "x11vnc against the existing desktop",
+        "Tailscale-only exposure",
+        "agent-run setup"
+      ],
+      "tools": [
+        "x11vnc",
+        "RVNC iOS app",
+        "Tailscale",
+        "OpenClaw",
+        "Hermes"
+      ],
+      "body_inbound": [],
+      "body_outbound": [],
+      "is_entry_point": false,
+      "value_rating": 3,
+      "related": [
+        "cost-to-run-an-agent",
+        "my-175-ai-agent-rig",
+        "pass-password-store-for-ai-agents",
+        "how-to-upgrade-openclaw-without-getting-locked-out"
+      ]
+    },
+    "what-is-an-ai-harness": {
+      "title": "What is an AI Work Harness",
+      "clusters": [
+        "C5"
+      ],
+      "concepts": [
+        "AI work harness",
+        "tabless work",
+        "runbook",
+        "trigger + exception path",
+        "model + harness",
+        "least-privilege access",
+        "first workflow selection criteria"
+      ],
+      "tools": [
+        "OpenClaw",
+        "Hermes",
+        "Markdown skill/runbook files",
+        "support inbox / ticket queue",
+        "CRM",
+        "inspect-harness workflow"
+      ],
+      "body_inbound": [
+        "best-ai-model-for-agent-work",
+        "hermes-vs-openclaw",
+        "support-isnt-tickets-its-loops"
+      ],
+      "body_outbound": [
+        "best-ai-model-for-agent-work",
+        "hermes-vs-openclaw",
+        "support-isnt-tickets-its-loops",
+        "more-context-makes-your-agent-dumber",
+        "inspect-harness",
+        "your-first-useful-hour-with-openclaw"
+      ],
+      "is_entry_point": true,
+      "value_rating": 5,
+      "related": [
+        "your-first-useful-hour-with-openclaw",
+        "my-default-model-stack-for-ai-agent-work",
+        "hermes-vs-openclaw",
+        "best-ai-model-for-agent-work"
+      ]
+    },
+    "your-first-useful-hour-with-openclaw": {
+      "title": "OpenClaw Tutorial: Build Your First Automation, End to End",
+      "clusters": [
+        "C5"
+      ],
+      "concepts": [
+        "five-part automation shape",
+        "ask for a plan before writing",
+        "rubric as the judgment",
+        "destination that outlives the session",
+        "skill with no-op key",
+        "owning vs renting an automation"
+      ],
+      "tools": [
+        "OpenClaw",
+        "Reddit RSS",
+        "Airtable",
+        "TOOLS.md",
+        "skills",
+        "cron",
+        "Bitwarden (mentioned)"
+      ],
+      "body_inbound": [
+        "what-is-an-ai-harness"
+      ],
+      "body_outbound": [
+        "meta-prompting-let-ai-write-your-prompt",
+        "support-isnt-tickets-its-loops"
+      ],
+      "is_entry_point": true,
+      "value_rating": 5,
+      "related": [
+        "what-is-an-ai-harness",
+        "hermes-vs-openclaw",
+        "best-ai-model-for-agent-work",
+        "my-default-model-stack-for-ai-agent-work"
+      ]
+    }
+  }
+}

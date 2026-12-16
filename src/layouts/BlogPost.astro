@@ -10,6 +10,7 @@ import { getPopupCampaign } from '../lib/popup-routes';
 import NewsletterSignup from '../components/NewsletterSignup.astro';
 import CodeCopyScript from '../components/CodeCopyScript.astro';
 import { POPUP_ENABLED, withPublication } from '../consts';
+import relatedGraph from '../data/related-graph.json';
 
 type Props = CollectionEntry<'blog'>['data'] & { slug: string; readingMinutes?: number; body?: string };
 const {
@@ -41,6 +42,22 @@ const popupCampaign = getPopupCampaign(slug);
 const socialImageAlt = `${socialTitle ?? title} — Ken Mazaika`;
 const pageTitle = withPublication(seoTitle ?? title);
 const canonicalURL = new URL(`/blog/${slug}/`, Astro.site);
+
+// Related reading (W15 / W12-03): driven by the checked-in content graph
+// (src/data/related-graph.json) rather than the hand-maintained frontmatter
+// lists, which had drifted (24% reciprocal, stale titles, 2 posts with none).
+// Frontmatter `related:` stays in place as a fallback override for slugs the
+// graph does not cover, so the build never fails on a missing key.
+const graphPosts = relatedGraph.posts as Record<
+	string,
+	{ title: string; related: string[] }
+>;
+const graphEntry = graphPosts[slug];
+const relatedItems = graphEntry
+	? graphEntry.related
+			.filter((target) => graphPosts[target])
+			.map((target) => ({ title: graphPosts[target].title, url: `/blog/${target}/` }))
+	: related;
 
 const articleSchema = {
 	'@context': 'https://schema.org',
@@ -190,11 +207,11 @@ const heroFallback = heroImage
 					</header>
 				)}
 				<div class="prose"><slot /></div>
-				{related.length > 0 && (
+				{relatedItems.length > 0 && (
 					<nav class="related-posts" aria-label="Related reading">
 						<h2>Related reading</h2>
 						<ul>
-							{related.map((item) => (
+							{relatedItems.map((item) => (
 								<li><a href={item.url}>{item.title}</a></li>
 							))}
 						</ul>
