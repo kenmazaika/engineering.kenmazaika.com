@@ -26,8 +26,8 @@ export const PRICING_DATASET = {
   verifiedAt: '2026-12-16T17:57:36Z',
   effectiveAt: '2026-09-10T04:00:00Z',
   sourceUrl: 'https://api-docs.deepseek.com/quick_start/pricing/',
-  sourceSnapshot: 'evidence/raw/pricing-2026-12-12.md',
-  sourceSha256: 'd4b1ee6901fac9285311cd23ad70626eaddbfc84b51aaf181a3659c35a8e44f6',
+  sourceSnapshot: 'evidence/raw/pricing-2026-12-17.md',
+  sourceSha256: 'e5f18d857630b2fbd0379a2ef805c298bf95f1cdcdaa20d46616a71958022f66',
   quote: PRICING_QUOTE,
 
   schedule: {
