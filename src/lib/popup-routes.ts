@@ -42,6 +42,7 @@ export const POPUP_ROUTES: Record<string, PopupCampaign> = {
 	'5-useful-obsidian-workflows-for-openclaw': 'obsidian',
 	'create-an-intent-map-and-work-map-for-your-personal-agent': 'obsidian',
 	'how-do-you-throw-something-at-an-agent-for-nine-hours': 'obsidian',
+	'how-useful-is-holographic-memory-in-hermes': 'obsidian',
 
 	// General newsletter
 	'measuring-ai-impact-on-developer-teams': 'general',
