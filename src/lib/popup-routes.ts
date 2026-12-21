@@ -43,6 +43,7 @@ export const POPUP_ROUTES: Record<string, PopupCampaign> = {
 	'create-an-intent-map-and-work-map-for-your-personal-agent': 'obsidian',
 	'how-do-you-throw-something-at-an-agent-for-nine-hours': 'obsidian',
 	'how-useful-is-holographic-memory-in-hermes': 'obsidian',
+	'send-long-prompts-as-a-file': 'obsidian',
 
 	// General newsletter
 	'measuring-ai-impact-on-developer-teams': 'general',
