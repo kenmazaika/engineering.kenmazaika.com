@@ -44,6 +44,7 @@ export const POPUP_ROUTES: Record<string, PopupCampaign> = {
 	'how-do-you-throw-something-at-an-agent-for-nine-hours': 'obsidian',
 	'how-useful-is-holographic-memory-in-hermes': 'obsidian',
 	'send-long-prompts-as-a-file': 'obsidian',
+	'what-do-i-use-hermes-for': 'obsidian',
 
 	// General newsletter
 	'measuring-ai-impact-on-developer-teams': 'general',
