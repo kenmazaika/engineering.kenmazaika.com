@@ -1,6 +1,6 @@
 ---
 // Notes from the Loop — 7-part breakdown landing page.
-// Hidden: noindex + excluded from the sitemap via HIDDEN_PATHS. Not linked from anywhere.
+// Reachable and linked from the Obsidian cluster articles; not a HIDDEN_PATHS page.
 // Forms post to the first-party /api/subscribe worker with list=loop (single
 // opt-in), and NewsletterCapture observes the success response so course
 // registrations emit course_registration_confirmed.
@@ -107,6 +107,10 @@ const parts = [
 						method="post"
 						data-nl-form
 						data-nl-placement="loop_breakdown_page"
+					data-nl-success-heading="Check your inbox."
+					data-nl-success-body="Email 1 of 7 is on its way — one arrives each day for the next week."
+					data-nl-success-link="Read the latest while you wait"
+					data-nl-success-href="/blog/"
 					>
 						<label class="sr-only" for="email-hero">Your email</label>
 						<input id="email-hero" type="email" name="fields[email]" placeholder="Your email" required />
@@ -153,7 +157,7 @@ const parts = [
 			</section>
 
 			<section class="nftl-resource" aria-label="The structure is open source">
-				<p><strong>The structure is open source.</strong> The twelve-shelf vault behind these emails is <a href="https://github.com/kenmazaika/jdak-template">JDAK, the Johnny Decimal Agent Kit</a> — MIT licensed, with the folders, schema, inbox detector, and sync scripts. The full tour is <a href="https://notesfromtheloop.com/blog/obsidian-vault-structure/">A Walkthrough of My Obsidian Vault</a>.</p>
+				<p><strong>The structure is open source.</strong> The twelve-shelf vault behind these emails is <a href="https://github.com/kenmazaika/jdak-template">JDAK, the Johnny Decimal Agent Kit</a> — MIT licensed, with the folders, schema, inbox detector, and sync scripts. The full tour is <a href="/blog/obsidian-vault-structure/">A Walkthrough of My Obsidian Vault</a>.</p>
 			</section>
 
 			<section class="nftl-cta" aria-labelledby="cta-title">
@@ -168,6 +172,10 @@ const parts = [
 					method="post"
 					data-nl-form
 					data-nl-placement="loop_breakdown_page"
+					data-nl-success-heading="Check your inbox."
+					data-nl-success-body="Email 1 of 7 is on its way — one arrives each day for the next week."
+					data-nl-success-link="Read the latest while you wait"
+					data-nl-success-href="/blog/"
 				>
 					<label class="sr-only" for="email-cta">Your email</label>
 					<input id="email-cta" type="email" name="fields[email]" placeholder="Your email" required />

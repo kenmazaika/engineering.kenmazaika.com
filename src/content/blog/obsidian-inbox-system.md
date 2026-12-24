@@ -34,7 +34,7 @@ That pattern is older than agents. What is new is what happens when the thing re
 
 > **You can skip the typing.** Point your agent at this post and ask it to apply the pattern to your vault. It will create the four folders, write the schema and the READMEs, add the templates, wire up the detector, and open the first ticket — then the two of you work from there.
 
-> **The template.** The four folders, schemas, READMEs, detector, and agent instructions below are in [JDAK, the Johnny Decimal Agent Kit](https://github.com/kenmazaika/jdak-template) — open source. Fork it, or keep going and build it by hand.
+> **The template.** The four folders, schemas, READMEs, detector, and agent instructions below are in [JDAK, the Johnny Decimal Agent Kit](https://github.com/kenmazaika/jdak-template) — open source. Fork it, or keep going and build it by hand. It sits on shelf `00` of [the twelve-shelf vault](/blog/obsidian-vault-structure/).
 
 What follows is why the pattern works, why it matters more with an agent, and how to build it: four folders, one schema, one script, three rules — and a destination for everything else your agent runs.
 

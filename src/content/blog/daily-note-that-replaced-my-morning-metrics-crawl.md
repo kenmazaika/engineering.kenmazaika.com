@@ -105,6 +105,6 @@ Start with one source you already check. Get that number into a note. Then add t
 
 Use an API where the site has one. For the rest, use browser automation: log in, open the page, read the table. If your agent can drive a browser, the source list is basically anything you can see when you're logged in.
 
-Point the output at your Obsidian vault. The note can be a normal markdown file. Mine is the first thing I open on my phone.
+Point the output at your Obsidian vault. The note can be a normal markdown file. Mine is the first thing I open on my phone — it lives on shelf `02` of [the twelve-shelf vault I run for my agents](/blog/obsidian-vault-structure/), which is packaged as the open-source [JDAK template](https://github.com/kenmazaika/jdak-template).
 
 It takes a minute, and I read it before anything else.

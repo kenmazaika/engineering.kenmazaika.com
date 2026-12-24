@@ -44,6 +44,21 @@ those as we go.
 
 > **The template.** Everything below is packaged as [JDAK, the Johnny Decimal Agent Kit](https://github.com/kenmazaika/jdak-template) — open source, with the folders, schema, and install steps already wired. If you would rather fork it than build it, that is the shortcut.
 
+The twelve shelves, at a glance — each one has its own section below:
+
+- [00 — INBOX](#00--inbox)
+- [01 — PROJECTS](#01--projects)
+- [02 — AREAS](#02--areas)
+- [03 — PERMANENT](#03--permanent)
+- [04 — RESOURCES](#04--resources)
+- [05 — KITS](#05--kits)
+- [06 — LOOPS](#06--loops)
+- [07 — SKILLS](#07--skills)
+- [08 — PRODUCTION](#08--production)
+- [09 — FLEETING](#09--fleeting)
+- [10 — ARCHIVE](#10--archive)
+- [99 — META](#99--meta)
+
 ## The two failures that built the shelves
 
 The first was a wiki where everything was a concept. My opinions, facts I had found, articles I had saved — same
@@ -166,7 +181,7 @@ README.md
 
 1. **Voice guide** — how I want a post to sound, written down one time. Every draft gets checked against it, and
    when I give the same note twice, the note goes in here instead of into my head.
-2. **Daily notes** — the raw log of the day. Half of everything else starts here.
+2. **Daily notes** — the raw log of the day. Half of everything else starts here; mine is filled before I wake up by [a scheduled note that replaced my morning metrics crawl](/blog/daily-note-that-replaced-my-morning-metrics-crawl/).
 3. **Goals and scenario guides** — the same trick for decisions I make over and over: what I'm working toward,
    and the shape I want a thing to take the fifth time I make it.
 
@@ -438,7 +453,8 @@ The agent can file. It knows the shelves, so "capture this" produces a file in t
 message I have to process later. The vault syncs to my phone, which is how approvals happen away from the desk —
 if you want that setup:
 [Connect Obsidian on Your Phone to Your OpenClaw or Hermes Agent](/blog/obsidian-vault-on-your-phone/). And the
-inbox has a sweep that reads what I ticked and moves the work forward.
+inbox has a sweep that reads what I ticked and moves the work forward. I listed the five interfaces these shelves
+add up to in [5 Useful Obsidian Workflows for OpenClaw and Hermes](/blog/5-useful-obsidian-workflows-for-openclaw/).
 
 None of those are impressive alone. Together they mean the thing I did on Tuesday is still available on Friday
 without me remembering it.

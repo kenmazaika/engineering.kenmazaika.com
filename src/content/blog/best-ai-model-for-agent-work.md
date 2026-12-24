@@ -144,6 +144,8 @@ Here's what happened: **most of the tools that got accounting right converged ar
 
 Also worth knowing: the web-portal bills don't exactly match the calculated numbers — free credits, sliding date windows, price changes all muddy what actually left the wallet. The calculated answer is the reference, not the bills.
 
+One pricing rule that bites the rate cards directly: DeepSeek's direct API charges double during its peak UTC windows, so the same token count has two prices depending on when the request lands. [The usage-windows planner](/tools/deepseek-usage-windows/) shows those windows in your own time zone and what a planned run costs at each rate.
+
 | Vendor            | Correct answer       |
 | :---------------- | :------------------- |
 | deepseek          | $7.03                |

@@ -119,7 +119,7 @@ The important startup receipt here is the box: $175, once. You can begin without
 
 ## What does it cost to run every month?
 
-Setting up is one-time; running it is a monthly line. **What does it cost to run an agent month to month?** For me, about **$50 a month** — a subscription plus a metered workhorse, with an optional premium lane I can decline. Where that number comes from, and the two things that move it, is its own post: [What Does It Cost to Run an OpenClaw Agent?](/blog/cost-to-run-an-agent/).
+Setting up is one-time; running it is a monthly line. **What does it cost to run an agent month to month?** For me, about **$50 a month** — a subscription plus a metered workhorse, with an optional premium lane I can decline. Where that number comes from, and the two things that move it, is its own post: [What Does It Cost to Run an OpenClaw Agent?](/blog/cost-to-run-an-agent/). The metered side also moves with the clock — DeepSeek's direct API bills its peak windows (01:00–04:00 and 06:00–10:00 UTC on weekdays) at twice the off-peak rate — so [when a scheduled job runs is part of its monthly cost](/tools/deepseek-usage-windows/).
 
 ## Start with one useful loop
 
