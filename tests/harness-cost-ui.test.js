@@ -46,6 +46,34 @@ import {
 	routeRowsHTML,
 	usageSentence,
 	warningsFor,
+	// M06 additions
+	advancedHTML,
+	applyWhatIfState,
+	autonomousModelPreviews,
+	breakdownHTML as breakdownHTMLM06,
+	busyMonthHTML,
+	capacityPanelHTML,
+	compareCards,
+	compareHTML,
+	compareIntro,
+	defaultAdvanced,
+	defaultPower,
+	dimensionCards,
+	dimensionCardsHTML,
+	groupedBreakdown,
+	powerEnabled,
+	powerSwitchHTML,
+	powerSwitchInfo,
+	powerWorkers,
+	queueAssignment,
+	resolvedFallbackModel,
+	scheduleCoverageInfo,
+	sprintAssignment,
+	sprintWorkloadIdForSize,
+	v3WorkHTML,
+	whatIfs,
+	whatIfHTML,
+	windowPreviews,
 } from '../src/lib/harness-cost-ui.js';
 
 const uiSource = readFileSync(
@@ -53,9 +81,9 @@ const uiSource = readFileSync(
 	'utf8',
 );
 
-function totalFor(query) {
+function totalFor(query, options) {
 	const state = decodeState(query);
-	const computed = computeResults(state);
+	const computed = computeResults(state, options);
 	assert.ok(computed.ok, `expected a valid result for ${query || '(default)'}: ${JSON.stringify(computed.errors)}`);
 	return computed.result;
 }
@@ -202,11 +230,13 @@ describe('state normalisation and URL codec', () => {
 		assert.equal(w01.units_per_month, 25);
 	});
 
-	it('normalisation never mutates the input and never stores power/advanced as enabled', () => {
+	it('normalisation never mutates the input and never stores power.enabled as truth', () => {
 		const raw = { profile: 'bogus', power: { enabled: true, explicit: false }, advanced: { enabled: true } };
 		const state = normalizeState(raw);
 		assert.equal(state.profile, 'personal_assistant');
-		assert.equal(state.advanced.enabled, false);
+		// advanced.enabled is a real UI flag (the Advanced drawer toggle); power.enabled is derived.
+		assert.equal(state.advanced.enabled, true);
+		assert.equal('enabled' in state.power, false);
 		assert.equal(state.power.explicit, false);
 		assert.equal(raw.power.enabled, true, 'input object untouched');
 	});
@@ -460,6 +490,375 @@ describe('HTML builders', () => {
 		assert.match(share.message, /Hosting is 8\d% of your monthly bill/);
 		assert.match(share.message, /same agent costs an estimated \$6\.68\/month/);
 		assert.ok(warnings.some((w) => w.code === 'hosting_small_vps_browser'));
+	});
+});
+
+describe('M06 · V3 trigger, visibility and hidden-input isolation', () => {
+	it('shows the V3 sections only when power mode is on (default state renders none)', () => {
+		const def = computeResults(defaultState());
+		assert.equal(v3WorkHTML(def.state, def.result), '');
+		const power = computeResults(decodeState('?p=power_user'));
+		const html = v3WorkHTML(power.state, power.result);
+		assert.match(html, /Power-user setup: continuous work/);
+		assert.match(html, /When will your workers run\?/);
+		assert.match(html, /Advanced assumptions/);
+		const dev = computeResults(decodeState('?p=autonomous_developer&pw=1'));
+		assert.match(v3WorkHTML(dev.state, dev.result), /Power-user setup: continuous work/);
+	});
+
+	it('uses the per-profile switch copy from the spec', () => {
+		const personal = powerSwitchInfo(defaultState());
+		assert.equal(personal.label, 'Show power-user questions');
+		assert.equal(personal.checked, false);
+		assert.match(personal.helper, /Runtime, queues, sprints, parallel workers/);
+		const dev = powerSwitchInfo(defaultState({ profile: 'autonomous_developer' }));
+		assert.equal(dev.label, 'I run extended autonomous work');
+		assert.equal(dev.checked, false);
+		const power = powerSwitchInfo(defaultState({ profile: 'power_user' }));
+		assert.equal(power.checked, true);
+		assert.equal(power.locked, true);
+		assert.match(powerSwitchHTML(defaultState()), /data-hc-field="power-switch"/);
+		assert.doesNotMatch(powerSwitchHTML(defaultState()), /checked/);
+	});
+
+	it('powerEnabled truth table: casual/personal/creator off, developer only with switch, power auto, custom with W10/W11', () => {
+		assert.equal(powerEnabled(defaultState({ profile: 'casual_assistant' })), false);
+		assert.equal(powerEnabled(defaultState({ profile: 'solo_creator_researcher' })), false);
+		assert.equal(powerEnabled(defaultState({ profile: 'autonomous_developer' })), false);
+		assert.equal(powerEnabled(decodeState('?p=autonomous_developer&pw=1')), true);
+		assert.equal(powerEnabled(defaultState({ profile: 'power_user' })), true);
+		const customWithProject = defaultState({
+			profile: 'custom',
+			activities: [{ workload_id: 'W10', band: null, units_per_month: 2, source: 'edit', edited: true }],
+		});
+		assert.equal(powerEnabled(customWithProject), true);
+	});
+
+	it('hidden V3 fields cannot change a V2 total, and toggling power off restores the exact V2 result', () => {
+		const plain = computeResults(defaultState());
+		const hidden = computeResults({
+			...defaultState(),
+			power: {
+				...defaultPower(),
+				queue: { hoursBucket: 'continuous', daysPerWeek: 7, fill: 'usually' },
+				projects: { frequency: 10 },
+				sprint: { kind: 'coding_engineering', size: 'sprint', durationKey: '24_48', durationHours: 36, frequency: 10, frequencyKey: 'custom' },
+				workers: '10plus',
+				priceWindow: 'peak',
+				autonomousModel: { provider: 'openai', model: 'gpt-6.2-sol', regime: 'standard' },
+			},
+		});
+		assert.equal(hidden.ok, true);
+		assert.equal(hidden.result.range_usd.expected, plain.result.range_usd.expected);
+		assert.equal(hidden.result.cost_usd.llm_api_expected, 4.64);
+		assert.deepEqual(hidden.result.breakdown, plain.result.breakdown);
+
+		// Switching on and off again returns the same V2 total ($6.68 default).
+		const on = computeResults(decodeState('?p=personal_assistant&pw=1&q=hcontinuous.d7.f1&wk=10plus'));
+		assert.notEqual(on.result.range_usd.expected, 6.68);
+		const off = computeResults(decodeState('?p=personal_assistant&q=hcontinuous.d7.f1&wk=10plus'));
+		assert.equal(off.result.range_usd.expected, 6.68);
+	});
+
+	it('advanced and supporting overrides stay out of the engine while the Advanced panel is off', () => {
+		const plain = computeResults(defaultState());
+		const hidden = computeResults({
+			...defaultState(),
+			advanced: {
+				...defaultAdvanced(),
+				enabled: false,
+				reliability: 'engineering_15',
+				cacheShareOverride: 0.95,
+				cacheWriteShare: 0.5,
+				tokenMultiplier: 2,
+				touched: { ...defaultAdvanced().touched, reliability: true, cacheShare: true, cacheWrite: true, tokenMultiplier: true, electricity: true, supporting: true },
+			},
+			hosting: { ...defaultState().hosting, electricityOverrideUsd: 50, wattsOverride: 300 },
+			supporting: { mode: 'explicit', volumes: { search_calls: 5000, extract_calls: 500, images: 0, browser_hours: 0, embedding_tokens: 0 }, includeFreeAllowances: false },
+		});
+		assert.equal(hidden.result.cost_usd.total_monthly_expected, plain.result.cost_usd.total_monthly_expected);
+		assert.equal(hidden.result.cost_usd.supporting_services, 0);
+		assert.equal(hidden.result.cost_usd.electricity, 2.04);
+
+		const on = totalFor('?adv=on,cache=0.95');
+		assert.equal(on.cost_usd.llm_api_expected, 5.2);
+		assert.equal(on.cost_usd.total_monthly_expected, 7.24);
+		const rel = totalFor('?p=autonomous_developer&adv=on,rel=1');
+		assert.equal(rel.cost_usd.llm_api_expected, 13.18);
+		assert.equal(rel.cost_usd.total_monthly_expected, 15.22);
+		const support = totalFor('?p=solo_creator_researcher&adv=on,sup=list_price');
+		assert.equal(support.cost_usd.supporting_services, 2.96);
+	});
+
+	it('round-trips every V3 URL field and keeps hidden V3 params inert on a V2 link', () => {
+		const query = '?p=personal_assistant&pw=1&q=h6_12.d5.f1&pr=2&sp=coding_engineering.sprint.36.1.3&wk=5_9&am=gpt-6-luna&win=mixed_uniform&fb=0.05&adv=on,cache=0.95,k=2';
+		const state = decodeState(query);
+		const encoded = encodeState(state);
+		const again = decodeState(encoded);
+		assert.equal(encodeState(again), encoded);
+		assert.equal(again.power.queue.hoursBucket, '6_12');
+		assert.equal(again.power.projects.frequency, 2);
+		assert.equal(again.power.sprint.frequency, 1.3);
+		assert.equal(again.power.workers, '5_9');
+		assert.equal(again.power.autonomousModel.routeKey, 'gpt-6-luna');
+		assert.equal(again.power.priceWindow, 'mixed_uniform');
+		assert.equal(again.subscription.fallbackShare, 0.05);
+		assert.equal(again.advanced.enabled, true);
+		assert.equal(again.advanced.cacheShareOverride, 0.95);
+		assert.equal(again.advanced.tokenMultiplier, 2);
+
+		// Same V3 params without pw on a non-power profile: stored but inert.
+		assert.equal(totalFor('?q=hcontinuous.d7.f1&win=peak').range_usd.expected, 6.68);
+	});
+});
+
+describe('M06 · runtime, queue and sprint mappings (Appendix A values)', () => {
+	it('resolves queue hours to small-task counts and matches the Appendix A totals', () => {
+		const power = decodeState('?p=power_user&q=h6_12.d5.f1');
+		const resolved = queueAssignment(power);
+		assert.equal(resolved.unitsPerMonth, 194.8);
+		assert.equal(resolved.perDay, 9);
+		assert.equal(resolved.replaces, 189);
+		const r = computeResults(power).result;
+		assert.equal(r.cost_usd.llm_api_expected, 60.57);
+		assert.equal(r.cost_usd.total_monthly_expected, 62.61);
+
+		const cont = totalFor('?p=power_user&q=hcontinuous.d7.f1');
+		assert.equal(cont.cost_usd.llm_api_expected, 108.5);
+		assert.equal(cont.cost_usd.total_monthly_expected, 110.54);
+
+		const dev = totalFor('?p=autonomous_developer&pw=1&q=hx3.d5.f1');
+		assert.equal(dev.cost_usd.llm_api_expected, 12.08);
+		assert.equal(dev.cost_usd.total_monthly_expected, 14.12);
+
+		const half = totalFor('?p=power_user&q=hx8.d5.f0.5');
+		assert.equal(half.cost_usd.llm_api_expected, 50.83);
+		assert.equal(half.cost_usd.total_monthly_expected, 52.87);
+	});
+
+	it('maps sprint size to W09/W10/W11 and frequency to units, never duration to price', () => {
+		assert.equal(sprintWorkloadIdForSize('task'), 'W09');
+		assert.equal(sprintWorkloadIdForSize('project'), 'W10');
+		assert.equal(sprintWorkloadIdForSize('sprint'), 'W11');
+		const task = sprintAssignment(decodeState('?p=personal_assistant&pw=1&sp=coding_engineering.task.6.10'));
+		assert.equal(task.workloadId, 'W09');
+		assert.equal(task.frequency, 10);
+		const project = sprintAssignment(decodeState('?p=personal_assistant&pw=1&sp=coding_engineering.project.36.2'));
+		assert.equal(project.workloadId, 'W10');
+
+		const once = computeResults(decodeState('?p=personal_assistant&pw=1&sp=coding_engineering.sprint.36.1.3')).result;
+		const w11 = once.breakdown.find((r) => r.workload_id === 'W11');
+		assert.equal(w11.units_per_month, 1.3);
+		assert.ok(Math.abs(w11.subtotal_expected_usd - 4.21) < 0.01, `4.21 expected, got ${w11.subtotal_expected_usd}`);
+
+		// A longer run does not cost more at the same frequency.
+		const shortRun = computeResults(decodeState('?p=power_user&sp=coding_engineering.sprint.6.1.3'));
+		const longRun = computeResults(decodeState('?p=power_user&sp=coding_engineering.sprint.72.1.3'));
+		assert.equal(shortRun.result.cost_usd.total_monthly_expected, longRun.result.cost_usd.total_monthly_expected);
+	});
+
+	it('separates ordinary and autonomous models through the hybrid route', () => {
+		const forward = totalFor('?p=power_user&m=gpt-6-luna&am=deepseek-flash');
+		assert.equal(forward.cost_usd.llm_api_expected, 70.55);
+		assert.equal(forward.cost_usd.total_monthly_expected, 72.59);
+		const reverse = totalFor('?p=power_user&am=gpt-6-luna');
+		assert.equal(reverse.cost_usd.llm_api_expected, 85.5);
+		assert.equal(reverse.cost_usd.total_monthly_expected, 87.54);
+		assert.equal(powerWorkers(decodeState('?p=power_user')), '5_9');
+		assert.equal(powerWorkers(decodeState('?p=personal_assistant')), '1_2');
+
+		// Autonomous model previews price only W09–W11 on each route.
+		const previews = autonomousModelPreviews(decodeState('?p=power_user'));
+		assert.ok(previews.length >= 8);
+		const ds = previews.find((p) => p.route.routeKey === 'deepseek-flash');
+		assert.ok(ds.modelCost > 0 && ds.modelCost < ds.total);
+	});
+});
+
+describe('M06 · subscriptions, fallback share, DeepSeek windows', () => {
+	it('shows the subscription total and incremental cost with the limit warning', () => {
+		const plus = totalFor('?s=1&plan=openai-plus-plan');
+		assert.equal(plus.cost_usd.total_monthly_expected, 23.42);
+		assert.equal(plus.cost_usd.incremental_monthly_expected, 3.42);
+		const state = decodeState('?s=1&plan=openai-plus-plan');
+		const computed = computeResults(state);
+		const body = resultsBodyHTML(state, computed.result);
+		assert.match(body, /Limits may interrupt long runs/);
+		assert.match(body, /does not publish a fixed token allowance/);
+	});
+
+	it('blends a fallback share exactly as the engine fixtures do', () => {
+		const dev5 = totalFor('?p=autonomous_developer&pw=1&fb=0.05');
+		assert.equal(dev5.cost_usd.llm_api_expected, 23.78);
+		assert.equal(totalFor('?p=autonomous_developer&pw=1&fb=0.01').cost_usd.llm_api_expected, 14.06);
+		assert.equal(totalFor('?p=autonomous_developer&pw=1&fb=0.1').cost_usd.llm_api_expected, 35.94);
+		assert.equal(totalFor('?p=autonomous_developer&pw=1&fb=1').cost_usd.llm_api_expected, 254.78);
+
+		const plan5 = totalFor('?p=autonomous_developer&s=1&plan=openai-plus-plan&fb=0.05');
+		assert.equal(plan5.cost_usd.llm_api_expected, 22.3);
+		assert.equal(plan5.cost_usd.total_monthly_expected, 44.34);
+
+		const state = decodeState('?p=autonomous_developer&pw=1&fb=0.05&fbm=claude-sonnet-5-6');
+		assert.equal(resolvedFallbackModel(state).routeKey, 'claude-sonnet-5-6');
+		const computed = computeResults(state);
+		assert.ok(computed.result.warnings.some((w) => String(w.code).startsWith('fallback_blend')));
+	});
+
+	it('previews DeepSeek windows at the power-user mix and discloses the schedule assumption', () => {
+		const power = decodeState('?p=power_user');
+		const previews = windowPreviews(power);
+		const totals = Object.fromEntries(previews.map((p) => [p.key, p.total]));
+		assert.equal(totals.off_peak, 62.09);
+		assert.equal(totals.mixed_uniform, 74.6);
+		assert.equal(totals.peak, 122.13);
+		assert.equal(previews.find((p) => p.key === 'off_peak').active, true);
+
+		const ref = Date.parse('2026-12-10T20:00:00Z'); // Thu 12:00 America/Los_Angeles
+		const schedState = decodeState('?p=power_user&sd=4.12:00.America/Los_Angeles.26');
+		const coverage = scheduleCoverageInfo(schedState, { referenceMs: ref });
+		assert.ok(Math.abs(coverage.q - 0.2692) < 0.0005);
+		assert.ok(Math.abs(coverage.peakHours - 7) < 0.01);
+		assert.ok(Math.abs(coverage.offPeakHours - 19) < 0.01);
+		const sched = totalFor('?p=power_user&sd=4.12:00.America/Los_Angeles.26', { referenceMs: ref });
+		assert.equal(sched.cost_usd.llm_api_expected, 76.21);
+		assert.equal(sched.cost_usd.total_monthly_expected, 78.25);
+
+		const html = windowPanelHTMLFor(schedState, ref);
+		assert.match(html, /only if token use is spread evenly across the run/i);
+		assert.match(html, /DeepSeek usage-window planner/);
+	});
+
+	function windowPanelHTMLFor(state, referenceMs) {
+		const computed = computeResults(state, { referenceMs });
+		return v3WorkHTML(computed.state, computed.result, { referenceMs });
+	}
+});
+
+describe('M06 · comparisons, what-ifs, dimension cards, grouped breakdown', () => {
+	it('compares configurations on the identical workload for V2, without ranking', () => {
+		const computed = computeResults(defaultState());
+		const cards = compareCards(computed.state, computed.result);
+		assert.equal(cards[0].key, 'current');
+		assert.equal(cards[0].total, 6.68);
+		assert.equal(cards[0].current, true);
+		const sub = cards.find((c) => c.key === 'subscription');
+		assert.equal(sub.total, 23.42);
+		assert.match(sub.sub, /Conditional estimate/);
+		const premium = cards.filter((c) => c.key.startsWith('premium-'));
+		assert.equal(premium.length, 2);
+		assert.ok(premium.every((c) => c.label.startsWith('HYPOTHETICAL')));
+		const html = compareHTML(computed.state, computed.result);
+		assert.match(html, /Current setup/);
+		assert.doesNotMatch(html, /\bwinner\b|\branking\b/i);
+		assert.equal((html.match(/is-current/g) ?? []).length, 1, 'only the current setup is marked');
+		const intro = compareIntro(computed.state, computed.result);
+		assert.equal(intro.heading, 'Compare configurations');
+	});
+
+	it('compares model routes in V3 with the current route marked', () => {
+		const computed = computeResults(decodeState('?p=power_user'));
+		const cards = compareCards(computed.state, computed.result);
+		assert.equal(cards[0].key, 'current');
+		assert.equal(cards[0].total, 62.09);
+		const mixed = cards.find((c) => c.key === 'deepseek-mixed');
+		assert.equal(mixed.total, 74.6);
+		assert.ok(cards.some((c) => c.key === 'plan'));
+		const premium = cards.find((c) => c.key === 'premium');
+		assert.ok(premium.label.startsWith('HYPOTHETICAL'));
+		const html = compareHTML(computed.state, computed.result);
+		assert.match(html, /not a performance comparison/);
+		assert.doesNotMatch(html, /\bwinner\b/i);
+		assert.equal((html.match(/is-current/g) ?? []).length, 1, 'only the current route is marked');
+		assert.equal(compareIntro(computed.state, computed.result).heading, 'Compare model routes');
+	});
+
+	it('builds what-if previews from the engine and tags price comparisons as constant-token', () => {
+		const power = computeResults(decodeState('?p=power_user'));
+		const items = whatIfs(power.state, power.result);
+		assert.deepEqual(items.map((i) => i.key), ['double_autonomous', 'all_offpeak_continuous']);
+		assert.match(items[0].text, /from \$60 to about \$93/);
+		assert.match(items[1].text, /uniform weekly pricing assumption/);
+
+		// Applying the preview reaches exactly the quoted number, including when
+		// the queue control is what drives W09.
+		const applied = computeResults(applyWhatIfState(power.state, items[0].apply));
+		assert.equal(applied.result.cost_usd.llm_api_expected, 93.43);
+		const queued = computeResults(decodeState('?p=power_user&q=h6_12.d5.f1'));
+		const queuedItems = whatIfs(queued.state, queued.result);
+		const doubledQueued = computeResults(applyWhatIfState(queued.state, queuedItems[0].apply));
+		assert.equal(doubledQueued.result.cost_usd.llm_api_expected.toFixed(2), '94.48');
+		const autoBefore = queued.result.breakdown.filter((r) => ['W09', 'W10', 'W11'].includes(r.workload_id)).reduce((s, r) => s + r.subtotal_expected_usd, 0);
+		const autoAfter = doubledQueued.result.breakdown.filter((r) => ['W09', 'W10', 'W11'].includes(r.workload_id)).reduce((s, r) => s + r.subtotal_expected_usd, 0);
+		assert.ok(Math.abs(autoAfter - autoBefore * 2) < 0.02, `autonomous subtotal doubles: ${autoBefore} → ${autoAfter}`);
+
+		const luna = computeResults(decodeState('?m=gpt-6-luna'));
+		const cheaper = whatIfs(luna.state, luna.result).find((i) => i.key === 'cheaper_model');
+		assert.ok(cheaper);
+		assert.match(cheaper.text, /same tokens held constant/);
+		assert.equal(cheaper.apply.routeKey, 'deepseek-flash');
+
+		const vps = computeResults(decodeState('?hst=CFG-04'));
+		const host = whatIfs(vps.state, vps.result).find((i) => i.key === 'cheaper_host');
+		assert.match(host.text, /Move from Cloud VPS · standard/);
+		assert.match(whatIfHTML(power.state, power.result), /data-hc-whatif-apply/);
+	});
+
+	it('renders the four dimension cards in fixed order with evidence-based verdicts', () => {
+		const computed = computeResults(defaultState());
+		const cards = dimensionCards(computed.state, computed.result);
+		assert.deepEqual(cards.map((c) => c.key), ['cost', 'capacity', 'capability', 'infrastructure']);
+		assert.equal(cards[0].verdict, 'Model costs under $10/month');
+		assert.equal(cards[1].verdict, 'Likely sufficient');
+		assert.equal(cards[2].verdict, 'Well suited to everyday tasks');
+		assert.equal(cards[3].verdict, 'You probably don’t need new hardware');
+		for (const card of cards) {
+			assert.ok(card.eyebrow && card.support && card.detail);
+		}
+		const html = dimensionCardsHTML(computed.state, computed.result);
+		assert.match(html, /COST|Cost/);
+		assert.match(html, /CAPACITY|Capacity/);
+		assert.match(html, /data-hc-dim="infrastructure"/);
+		assert.doesNotMatch(html, /NaN|undefined/);
+
+		const plan = computeResults(decodeState('?s=1&plan=openai-plus-plan'));
+		const planCards = dimensionCards(plan.state, plan.result);
+		assert.equal(planCards[1].verdict, 'May pause between usage windows');
+
+		const vocab = ['Well suited', 'Adequate', 'Suitable with limitations', 'Not recommended', 'Insufficient evidence'];
+		const powerCards = dimensionCards(computeResults(decodeState('?p=power_user')).state, computeResults(decodeState('?p=power_user')).result);
+		const capVerdict = powerCards[2].verdict.replace(/ to .*| for .*/, '');
+		assert.ok(vocab.some((v) => capVerdict === v || powerCards[2].verdict.startsWith(v)), `capability verdict uses the closed vocabulary: ${powerCards[2].verdict}`);
+	});
+
+	it('groups the V3 breakdown into autonomous, conversations, scheduled and research and sums to the model bill', () => {
+		const computed = computeResults(decodeState('?p=power_user'));
+		const groups = groupedBreakdown(computed.result);
+		assert.deepEqual(groups.map((g) => g.key), ['autonomous', 'conversations', 'scheduled', 'research']);
+		const sum = groups.reduce((acc, g) => acc + g.amount, 0);
+		assert.ok(Math.abs(sum - computed.result.cost_usd.llm_api_expected) < 0.02, `groups sum ${sum} vs ${computed.result.cost_usd.llm_api_expected}`);
+		const auto = groups.find((g) => g.key === 'autonomous');
+		assert.equal(auto.amount.toFixed(2), '33.38');
+		assert.deepEqual(auto.rows.map((r) => r.groupLabel), ['Standalone worker tasks', 'Multi-hour projects', 'Overnight / multi-day sprints']);
+		const html = breakdownHTMLM06(computed.state, computed.result);
+		assert.match(html, /Autonomous work/);
+		assert.match(html, /Adjust autonomous work/);
+		assert.match(html, /Grouped estimates rounded independently/);
+	});
+
+	it('renders the V3 busy-month and capacity panels with the measured anchors and caveats', () => {
+		const computed = computeResults(decodeState('?p=power_user'));
+		const busy = busyMonthHTML(computed.state, computed.result);
+		assert.match(busy, /\$134\.14\/mo/);
+		assert.match(busy, /Typical power-user pace/);
+		assert.match(busy, /90-day average ~\$49\/mo/);
+		const cap = capacityPanelHTML(computed.state, computed.result);
+		assert.match(cap, /2018 desktop handled a peak of 18 concurrent Hermes workers/);
+		assert.match(cap, /DeepSeek publishes 2,500 concurrent requests/);
+		assert.doesNotMatch(cap, /likely sufficient/i);
+		const adv = advancedHTML(computed.state, computed.result);
+		assert.match(adv, /Use custom advanced assumptions/);
+		assert.match(adv, /Cache-hit rate/);
+		assert.match(adv, /Supporting services/);
 	});
 });
 

@@ -151,6 +151,17 @@ describe('built calculator page (static content)', { skip: built ? false : 'dist
 		assert.match(visibleHtml, /Interactive controls need JavaScript/);
 	});
 
+	it('ships the V2 dimension cards and compare block, and keeps the V3 sections out of the default DOM', () => {
+		for (const needle of ['Is this setup a good fit?', 'Model costs under $10/month', 'Likely sufficient', 'Well suited to everyday tasks', 'You probably don’t need new hardware', 'Compare configurations']) {
+			assert.ok(visibleText.includes(needle), `static HTML contains ${needle}`);
+		}
+		assert.match(html, /data-hc-v3="work"/);
+		assert.match(html, /data-hc-compare/);
+		assert.ok(!visibleText.includes('Power-user setup: continuous work'), 'V3 sections are not in the default no-JS HTML');
+		assert.match(html, /data-hc-field="power-switch"/);
+		assert.ok(!/unlimited|free forever|no limits/i.test(visibleText));
+	});
+
 	it('contains no forbidden marketing or unit phrases', () => {
 		for (const bad of [/unlimited/i, /free forever/i, /no limits/i, /\$\/hour/i, /per hour/i]) {
 			assert.doesNotMatch(visibleText, bad, `found ${bad}`);

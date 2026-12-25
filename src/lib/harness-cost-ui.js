@@ -17,14 +17,20 @@ import {
   buildEngineConfig,
   calculate,
   compareModelRoutes,
+  compareScenarios,
+  electricityFromWatts,
   frequencyBandForUnits,
   profilePreset,
   powerEnabled,
+  queueUnitsForW09,
+  sprintUnits,
   unitsForFrequencyBand as unitsForFrequencyBandRaw,
   validateInputs,
 } from './harness-cost-engine.js';
+import { scheduleFrom } from './harness-cost-deepseek.js';
 
 export const UI_VERSION = '1.0.0';
+export { powerEnabled };
 
 const DATASET = HARNESS_COST_DATASET;
 const PROFILE_IDS = ['casual_assistant', 'personal_assistant', 'solo_creator_researcher', 'autonomous_developer', 'power_user', 'custom'];
@@ -292,6 +298,64 @@ export function defaultRoute() {
   };
 }
 
+export const POWER_WINDOWS = Object.freeze(['off_peak', 'mixed_uniform', 'peak', 'schedule']);
+export const SUPPORTING_MODES = Object.freeze(['default_free_tier', 'list_price', 'explicit', 'none']);
+export const SUPPORTING_VOLUME_KEYS = Object.freeze([
+  'search_calls',
+  'extract_calls',
+  'images',
+  'browser_hours',
+  'embedding_tokens',
+]);
+
+/** Worker bucket the profile presets imply (PRODUCT-SPEC §6.4.3). */
+export function profileDefaultWorkers(profileId) {
+  if (profileId === 'power_user') return '5_9';
+  if (profileId === 'autonomous_developer') return '3_4';
+  return '1_2';
+}
+
+/** Fully-shaped power block with every V3 field present and typed. */
+export function defaultPower() {
+  return {
+    explicit: false,
+    priceWindow: 'off_peak',
+    touched: { queue: false, projects: false, sprint: false, workers: false, model: false, window: false },
+    queue: { hoursBucket: null, hours: null, daysPerWeek: 5, fill: 'usually' },
+    projects: { frequency: null },
+    sprint: {
+      kind: 'coding_engineering',
+      size: 'sprint',
+      durationKey: '24_48',
+      durationHours: 36,
+      frequency: null,
+      frequencyKey: null,
+    },
+    workers: null,
+    autonomousModel: null,
+    schedule: { weekday: 4, time: '12:00', timeZone: 'America/Los_Angeles', durationHours: 26 },
+  };
+}
+
+export function defaultAdvanced() {
+  return {
+    enabled: false,
+    touched: {
+      reliability: false,
+      cacheShare: false,
+      cacheWrite: false,
+      tokenMultiplier: false,
+      electricity: false,
+      ownership: false,
+      supporting: false,
+    },
+    reliability: 'off',
+    cacheShareOverride: null,
+    cacheWriteShare: 0,
+    tokenMultiplier: 1,
+  };
+}
+
 export function defaultState(overrides = {}) {
   const base = {
     v: 1,
@@ -301,7 +365,7 @@ export function defaultState(overrides = {}) {
     background: null,
     activities: [],
     route: defaultRoute(),
-    subscription: { enabled: false, planId: null, alreadyPaid: true, fallbackShare: 0 },
+    subscription: { enabled: false, planId: null, alreadyPaid: true, fallbackShare: 0, fallbackModel: null },
     hosting: {
       id: 'CFG-02',
       touched: false,
@@ -310,9 +374,13 @@ export function defaultState(overrides = {}) {
       wattsOverride: null,
       kwhRate: DATASET.hosting.electricity.rateUsdPerKwh,
     },
-    supporting: { mode: 'default_free_tier' },
-    power: { enabled: false, explicit: false, priceWindow: 'off_peak' },
-    advanced: { enabled: false },
+    supporting: {
+      mode: 'default_free_tier',
+      volumes: null,
+      includeFreeAllowances: true,
+    },
+    power: defaultPower(),
+    advanced: defaultAdvanced(),
     view: { scenario: 'typical' },
     notices: [],
   };
@@ -322,6 +390,7 @@ export function defaultState(overrides = {}) {
 function cloneJson(value) {
   return JSON.parse(JSON.stringify(value));
 }
+
 
 export function routeByKey(routeKey) {
   return DATASET.curatedRoutes.find((r) => r.routeKey === routeKey) ?? null;
@@ -366,11 +435,7 @@ export function normalizeState(raw = {}) {
     route: normalizeRoute(raw.route),
     subscription: normalizeSubscription(raw.subscription),
     hosting: normalizeHosting(raw.hosting),
-    supporting: {
-      mode: ['default_free_tier', 'list_price', 'explicit', 'none'].includes(raw.supporting?.mode)
-        ? raw.supporting.mode
-        : 'default_free_tier',
-    },
+    supporting: normalizeSupporting(raw.supporting),
     power: normalizePower(raw.power),
     advanced: normalizeAdvanced(raw.advanced),
     view: { scenario: raw.view?.scenario === 'busy' ? 'busy' : 'typical' },
@@ -430,34 +495,165 @@ function normalizeSubscription(sub) {
     planId,
     alreadyPaid: sub?.alreadyPaid !== false,
     fallbackShare: Number.isFinite(fallbackShare) && fallbackShare >= 0 && fallbackShare <= 1 ? fallbackShare : 0,
+    fallbackModel: normalizeRouteObject(sub?.fallbackModel),
+  };
+}
+
+/** Accept a curated route key or a priced {provider, model, regime}; null otherwise. */
+function normalizeRouteObject(route) {
+  if (!route || typeof route !== 'object') return null;
+  if (typeof route.routeKey === 'string') {
+    const curated = routeByKey(route.routeKey);
+    if (curated) {
+      return { provider: curated.provider, model: curated.model, regime: curated.regime, routeKey: curated.routeKey };
+    }
+  }
+  const provider = typeof route.provider === 'string' ? route.provider : null;
+  const model = typeof route.model === 'string' ? route.model : null;
+  const regime = typeof route.regime === 'string' ? route.regime : null;
+  if (provider && model && regime) {
+    const exists = DATASET.priceRows.some((r) => r.provider === provider && r.model === model && r.regime === regime);
+    if (exists) {
+      const match = DATASET.curatedRoutes.find((r) => r.provider === provider && r.model === model && r.regime === regime);
+      return { provider, model, regime, routeKey: match?.routeKey ?? null };
+    }
+  }
+  return null;
+}
+
+function normalizeSupporting(supporting) {
+  const mode = SUPPORTING_MODES.includes(supporting?.mode) ? supporting.mode : 'default_free_tier';
+  let volumes = null;
+  if (supporting?.volumes && typeof supporting.volumes === 'object') {
+    volumes = {};
+    for (const key of SUPPORTING_VOLUME_KEYS) {
+      const value = Number(supporting.volumes[key]);
+      volumes[key] = Number.isFinite(value) && value >= 0 ? value : 0;
+    }
+  }
+  return {
+    mode,
+    volumes,
+    includeFreeAllowances: supporting?.includeFreeAllowances !== false,
   };
 }
 
 function normalizeHosting(hosting) {
   const id = hostingRow(hosting?.id) ? hosting.id : 'CFG-02';
   const kwhRate = Number(hosting?.kwhRate);
+  const elec = hosting?.electricityOverrideUsd;
+  const watts = hosting?.wattsOverride;
   return {
     id,
     touched: hosting?.touched === true,
     ownershipOptIn: hosting?.ownershipOptIn === true,
-    electricityOverrideUsd: hosting?.electricityOverrideUsd != null && Number.isFinite(Number(hosting.electricityOverrideUsd)) ? Number(hosting.electricityOverrideUsd) : null,
-    wattsOverride: hosting?.wattsOverride != null && Number.isFinite(Number(hosting.wattsOverride)) ? Number(hosting.wattsOverride) : null,
+    electricityOverrideUsd:
+      elec != null && Number.isFinite(Number(elec)) && Number(elec) >= 0 ? Number(elec) : null,
+    wattsOverride: watts != null && Number.isFinite(Number(watts)) && Number(watts) >= 0 ? Number(watts) : null,
     kwhRate: Number.isFinite(kwhRate) && kwhRate > 0 ? kwhRate : DATASET.hosting.electricity.rateUsdPerKwh,
   };
 }
 
 function normalizePower(power) {
-  const out = power && typeof power === 'object' ? cloneJson(power) : {};
-  delete out.enabled;
-  if (!('priceWindow' in out) || !out.priceWindow) out.priceWindow = 'off_peak';
-  out.explicit = power?.explicit === true;
-  return out;
+  const base = defaultPower();
+  const src = power && typeof power === 'object' ? power : {};
+  const bucketKeys = new Set(DATASET.queuePresets.buckets.map((b) => b.key));
+  const sprintKinds = new Set(DATASET.sprintOptions.kinds.map((k) => k.key));
+  const sprintSizes = new Set(DATASET.sprintOptions.sizes.map((s) => s.key));
+  const durationKeys = new Set(DATASET.sprintOptions.durationsHours.map((d) => d.key));
+  const workerKeys = new Set(DATASET.workerBuckets.map((w) => w.key));
+
+  const q = src.queue && typeof src.queue === 'object' ? src.queue : {};
+  const days = Number(q.daysPerWeek);
+  const hours = q.hours == null ? null : Number(q.hours);
+  const queue = {
+    hoursBucket: bucketKeys.has(q.hoursBucket) ? q.hoursBucket : null,
+    hours: hours != null && Number.isFinite(hours) && hours > 0 && hours <= 24 ? hours : null,
+    daysPerWeek: Number.isFinite(days) && days >= 1 && days <= 7 ? Math.round(days) : base.queue.daysPerWeek,
+    fill: DATASET.queuePresets.fills[q.fill] ? q.fill : base.queue.fill,
+  };
+
+  const proj = src.projects && typeof src.projects === 'object' ? src.projects : {};
+  const projFreq = proj.frequency == null || proj.frequency === '' ? null : Number(proj.frequency);
+  const projects = {
+    frequency: projFreq != null && Number.isFinite(projFreq) && projFreq >= 0 && projFreq <= 200 ? projFreq : null,
+  };
+
+  const sp = src.sprint && typeof src.sprint === 'object' ? src.sprint : {};
+  const durKey = durationKeys.has(sp.durationKey) ? sp.durationKey : base.sprint.durationKey;
+  const durRow = DATASET.sprintOptions.durationsHours.find((d) => d.key === durKey);
+  const durHoursRaw = Number(sp.durationHours);
+  const durationHours =
+    durKey === 'custom'
+      ? Number.isFinite(durHoursRaw) && durHoursRaw >= 1 && durHoursRaw <= 336
+        ? Math.round(durHoursRaw * 10) / 10
+        : base.sprint.durationHours
+      : durRow?.hours ?? base.sprint.durationHours;
+  const freq = sp.frequency == null || sp.frequency === '' ? null : Number(sp.frequency);
+  const freqKeyRow = DATASET.sprintOptions.frequencies.find((f) => f.key === sp.frequencyKey);
+  const sprint = {
+    kind: sprintKinds.has(sp.kind) ? sp.kind : base.sprint.kind,
+    size: sprintSizes.has(sp.size) ? sp.size : base.sprint.size,
+    durationKey: durKey,
+    durationHours,
+    frequencyKey: freqKeyRow ? freqKeyRow.key : sp.frequencyKey === 'custom' ? 'custom' : null,
+    frequency:
+      freq != null && Number.isFinite(freq) && freq >= 0 && freq <= 100
+        ? freq
+        : freqKeyRow
+          ? freqKeyRow.unitsPerMonth
+          : null,
+  };
+
+  const sch = src.schedule && typeof src.schedule === 'object' ? src.schedule : {};
+  const weekday = Number(sch.weekday);
+  const schDur = Number(sch.durationHours);
+  const schedule = {
+    weekday: Number.isInteger(weekday) && weekday >= 0 && weekday <= 6 ? weekday : base.schedule.weekday,
+    time: /^\d{1,2}:\d{2}$/.test(String(sch.time ?? '')) ? String(sch.time) : base.schedule.time,
+    timeZone: typeof sch.timeZone === 'string' && sch.timeZone.length > 0 ? sch.timeZone : base.schedule.timeZone,
+    durationHours: Number.isFinite(schDur) && schDur >= 1 && schDur <= 336 ? schDur : base.schedule.durationHours,
+  };
+
+  const touched = { ...base.touched };
+  for (const key of Object.keys(base.touched)) {
+    touched[key] = src.touched?.[key] === true;
+  }
+
+  return {
+    explicit: src.explicit === true,
+    priceWindow: POWER_WINDOWS.includes(src.priceWindow) ? src.priceWindow : 'off_peak',
+    touched,
+    queue,
+    projects,
+    sprint,
+    workers: workerKeys.has(src.workers) ? src.workers : null,
+    autonomousModel: normalizeRouteObject(src.autonomousModel),
+    schedule,
+  };
 }
 
 function normalizeAdvanced(advanced) {
-  const out = advanced && typeof advanced === 'object' ? cloneJson(advanced) : {};
-  delete out.enabled;
-  return { ...out, enabled: false };
+  const base = defaultAdvanced();
+  const src = advanced && typeof advanced === 'object' ? advanced : {};
+  const touched = { ...base.touched };
+  for (const key of Object.keys(base.touched)) {
+    touched[key] = src.touched?.[key] === true;
+  }
+  const cache = Number(src.cacheShareOverride);
+  const cacheWrite = Number(src.cacheWriteShare);
+  const mult = Number(src.tokenMultiplier);
+  return {
+    enabled: src.enabled === true,
+    touched,
+    reliability: ['off', 'engineering_15'].includes(src.reliability) ? src.reliability : 'off',
+    cacheShareOverride:
+      src.cacheShareOverride != null && Number.isFinite(cache) && cache >= 0.9 && cache <= 0.99
+        ? Math.round(cache * 1000) / 1000
+        : null,
+    cacheWriteShare: Number.isFinite(cacheWrite) && cacheWrite >= 0 && cacheWrite <= 1 ? cacheWrite : 0,
+    tokenMultiplier: Number.isFinite(mult) && mult >= 0.5 && mult <= 2 ? Math.round(mult * 100) / 100 : 1,
+  };
 }
 
 /* ---- URL codec (PRODUCT-SPEC §3 rule 7; V2 subset + pw placeholder) -------- */
@@ -502,7 +698,52 @@ export function encodeState(input) {
   if (hostingId !== resolvedHostingId(defaults)) params.set('hst', hostingId);
   if (state.hosting.ownershipOptIn) params.set('own', '1');
   if (state.power?.explicit === true) params.set('pw', '1');
-  if (state.power?.priceWindow && state.power.priceWindow !== 'off_peak') params.set('win', state.power.priceWindow);
+  if (state.power?.explicit === true || powerEnabled(state) || state.power?.priceWindow !== 'off_peak') {
+    const p = state.power;
+    const queue = p.queue ?? {};
+    if (queue.hoursBucket != null || queue.hours != null || queue.daysPerWeek !== 5 || queue.fill !== 'usually') {
+      const h = queue.hoursBucket != null ? queue.hoursBucket : queue.hours != null ? `x${queue.hours}` : '0';
+      const f = queue.fill === 'sometimes' ? '0.5' : '1';
+      params.set('q', `h${h}.d${queue.daysPerWeek ?? 5}.f${f}`);
+    }
+    if (p.projects?.frequency != null) params.set('pr', String(p.projects.frequency));
+    const sp = p.sprint ?? {};
+    if (sp.frequency != null || sp.frequencyKey != null) {
+      params.set('sp', `${sp.kind}.${sp.size}.${sp.durationHours}.${sp.frequency ?? 0}`);
+    }
+    if (p.workers) params.set('wk', p.workers);
+    if (p.autonomousModel?.routeKey) params.set('am', p.autonomousModel.routeKey);
+  }
+  if (state.power?.priceWindow === 'schedule') {
+    const s = state.power.schedule ?? {};
+    params.set('sd', `${s.weekday}.${s.time}.${s.timeZone}.${s.durationHours}`);
+  } else if (state.power?.priceWindow && state.power.priceWindow !== 'off_peak') {
+    params.set('win', state.power.priceWindow);
+  }
+  if (state.advanced?.enabled === true) {
+    const adv = state.advanced;
+    const parts = ['on'];
+    if (adv.touched?.reliability && adv.reliability !== 'off') parts.push(`rel=${adv.reliability === 'engineering_15' ? '1' : '0'}`);
+    if (adv.touched?.cacheShare && adv.cacheShareOverride != null) parts.push(`cache=${adv.cacheShareOverride}`);
+    if (adv.touched?.cacheWrite && Number(adv.cacheWriteShare) > 0) parts.push(`cw=${adv.cacheWriteShare}`);
+    if (adv.touched?.tokenMultiplier && Number(adv.tokenMultiplier) !== 1) parts.push(`k=${adv.tokenMultiplier}`);
+    if (adv.touched?.electricity) {
+      if (state.hosting.wattsOverride != null) parts.push(`w=${state.hosting.wattsOverride}`);
+      if (state.hosting.electricityOverrideUsd != null) parts.push(`elec=${state.hosting.electricityOverrideUsd}`);
+    }
+    if (adv.touched?.supporting) {
+      parts.push(`sup=${state.supporting.mode}`);
+      if (state.supporting.mode === 'explicit' && state.supporting.volumes) {
+        for (const key of SUPPORTING_VOLUME_KEYS) {
+          if (Number(state.supporting.volumes[key]) > 0) parts.push(`${key}=${state.supporting.volumes[key]}`);
+        }
+        if (state.supporting.includeFreeAllowances === false) parts.push('allow=0');
+      }
+    }
+    params.set('adv', parts.join(','));
+  }
+  if (Number(state.subscription?.fallbackShare) > 0) params.set('fb', String(state.subscription.fallbackShare));
+  if (state.subscription?.fallbackModel?.routeKey) params.set('fbm', state.subscription.fallbackModel.routeKey);
   if (state.view.scenario === 'busy') params.set('mode', 'busy');
   const qs = params.toString();
   return qs ? `?${qs}` : '';
@@ -517,7 +758,10 @@ export function decodeState(search) {
   const params = new URLSearchParams(search || '');
   const state = defaultState();
   const notices = [];
-  const known = new Set(['v', 'h', 'p', 'i', 'b', 'w', 'm', 's', 'plan', 'paid', 'hst', 'own', 'pw', 'win', 'mode', 'acc']);
+  const known = new Set([
+    'v', 'h', 'p', 'i', 'b', 'w', 'm', 's', 'plan', 'paid', 'hst', 'own', 'pw', 'win', 'mode', 'acc',
+    'q', 'pr', 'sp', 'wk', 'am', 'sd', 'adv', 'fb', 'fbm',
+  ]);
   for (const key of params.keys()) {
     if (!known.has(key)) notices.push('We ignored a link setting we don’t recognise.');
   }
@@ -645,8 +889,186 @@ export function decodeState(search) {
   if (params.get('pw') === '1') state.power.explicit = true;
   const win = params.get('win');
   if (win) {
-    if (['off_peak', 'mixed_uniform', 'peak', 'schedule'].includes(win)) state.power.priceWindow = win;
-    else notices.push('Unknown pricing window in the link — showing off-peak.');
+    if (['off_peak', 'mixed_uniform', 'peak'].includes(win)) {
+      state.power.priceWindow = win;
+      state.power.touched.window = true;
+    } else if (win === 'schedule') {
+      state.power.priceWindow = 'schedule';
+      state.power.touched.window = true;
+    } else {
+      notices.push('Unknown pricing window in the link — showing off-peak.');
+    }
+  }
+
+  // ---- V3 power-user fields (stored even when power mode is off; the engine
+  // config ignores them until power mode is on — D5).
+  const qParam = params.get('q');
+  if (qParam) {
+    const m = /^h([^.]+)\.d(\d+)\.f([\d.]+)$/.exec(qParam);
+    if (m) {
+      const hToken = m[1];
+      if (/^x[\d.]+$/.test(hToken)) {
+        state.power.queue.hours = Number(hToken.slice(1));
+        state.power.queue.hoursBucket = null;
+      } else if (hToken !== '0') {
+        state.power.queue.hoursBucket = hToken;
+        state.power.queue.hours = null;
+      }
+      state.power.queue.daysPerWeek = Number(m[2]);
+      state.power.queue.fill = Number(m[3]) < 1 ? 'sometimes' : 'usually';
+      state.power.touched.queue = true;
+    } else {
+      notices.push('A queue setting in the link could not be read and was ignored.');
+    }
+  }
+  const prParam = params.get('pr');
+  if (prParam != null && prParam !== '') {
+    const n = Number(prParam);
+    if (Number.isFinite(n) && n >= 0 && n <= 200) {
+      state.power.projects.frequency = n;
+      state.power.touched.projects = true;
+    } else {
+      notices.push('A project-frequency setting in the link was out of range and was ignored.');
+    }
+  }
+  const spParam = params.get('sp');
+  if (spParam) {
+    const parts = spParam.split('.');
+    if (parts.length >= 4) {
+      const [kind, size, durRaw] = parts;
+      // Frequency is the remainder so a decimal like 1.3 survives the split.
+      const freq = Number(parts.slice(3).join('.'));
+      const dur = Number(durRaw);
+      if (DATASET.sprintOptions.kinds.some((k) => k.key === kind) && DATASET.sprintOptions.sizes.some((s) => s.key === size) && Number.isFinite(dur) && dur >= 1 && dur <= 336 && Number.isFinite(freq) && freq >= 0 && freq <= 100) {
+        state.power.sprint.kind = kind;
+        state.power.sprint.size = size;
+        state.power.sprint.durationHours = dur;
+        state.power.sprint.durationKey = 'custom';
+        state.power.sprint.frequency = freq;
+        state.power.sprint.frequencyKey = 'custom';
+        state.power.touched.sprint = true;
+      } else {
+        notices.push('A sprint setting in the link was out of range and was ignored.');
+      }
+    } else {
+      notices.push('A sprint setting in the link could not be read and was ignored.');
+    }
+  }
+  const wk = params.get('wk');
+  if (wk) {
+    if (DATASET.workerBuckets.some((w) => w.key === wk)) {
+      state.power.workers = wk;
+      state.power.touched.workers = true;
+    } else {
+      notices.push('Unknown worker count in the link — using the profile default.');
+    }
+  }
+  const am = params.get('am');
+  if (am) {
+    const curated = routeByKey(am);
+    if (curated) {
+      state.power.autonomousModel = { provider: curated.provider, model: curated.model, regime: curated.regime, routeKey: curated.routeKey };
+      state.power.touched.model = true;
+    } else {
+      notices.push('Unknown autonomous-work model in the link — using your main route.');
+    }
+  }
+  const sd = params.get('sd');
+  if (sd) {
+    const parts = sd.split('.');
+    // `${weekday}.${time}.${timeZone}.${durationHours}` — a time zone may contain dots in theory, never in practice.
+    if (parts.length >= 4) {
+      const weekday = Number(parts[0]);
+      const time = parts[1];
+      const durationHours = Number(parts[parts.length - 1]);
+      const timeZone = parts.slice(2, -1).join('.');
+      if (Number.isInteger(weekday) && weekday >= 0 && weekday <= 6 && /^\d{1,2}:\d{2}$/.test(time) && timeZone && Number.isFinite(durationHours) && durationHours >= 1 && durationHours <= 336) {
+        state.power.schedule = { weekday, time, timeZone, durationHours };
+        state.power.priceWindow = 'schedule';
+        state.power.touched.window = true;
+      } else {
+        notices.push('A custom schedule in the link was invalid and was ignored.');
+      }
+    } else {
+      notices.push('A custom schedule in the link could not be read and was ignored.');
+    }
+  }
+  const fb = params.get('fb');
+  if (fb != null && fb !== '') {
+    const n = Number(fb);
+    if (Number.isFinite(n) && n >= 0 && n <= 1) {
+      state.subscription.fallbackShare = n;
+    } else {
+      notices.push('A fallback share in the link was out of range and was ignored.');
+    }
+  }
+  const fbm = params.get('fbm');
+  if (fbm) {
+    const curated = routeByKey(fbm);
+    if (curated) {
+      state.subscription.fallbackModel = { provider: curated.provider, model: curated.model, regime: curated.regime, routeKey: curated.routeKey };
+    } else {
+      notices.push('Unknown fallback model in the link — using the plan provider’s default.');
+    }
+  }
+  const advParam = params.get('adv');
+  if (advParam) {
+    const parts = advParam.split(',');
+    if (parts.includes('on')) {
+      state.advanced.enabled = true;
+      for (const token of parts) {
+        const [k, v] = token.split('=');
+        if (k === 'rel') {
+          state.advanced.reliability = v === '1' || v === 'engineering_15' ? 'engineering_15' : 'off';
+          state.advanced.touched.reliability = true;
+        } else if (k === 'cache') {
+          const n = Number(v);
+          if (Number.isFinite(n) && n >= 0.9 && n <= 0.99) {
+            state.advanced.cacheShareOverride = n;
+            state.advanced.touched.cacheShare = true;
+          } else notices.push('A cache-hit rate in the link was out of range and was ignored.');
+        } else if (k === 'cw') {
+          const n = Number(v);
+          if (Number.isFinite(n) && n >= 0 && n <= 1) {
+            state.advanced.cacheWriteShare = n;
+            state.advanced.touched.cacheWrite = true;
+          } else notices.push('A cache-write share in the link was out of range and was ignored.');
+        } else if (k === 'k') {
+          const n = Number(v);
+          if (Number.isFinite(n) && n >= 0.5 && n <= 2) {
+            state.advanced.tokenMultiplier = n;
+            state.advanced.touched.tokenMultiplier = true;
+          } else notices.push('A token multiplier in the link was out of range and was ignored.');
+        } else if (k === 'w') {
+          const n = Number(v);
+          if (Number.isFinite(n) && n >= 0) {
+            state.hosting.wattsOverride = n;
+            state.advanced.touched.electricity = true;
+          }
+        } else if (k === 'elec') {
+          const n = Number(v);
+          if (Number.isFinite(n) && n >= 0) {
+            state.hosting.electricityOverrideUsd = n;
+            state.advanced.touched.electricity = true;
+          }
+        } else if (k === 'sup') {
+          if (SUPPORTING_MODES.includes(v)) {
+            state.supporting.mode = v;
+            state.advanced.touched.supporting = true;
+          }
+        } else if (SUPPORTING_VOLUME_KEYS.includes(k)) {
+          const n = Number(v);
+          if (Number.isFinite(n) && n >= 0) {
+            state.supporting.volumes = state.supporting.volumes ?? {};
+            state.supporting.volumes[k] = n;
+            state.supporting.mode = 'explicit';
+            state.advanced.touched.supporting = true;
+          }
+        } else if (k === 'allow') {
+          state.supporting.includeFreeAllowances = v !== '0';
+        }
+      }
+    }
   }
   if (params.get('mode') === 'busy' && powerEnabled(state)) state.view.scenario = 'busy';
 
@@ -764,14 +1186,74 @@ export function resolvedHostingId(state) {
 
 /** Full state handed to `buildEngineConfig`, with derived values filled in. */
 export function effectiveState(state) {
+  const powerOn = powerEnabled(state);
+  const advancedOn = state.advanced?.enabled === true;
+  const hosting = { ...state.hosting, id: resolvedHostingId(state) };
+  const supporting = { ...state.supporting };
+  const advanced = { ...state.advanced };
+
+  // Hidden-input isolation (D5): advanced-only edits stay out of the engine
+  // while the Advanced panel is off, and supporting-service overrides only
+  // apply once the field is actually touched.
+  if (!advancedOn) {
+    hosting.electricityOverrideUsd = null;
+    hosting.wattsOverride = null;
+    hosting.kwhRate = DATASET.hosting.electricity.rateUsdPerKwh;
+    supporting.mode = 'default_free_tier';
+    supporting.volumes = null;
+  } else if (!advanced.touched?.supporting) {
+    supporting.mode = 'default_free_tier';
+    supporting.volumes = null;
+  }
+
+  let subscription = state.subscription;
+  if (Number(subscription?.fallbackShare) > 0) {
+    subscription = { ...subscription, fallbackModel: resolvedFallbackModel(state) };
+  }
+
   const resolved = {
     ...state,
     activities: state.activities && state.activities.length ? state.activities.map((r) => ({ ...r })) : presetRows(state.profile),
     background: state.background ?? defaultBackgroundFor(state.profile),
-    hosting: { ...state.hosting, id: resolvedHostingId(state) },
+    hosting,
+    supporting,
+    advanced,
+    subscription,
   };
-  resolved.power = { ...state.power, enabled: powerEnabled(resolved) };
+  resolved.power = { ...state.power, enabled: powerOn };
   return resolved;
+}
+
+/**
+ * Fallback model when the user turned on an API fallback share (PRODUCT-SPEC
+ * §6.7): an explicit choice wins; a plan uses its provider's premium API route
+ * (null when the provider publishes no fallback price); with no plan the
+ * fallback defaults to the premium route for the current provider.
+ */
+const ROUTE_PREMIUM_FALLBACK = Object.freeze({
+  openai: 'gpt-6-2-sol',
+  anthropic: 'claude-sonnet-5-6',
+  google: 'gemini-3-8-flash',
+  zai: 'glm-5-3-flash',
+  deepseek: 'gpt-6-2-sol',
+  local: 'gpt-6-2-sol',
+});
+
+export function resolvedFallbackModel(state) {
+  const sub = state.subscription ?? {};
+  if (sub.fallbackModel) return sub.fallbackModel;
+  const plan = sub.enabled && sub.planId ? planById(sub.planId) : null;
+  if (plan) {
+    const providerDefault = DATASET.fallbackModels[plan.provider];
+    if (!providerDefault) return null;
+    const match = DATASET.curatedRoutes.find(
+      (r) => r.provider === providerDefault.provider && r.model === providerDefault.model && r.regime === providerDefault.regime,
+    );
+    return { ...providerDefault, routeKey: match?.routeKey ?? null };
+  }
+  const key = ROUTE_PREMIUM_FALLBACK[state.route?.provider ?? ''];
+  const curated = key ? routeByKey(key) : null;
+  return curated ? { provider: curated.provider, model: curated.model, regime: curated.regime, routeKey: curated.routeKey } : null;
 }
 
 /**
@@ -1375,6 +1857,9 @@ export function usageBoxHTML(state, result) {
 
 export function breakdownHTML(state, result) {
   if (!result) return '';
+  const whatIf = whatIfHTML(state, result);
+  const suffix = whatIf ? `\n<div class="hc-whatifs" data-hc-whatifs>${whatIf}</div>` : '';
+  if (powerEnabled(state)) return `${groupedBreakdownHTML(state, result)}${suffix}`;
   const c = result.cost_usd;
   const modelTotal = c.llm_api_expected || 0;
   const rows = (result.breakdown ?? [])
@@ -1417,7 +1902,7 @@ export function breakdownHTML(state, result) {
 <ol class="hc-brows">
 ${rowHTML}
 </ol>
-<p class="hc-caption">Shares and amounts rounded independently. Costs vary by request.</p>`;
+<p class="hc-caption">Shares and amounts rounded independently. Costs vary by request.</p>${suffix}`;
 }
 
 /** The "Show exact workload assumptions" table (PRODUCT-SPEC §5.5.3). */
@@ -1592,6 +2077,1507 @@ export function noticeHTML(notices) {
   return notices.map((n) => `<p class="hc-notice-line">${esc(n)}</p>`).join('\n');
 }
 
+/* -------------------------------------------------------------------------- */
+/* V3 power-user mode: copy, controls, engine-backed previews                  */
+/* -------------------------------------------------------------------------- */
+
+export const WEEKDAY_LABELS = Object.freeze(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
+export const WEEKDAY_SHORT = Object.freeze(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+export const TIME_ZONE_CHOICES = Object.freeze([
+  'America/Los_Angeles',
+  'America/Denver',
+  'America/Chicago',
+  'America/New_York',
+  'UTC',
+  'Europe/London',
+  'Europe/Berlin',
+  'Asia/Singapore',
+  'Asia/Tokyo',
+  'Australia/Sydney',
+]);
+
+function halfHourTimes() {
+  const out = [];
+  for (let h = 0; h < 24; h += 1) {
+    out.push(`${String(h).padStart(2, '0')}:00`);
+    out.push(`${String(h).padStart(2, '0')}:30`);
+  }
+  return out;
+}
+
+/** Switch copy that adapts to the selected profile (PRODUCT-SPEC §5.9). */
+export function powerSwitchInfo(state) {
+  const enabled = powerEnabled(state);
+  if (state.profile === 'power_user') {
+    return {
+      label: 'Power-user questions',
+      helper: 'Power-user questions are on for this preset. Pick another profile to hide them.',
+      checked: true,
+      locked: true,
+    };
+  }
+  if (state.profile === 'autonomous_developer') {
+    return {
+      label: 'I run extended autonomous work',
+      helper: 'Worker queues running for hours, multi-hour projects, overnight or multi-day sprints.',
+      checked: enabled,
+      locked: false,
+    };
+  }
+  return {
+    label: 'Show power-user questions',
+    helper:
+      'Runtime, queues, sprints, parallel workers, separate models for autonomous work, and DeepSeek pricing windows.',
+    checked: enabled,
+    locked: false,
+  };
+}
+
+export function powerSwitchHTML(state) {
+  const info = powerSwitchInfo(state);
+  return `<div class="hc-switch-row hc-power-switch">
+  <label class="hc-switch-label" for="hc-power">${esc(info.label)}</label>
+  <input type="checkbox" id="hc-power" class="hc-switch" role="switch" data-hc-field="power-switch"${info.checked ? ' checked' : ''}${info.locked ? ' disabled' : ''} />
+</div>
+<p class="hc-help">${esc(info.helper)}</p>`;
+}
+
+/** Worker bucket, resolved from the profile default when untouched. */
+export function powerWorkers(state) {
+  return state.power?.workers ?? profileDefaultWorkers(state.profile);
+}
+
+/** W09/W10/W11 workload a sprint size selects (PRODUCT-SPEC §6.5.3). */
+export function sprintWorkloadIdForSize(sizeKey) {
+  const row = DATASET.sprintOptions.sizes.find((s) => s.key === sizeKey) ?? DATASET.sprintOptions.sizes.find((s) => s.key === 'sprint');
+  return row.workloadId;
+}
+
+export function workersLabel(key) {
+  return DATASET.workerBuckets.find((w) => w.key === key)?.label ?? key;
+}
+
+/** Units for a workload in the profile preset (0 when the profile has none). */
+export function presetWorkloadUnits(profileId, workloadId) {
+  return presetRows(profileId)
+    .filter((r) => r.workload_id === workloadId)
+    .reduce((sum, r) => sum + (Number(r.units_per_month) || 0), 0);
+}
+
+/** Resolved queue hours → W09 task count, or null while untouched. */
+export function queueAssignment(state) {
+  const q = state.power?.queue ?? {};
+  if (q.hoursBucket == null && q.hours == null) return null;
+  const resolved = queueUnitsForW09(
+    {
+      hours: q.hours ?? undefined,
+      hoursBucket: q.hoursBucket ?? undefined,
+      daysPerWeek: q.daysPerWeek,
+      fill: q.fill,
+    },
+    DATASET,
+  );
+  if (!resolved.valid) return null;
+  const profileHasW09 = presetRows(state.profile).some((r) => r.workload_id === 'W09');
+  return {
+    unitsPerMonth: resolved.unitsPerMonth,
+    activeHours: resolved.activeHours,
+    daysPerWeek: resolved.daysPerWeek,
+    fill: q.fill,
+    perDay: resolved.daysPerWeek > 0 ? Math.round((resolved.unitsPerMonth / (resolved.daysPerWeek * 4.33)) * 10) / 10 : 0,
+    replaces: profileHasW09 ? presetWorkloadUnits(state.profile, 'W09') : null,
+  };
+}
+
+/** Resolved sprint controls (size → W09/W10/W11, frequency → units/month). */
+export function sprintAssignment(state) {
+  const sp = state.power?.sprint ?? {};
+  const sizeRow =
+    DATASET.sprintOptions.sizes.find((s) => s.key === sp.size) ??
+    DATASET.sprintOptions.sizes.find((s) => s.key === 'sprint');
+  const workloadId = sizeRow.workloadId;
+  const profileDefault = presetWorkloadUnits(state.profile, workloadId);
+  const frequency = sp.frequency != null ? Number(sp.frequency) : profileDefault;
+  const kindRow = DATASET.sprintOptions.kinds.find((k) => k.key === sp.kind);
+  return {
+    kind: sp.kind,
+    kindLabel: kindRow?.label ?? sp.kind,
+    evidence: kindRow?.evidence ?? 'measured',
+    evidenceNote: kindRow?.note ?? '',
+    size: sizeRow.key,
+    sizeLabel: sizeRow.label,
+    workloadId,
+    durationKey: sp.durationKey,
+    durationHours: sp.durationHours,
+    frequency,
+    profileDefault,
+  };
+}
+
+/** Frequency option list matching a stored frequency key or custom number. */
+function sprintFrequencyKey(state) {
+  const sp = state.power?.sprint ?? {};
+  if (sp.frequencyKey === 'custom') return 'custom';
+  const value = sprintAssignment(state).frequency;
+  const row = DATASET.sprintOptions.frequencies.find((f) => Math.abs(f.unitsPerMonth - value) < 1e-9);
+  return row?.key ?? 'custom';
+}
+
+function projectFrequencyKey(state) {
+  const value = state.power?.projects?.frequency;
+  if (value == null) return null;
+  const row = DATASET.sprintOptions.projectFrequencies.find((f) => Math.abs(f.unitsPerMonth - Number(value)) < 1e-9);
+  return row?.key ?? 'custom';
+}
+
+/** Model-only DeepSeek pricing-window previews for the current workload. */
+export function windowPreviews(state, options = {}) {
+  if ((state.route?.provider ?? '') !== 'deepseek') return [];
+  const rows = [];
+  for (const mode of DATASET.peakModes) {
+    const candidate = {
+      ...state,
+      power: { ...state.power, priceWindow: mode.key, enabled: true },
+    };
+    if (mode.key === 'schedule' && !state.power?.schedule) continue;
+    const computed = computeResults(candidate, options);
+    if (!computed.ok) continue;
+    rows.push({
+      key: mode.key,
+      label: mode.label,
+      subLine: mode.subLine,
+      model: computed.result.cost_usd.llm_api_expected,
+      range: { low: computed.result.cost_usd.llm_api_low_p25, high: computed.result.cost_usd.llm_api_high_p90 },
+      total: computed.result.cost_usd.total_monthly_expected,
+      active: (state.power?.priceWindow ?? 'off_peak') === mode.key,
+    });
+  }
+  return rows;
+}
+
+/** Custom-schedule coverage line via the DeepSeek adapter (needs a reference instant). */
+export function scheduleCoverageInfo(state, options = {}) {
+  if (state.power?.priceWindow !== 'schedule') return null;
+  const s = state.power.schedule ?? {};
+  if (!Number.isFinite(options.referenceMs)) return null;
+  try {
+    const resolved = scheduleFrom({
+      weekday: s.weekday,
+      time: s.time,
+      timeZone: s.timeZone,
+      referenceMs: options.referenceMs,
+      durationHours: s.durationHours,
+    });
+    return {
+      ...resolved,
+      startLabel: `${WEEKDAY_SHORT[resolved.weekday]} ${s.time}`,
+      endLabel: (() => {
+        const end = resolved.startMs + resolved.durationH * 3600 * 1000;
+        const days = Math.floor(resolved.durationH / 24);
+        const hours = resolved.durationH % 24;
+        return `${hours}h later${days > 0 ? ` (+${days}d)` : ''}`;
+      })(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Curated API routes priced for the autonomous workloads (W09–W11) at the
+ * current mix, used by the "separate model for autonomous work" control.
+ */
+export function autonomousModelPreviews(state) {
+  const rows = [];
+  for (const route of DATASET.curatedRoutes) {
+    if (route.tab !== 'api') continue;
+    const candidate = {
+      ...state,
+      power: { ...state.power, autonomousModel: { provider: route.provider, model: route.model, regime: route.regime, routeKey: route.routeKey }, enabled: true },
+    };
+    const computed = computeResults(candidate);
+    if (!computed.ok) continue;
+    const autoRows = computed.result.breakdown.filter((r) => ['W09', 'W10', 'W11'].includes(r.workload_id));
+    const autoModel = autoRows.reduce((sum, r) => sum + (Number(r.subtotal_expected_usd) || 0), 0);
+    rows.push({ route, modelCost: autoModel, total: computed.result.cost_usd.total_monthly_expected });
+  }
+  return rows;
+}
+
+/* ---- V3 section 9: Power-user setup: continuous work -------------------- */
+
+export function powerSetupHTML(state, result, options = {}) {
+  const p = state.power ?? {};
+  const queue = p.queue ?? {};
+  const queueRes = queueAssignment(state);
+  const projKey = projectFrequencyKey(state);
+  const projFreq = p.projects?.frequency;
+  const sp = p.sprint ?? {};
+  const sprintRes = sprintAssignment(state);
+  const sprintKey = sprintFrequencyKey(state);
+  const workers = powerWorkers(state);
+  const autoOn = Boolean(p.autonomousModel);
+  const autoPreviews = autonomousModelPreviews(state);
+  const currentAuto = p.autonomousModel;
+  const autoCost = autoPreviews.find((a) => a.route.routeKey === (currentAuto?.routeKey ?? state.route.routeKey));
+  const mainRoute = routeLabel(state.route);
+
+  // Per-sprint cost from the W11-style anchor (or the selected size unit).
+  const sizeRow = DATASET.activities[sprintRes.workloadId];
+  const perSprint = {
+    mean: sizeRow?.costMean ?? null,
+    p25: sizeRow?.costP25 ?? null,
+    p90: sizeRow?.costP90 ?? null,
+  };
+  const freqRow = DATASET.sprintOptions.frequencies.find((f) => f.key === sprintKey);
+  const freqLabel = sprintKey === 'custom' ? `${formatUnits(sprintRes.frequency)} a month` : freqRow?.label ?? 'Never';
+  const monthlyFromFreq =
+    perSprint.mean != null && Number.isFinite(sprintRes.frequency) ? perSprint.mean * sprintRes.frequency : null;
+
+  const queueBuckets = DATASET.queuePresets.buckets
+    .map((b) => `<option value="${esc(b.key)}"${queue.hoursBucket === b.key ? ' selected' : ''}>${esc(b.label)}</option>`)
+    .join('\n');
+  const daysOptions = [1, 2, 3, 4, 5, 6, 7]
+    .map((d) => `<option value="${d}"${Number(queue.daysPerWeek) === d ? ' selected' : ''}>${d}</option>`)
+    .join('\n');
+  const fillOptions = Object.entries(DATASET.queuePresets.fills)
+    .map(([key, fill]) => `<option value="${esc(key)}"${(queue.fill ?? 'usually') === key ? ' selected' : ''}>${esc(fill.label)}</option>`)
+    .join('\n');
+  const projOptions =
+    '<option value="">Same as your profile</option>' +
+    DATASET.sprintOptions.projectFrequencies
+      .map((f) => `<option value="${esc(f.key)}"${projKey === f.key ? ' selected' : ''}>${esc(f.label)}</option>`)
+      .join('') +
+    `<option value="custom"${projKey === 'custom' ? ' selected' : ''}>Custom…</option>`;
+
+  const sprintKindOptions = DATASET.sprintOptions.kinds
+    .map((k) => `<option value="${esc(k.key)}"${sp.kind === k.key ? ' selected' : ''}>${esc(k.label)}</option>`)
+    .join('\n');
+  const sprintSizeOptions = DATASET.sprintOptions.sizes
+    .map((s) => `<option value="${esc(s.key)}"${sp.size === s.key ? ' selected' : ''}>${esc(s.label)}</option>`)
+    .join('\n');
+  const sprintDurationOptions = DATASET.sprintOptions.durationsHours
+    .map((d) => `<option value="${esc(d.key)}"${sp.durationKey === d.key ? ' selected' : ''}>${esc(d.label)}</option>`)
+    .join('\n');
+  const sprintFreqOptions =
+    DATASET.sprintOptions.frequencies
+      .map((f) => `<option value="${esc(f.key)}"${sprintKey === f.key ? ' selected' : ''}>${esc(f.label)}</option>`)
+      .join('\n') + `<option value="custom"${sprintKey === 'custom' ? ' selected' : ''}>Custom…</option>`;
+
+  const workerSeg = DATASET.workerBuckets
+    .map((w) => {
+      const on = workers === w.key;
+      return `<label class="hc-seg${on ? ' is-selected' : ''}">
+  <input type="radio" name="hc-workers" value="${esc(w.key)}" data-hc-field="workers"${on ? ' checked' : ''} />
+  <span>${esc(w.label)}</span>
+</label>`;
+    })
+    .join('\n');
+
+  const autoRoutes = autoPreviews
+    .map(({ route, modelCost }) => {
+      const on = currentAuto?.routeKey === route.routeKey;
+      return `<option value="${esc(route.routeKey)}"${on ? ' selected' : ''}>${esc(route.label)} · ${esc(route.subLine)} — ${esc(formatUsd(modelCost))}/mo for autonomous work</option>`;
+    })
+    .join('\n');
+
+  return `<section class="hc-section hc-v3-section" id="power-user-setup" aria-labelledby="hc-v3-setup-heading">
+  <p class="hc-v3-banner">Your power-user answers are saved. Turn this off and they stop counting toward the total.</p>
+  <h2 class="hc-h2" id="hc-v3-setup-heading" tabindex="-1">Power-user setup: continuous work</h2>
+  <p class="hc-deck">Most agent bills get big in the middle of long autonomous work — not while the harness sits idle. Answer these the way you actually run.</p>
+
+  <fieldset class="hc-fieldset">
+    <legend class="hc-legend">How much of a typical day is your harness actively working?</legend>
+    <p class="hc-help">An agent that’s online all day doesn’t necessarily use AI all day. This is time workers are actually churning through a queue.</p>
+    <div class="hc-v3-grid">
+      <div class="hc-field">
+        <label class="hc-label" for="hc-pq-hours">Active hours a day</label>
+        <select class="hc-select" id="hc-pq-hours" data-hc-field="pq-hours">
+          <option value="">Same as your profile</option>
+          ${queueBuckets}
+          <option value="custom"${queue.hours != null ? ' selected' : ''}>Custom hours…</option>
+        </select>
+      </div>
+      <div class="hc-field">
+        <label class="hc-label" for="hc-pq-days">Days a week</label>
+        <select class="hc-select" id="hc-pq-days" data-hc-field="pq-days">${daysOptions}</select>
+      </div>
+      <div class="hc-field">
+        <label class="hc-label" for="hc-pq-fill">Does the queue run dry between tasks?</label>
+        <select class="hc-select" id="hc-pq-fill" data-hc-field="pq-fill">${fillOptions}</select>
+      </div>
+    </div>
+    <div class="hc-field" data-hc-queue-custom${queue.hours != null ? '' : ' hidden'}>
+      <label class="hc-label" for="hc-pq-custom">Custom active hours (1–24)</label>
+      <input class="hc-input" id="hc-pq-custom" type="number" inputmode="decimal" min="1" max="24" step="0.5" value="${esc(queue.hours ?? '')}" data-hc-field="pq-custom" />
+    </div>
+    <p class="hc-help hc-help-cost" data-hc-queue-line>${
+      queueRes
+        ? `≈ ${formatUnits(queueRes.unitsPerMonth)} small tasks a month (about ${formatUnits(queueRes.perDay)} a day on working days).${
+            queueRes.replaces != null ? ` Replaces the profile’s ${formatUnits(queueRes.replaces)}.` : ''
+          }`
+        : 'No queue hours set yet — your profile’s small-task count is used.'
+    }</p>
+    <p class="hc-caption">Your queue hours resolve to a small-task count at 1 task per working hour, 4.33 weeks a month. This is an assumption — edit the count in the activity editor.</p>
+  </fieldset>
+
+  <fieldset class="hc-fieldset">
+    <legend class="hc-legend">How often do you start a substantial multi-hour project?</legend>
+    <p class="hc-help">One unit is a project board of 10–24 tasks, including retries. A rule of thumb: a half-day to two days of agent work.</p>
+    <div class="hc-field">
+      <label class="hc-label" for="hc-pr-freq">Multi-hour projects</label>
+      <select class="hc-select" id="hc-pr-freq" data-hc-field="pr-freq">${projOptions}</select>
+    </div>
+    <div class="hc-field" data-hc-pr-custom${projKey === 'custom' ? '' : ' hidden'}>
+      <label class="hc-label" for="hc-pr-custom">Projects a month</label>
+      <input class="hc-input" id="hc-pr-custom" type="number" inputmode="decimal" min="0" max="200" step="0.1" value="${projFreq != null ? esc(formatUnits(projFreq)) : ''}" data-hc-field="pr-custom" />
+    </div>
+  </fieldset>
+
+  <fieldset class="hc-fieldset">
+    <legend class="hc-legend">Long-running autonomous sprints</legend>
+    <p class="hc-help">A multi-hour or overnight project with workers, checkpoints and validation, not a single conversation.</p>
+    <div class="hc-v3-grid">
+      <div class="hc-field">
+        <label class="hc-label" for="hc-sp-kind">What kind of work?</label>
+        <select class="hc-select" id="hc-sp-kind" data-hc-field="sp-kind">${sprintKindOptions}</select>
+      </div>
+      <div class="hc-field">
+        <label class="hc-label" for="hc-sp-size">How big is a typical run?</label>
+        <select class="hc-select" id="hc-sp-size" data-hc-field="sp-size">${sprintSizeOptions}</select>
+      </div>
+      <div class="hc-field">
+        <label class="hc-label" for="hc-sp-duration">How long does it tend to run?</label>
+        <select class="hc-select" id="hc-sp-duration" data-hc-field="sp-duration">${sprintDurationOptions}</select>
+      </div>
+      <div class="hc-field">
+        <label class="hc-label" for="hc-sp-freq">How often do you do this?</label>
+        <select class="hc-select" id="hc-sp-freq" data-hc-field="sp-freq">${sprintFreqOptions}</select>
+      </div>
+    </div>
+    <div class="hc-field" data-hc-sp-custom${sprintKey === 'custom' ? '' : ' hidden'}>
+      <label class="hc-label" for="hc-sp-custom">Sprints a month</label>
+      <input class="hc-input" id="hc-sp-custom" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="${esc(formatUnits(sprintRes.frequency))}" data-hc-field="sp-custom" />
+    </div>
+    <p class="hc-caption">${esc(sprintRes.evidenceNote)} Elapsed hours shape scheduling and capacity, not a price.</p>
+    <div class="hc-model-card hc-sprint-pay">
+      <div>
+        <p class="hc-eyebrow">Estimated model cost per run · estimate</p>
+        <p class="hc-model-value">${esc(perSprint.mean != null ? formatUsd(perSprint.mean) : '—')}</p>
+      </div>
+      <div class="hc-model-range">
+        <p class="hc-model-range-value">${esc(perSprint.p25 != null && perSprint.p90 != null ? formatUsdRange(perSprint.p25, perSprint.p90) : '—')}</p>
+        <p class="hc-model-range-label">range</p>
+      </div>
+    </div>
+    <p class="hc-help">${esc(freqLabel)} → ${esc(monthlyFromFreq != null ? `${formatUsd(monthlyFromFreq)}/month` : '—')} at this frequency.</p>
+    <p class="hc-callout hc-callout-purple">Real example: one 26-hour autonomous coding sprint showed $7.59 on the API dashboard. The account-level reconciliation of the same window was $7.08 and the Hermes-linked worker share was $5.24 — the number depends on scope. A larger or harder job can cost considerably more than the typical estimate.</p>
+    <p class="hc-caption">Off-peak baseline from the measured engineering board (4 sprints observed; low confidence). Other work kinds use it as a proxy. Elapsed hours shape scheduling and capacity, not a universal hourly price.</p>
+  </fieldset>
+
+  <fieldset class="hc-fieldset">
+    <legend class="hc-legend">How many workers run at once on busy days?</legend>
+    <div class="hc-seg-group hc-seg-group-4" data-hc-workers>${workerSeg}</div>
+    <p class="hc-help">Parallel workers affect capacity and how much can get done. They do not automatically multiply the project bill.</p>
+  </fieldset>
+
+  <fieldset class="hc-fieldset">
+    <legend class="hc-legend">Do you use a different model for autonomous work?</legend>
+    <div class="hc-check-row">
+      <input type="checkbox" id="hc-auto-on" data-hc-field="auto-on"${autoOn ? ' checked' : ''} />
+      <label for="hc-auto-on">Use a different model for autonomous work</label>
+    </div>
+    <div class="hc-field" data-hc-auto-field${autoOn ? '' : ' hidden'}>
+      <label class="hc-label" for="hc-auto-model">Model for tasks, projects and sprints</label>
+      <select class="hc-select" id="hc-auto-model" data-hc-field="auto-model"${autoOn ? '' : ' disabled'}>
+        <option value="">Same as your main route (${esc(mainRoute)})</option>
+        ${autoRoutes}
+      </select>
+    </div>
+    <p class="hc-help">Conversations and background work stay on ${esc(mainRoute)}. Tasks, projects and sprints run on ${
+      currentAuto ? esc(routeLabel(currentAuto)) : 'the same route'
+    } — a common split is a stronger model for conversations and DeepSeek for high-volume engineering work.${
+      autoCost ? ` Autonomous model cost at this mix: ${esc(formatUsd(autoCost.modelCost))}/mo.` : ''
+    }</p>
+  </fieldset>
+</section>`;
+}
+
+/* ---- V3 section 10: When will your workers run? ------------------------- */
+
+export function windowPanelHTML(state, result, options = {}) {
+  const isDeepseek = (state.route?.provider ?? '') === 'deepseek';
+  if (!isDeepseek) {
+    return `<section class="hc-section hc-v3-section" id="worker-windows" aria-labelledby="hc-window-heading">
+  <h2 class="hc-h2" id="hc-window-heading" tabindex="-1">When will your workers run?</h2>
+  <p class="hc-help">Time-of-day pricing applies to DeepSeek routes only. ${esc(routeLabel(state.route))} is priced the same all day.</p>
+</section>`;
+  }
+  const previews = windowPreviews(state, options);
+  const active = state.power?.priceWindow ?? 'off_peak';
+  const coverage = scheduleCoverageInfo(state, options);
+  const s = state.power?.schedule ?? {};
+  const cards = previews
+    .map((w) => {
+      const on = active === w.key;
+      return `<label class="hc-host-row${on ? ' is-selected' : ''}">
+  <input type="radio" name="hc-window" value="${esc(w.key)}" data-hc-field="window"${on ? ' checked' : ''} />
+  <span class="hc-host-main">
+    <span class="hc-host-name">${esc(w.label)}</span>
+    <span class="hc-host-sub">${esc(w.subLine)}</span>
+  </span>
+  <span class="hc-host-price">${esc(formatUsdExact(w.model))}/mo</span>
+</label>`;
+    })
+    .join('\n');
+
+  const weekdayOptions = WEEKDAY_LABELS.map(
+    (label, i) => `<option value="${i}"${Number(s.weekday) === i ? ' selected' : ''}>${esc(label)}</option>`,
+  ).join('\n');
+  const timeOptions = halfHourTimes()
+    .map((t) => `<option value="${t}"${s.time === t ? ' selected' : ''}>${t}</option>`)
+    .join('\n');
+  const tzList = TIME_ZONE_CHOICES.includes(s.timeZone)
+    ? TIME_ZONE_CHOICES
+    : [s.timeZone, ...TIME_ZONE_CHOICES];
+  const tzOptions = tzList.map((tz) => `<option value="${esc(tz)}"${s.timeZone === tz ? ' selected' : ''}>${esc(tz)}</option>`).join('\n');
+
+  const strip = coverage
+    ? `<div class="hc-window-strip" role="img" aria-label="${esc(
+        `${coverage.startLabel} → ${coverage.endLabel} (${formatUnits(coverage.durationH)} h): off-peak ${formatUnits(coverage.offPeakHours)} h, peak ${formatUnits(coverage.peakHours)} h, price multiplier ${(1 + coverage.q).toFixed(2)}×, only if token use is spread evenly across the run.`,
+      )}">
+  <span class="hc-window-seg hc-window-offpeak" style="width:${(100 - coverage.q * 100).toFixed(1)}%">Off-peak · ${esc(formatUnits(coverage.offPeakHours))}h</span>
+  <span class="hc-window-seg hc-window-peak" style="width:${(coverage.q * 100).toFixed(1)}%">Peak · ${esc(formatUnits(coverage.peakHours))}h</span>
+</div>
+<p class="hc-caption">${esc(coverage.startLabel)} → ${esc(coverage.endLabel)} (${esc(formatUnits(coverage.durationH))} h): off-peak ${esc(formatUnits(coverage.offPeakHours))} h, peak ${esc(formatUnits(coverage.peakHours))} h → ${esc((1 + coverage.q).toFixed(2))}× price multiplier, only if token use is spread evenly across the run.</p>`
+    : `<p class="hc-caption">Choose a start time and a duration between 1 and 336 hours to see the peak/off-peak split.</p>`;
+
+  return `<section class="hc-section hc-v3-section" id="worker-windows" aria-labelledby="hc-window-heading">
+  <h2 class="hc-h2" id="hc-window-heading" tabindex="-1">When will your workers run?</h2>
+  <p class="hc-deck">Estimated monthly model spend for the same workload, at each DeepSeek pricing window.</p>
+  <fieldset class="hc-plain-fieldset">
+    <legend class="hc-sr">DeepSeek pricing window</legend>
+    <div data-hc-window-cards>${cards}</div>
+  </fieldset>
+  <details class="hc-sub-details hc-schedule-details" data-hc-schedule-details${active === 'schedule' ? ' open' : ''}>
+    <summary>Custom schedule ›</summary>
+    <div class="hc-v3-grid">
+      <div class="hc-field">
+        <label class="hc-label" for="hc-sd-weekday">Starts</label>
+        <select class="hc-select" id="hc-sd-weekday" data-hc-field="sd-weekday">${weekdayOptions}</select>
+      </div>
+      <div class="hc-field">
+        <label class="hc-label" for="hc-sd-time">Time</label>
+        <select class="hc-select" id="hc-sd-time" data-hc-field="sd-time">${timeOptions}</select>
+      </div>
+      <div class="hc-field">
+        <label class="hc-label" for="hc-sd-tz">Time zone</label>
+        <select class="hc-select" id="hc-sd-tz" data-hc-field="sd-tz">${tzOptions}</select>
+      </div>
+      <div class="hc-field">
+        <label class="hc-label" for="hc-sd-dur">Lasts (hours, 1–336)</label>
+        <input class="hc-input" id="hc-sd-dur" type="number" inputmode="numeric" min="1" max="336" step="1" value="${esc(s.durationHours ?? 26)}" data-hc-field="sd-dur" />
+      </div>
+    </div>
+    <div data-hc-schedule-strip>${strip}</div>
+  </details>
+  <p class="hc-help">Your actual bill depends on the model calls that happen during each window, not just how many hours the harness is online. Mixed pricing spreads token use evenly across the week.</p>
+  <p class="hc-help"><a href="/tools/deepseek-usage-windows/" data-resource="deepseek_windows_planner" data-track-placement="cost_calculator">Open the DeepSeek usage-window planner ›</a></p>
+</section>`;
+}
+
+/* ---- V3 section 11: What a busy month looks like ------------------------ */
+
+export function busyMonthHTML(state, result, options = {}) {
+  if (!result) return '';
+  const typical = result.cost_usd.total_monthly_expected;
+  const busyState = { ...state, view: { scenario: 'busy' } };
+  const busy = computeResults(busyState, options);
+  const busyTotal = busy.ok ? busy.result.cost_usd.total_monthly_expected : null;
+  const busyRange = busy.ok ? busy.result.range_usd : null;
+  const isBusy = state.view?.scenario === 'busy';
+  const anchors = DATASET.observedActuals?.anchors ?? [];
+  const card = (key, title, amount, sub, on) => `<label class="hc-host-row${on ? ' is-selected' : ''}">
+  <input type="radio" name="hc-month" value="${esc(key)}" data-hc-field="month"${on ? ' checked' : ''} />
+  <span class="hc-host-main">
+    <span class="hc-host-name">${esc(title)}</span>
+    <span class="hc-host-sub">${esc(sub)}</span>
+  </span>
+  <span class="hc-host-price">${esc(amount != null ? formatUsdExact(amount) + '/mo' : '—')}</span>
+</label>`;
+  return `<section class="hc-section hc-v3-section" id="busy-month" aria-labelledby="hc-busy-heading">
+  <h2 class="hc-h2" id="hc-busy-heading" tabindex="-1">What a busy month looks like</h2>
+  <fieldset class="hc-plain-fieldset">
+    <legend class="hc-sr">Monthly pace</legend>
+    <div>
+      ${card('typical', 'Typical power-user pace', typical, '90-day activity mix used for this estimate.', !isBusy)}
+      ${card('busy', 'Busy month', busyTotal, `Illustrative ${DATASET.busyMonth.multiplier}× activity mix; fixed electricity unchanged.`, isBusy)}
+    </div>
+  </fieldset>
+  <p class="hc-caption">Busy-month estimate range: ${esc(busyRange ? formatUsdRange(busyRange.low, busyRange.high) : '—')}/month at off-peak rates. Fixed costs (hosting, electricity, plan) are unchanged.</p>
+  <div class="hc-usage">
+    <p class="hc-usage-title">How this compares to my usage · MEASURED usage · ESTIMATE at list prices</p>
+    <p class="hc-usage-text"><strong>90-day average ~$49/mo</strong> · <strong>December run-rate ~$131/mo</strong> — local model ledgers, excluding subscription and extras. Reconstructed $146.16 over 90 days; $100.83 in the first 23 December days. The recent pace is higher than the historical average.${anchors.length ? '' : ''}</p>
+  </div>
+</section>`;
+}
+
+/* ---- V3 section 13: Will it keep running for hours? --------------------- */
+
+export function capacityPanelHTML(state, result, options = {}) {
+  if (!result) return '';
+  const workers = powerWorkers(state);
+  const workerRow = DATASET.workerBuckets.find((w) => w.key === workers);
+  const plan = state.subscription.enabled ? planById(state.subscription.planId) : null;
+  const autoCfg = DATASET.fallbackModels[plan?.provider ?? state.route?.provider ?? ''] ?? null;
+  const fallbackShare = Number(state.subscription?.fallbackShare ?? 0);
+  const fallbackModel = state.subscription?.fallbackModel ?? autoCfg;
+  const longestRun = Number(state.power?.sprint?.durationHours ?? 0);
+  const hostingId = result.hosting_detail?.hosting_id ?? resolvedHostingId(state);
+  const upgradeRow = hostingRow('CFG-02');
+  const v3Hosts = ['CFG-02', 'CFG-05', 'CFG-04', 'CFG-07']
+    .map((id) => {
+      const copy = HOSTING_COPY[id];
+      const on = hostingId === id;
+      return `<label class="hc-host-row${on ? ' is-selected' : ''}">
+  <input type="radio" name="hc-hosting" value="${esc(id)}" data-hc-field="hosting"${on ? ' checked' : ''} />
+  <span class="hc-host-main">
+    <span class="hc-host-name">${esc(copy.label)}</span>
+    <span class="hc-host-sub">${esc(copy.subLine)}</span>
+  </span>
+  <span class="hc-host-price">${esc(hostingMonthlyDisplay(id))}</span>
+</label>`;
+    })
+    .join('\n');
+
+  const planBlock = plan
+    ? `<p class="hc-help"><strong>${esc(planLabel(plan))}</strong> — allowance not published. ${
+        longestRun > 5
+          ? `A ${esc(formatUnits(longestRun))}-hour run will likely hit a usage window and should pause and resume, or fall back to an API key.`
+          : 'Usage comes in windows; long runs may pause until the window resets.'
+      }${fallbackShare > 0 && fallbackModel ? ` About ${esc(formatPct(fallbackShare))} of work falling back to ${esc(routeLabel(fallbackModel))} costs extra.` : ''}</p>`
+    : `<p class="hc-help">No subscription selected. Long runs depend only on your API route’s rate limits.</p>`;
+
+  const capacityNote =
+    state.route?.provider === 'deepseek'
+      ? 'DeepSeek publishes 2,500 concurrent requests for Flash; other rate limits are not published.'
+      : `Per-model rate limits are not published by ${routeLabel(state.route)}’s provider; check the console. Limits may vary with capacity.`;
+
+  return `<section class="hc-section hc-v3-section" id="will-it-keep-running" aria-labelledby="hc-capacity-heading">
+  <h2 class="hc-h2" id="hc-capacity-heading" tabindex="-1">Will it keep running for hours?</h2>
+  <p class="hc-deck">A harness running multi-hour jobs and parallel workers has different requirements from a chatbot.</p>
+  <div class="hc-usage">
+    <p class="hc-usage-title">Parallel workers</p>
+    <p class="hc-usage-text"><strong>${esc(workerRow?.label ?? workers)}</strong> workers at once on busy days · rate-limit pressure ${esc(workerRow?.rateLimitPressure ?? 'unknown')}. ${esc(workerRow?.hostingNote ?? '')}. Parallel workers affect capacity, not a per-worker multiplier on the bill.</p>
+  </div>
+  <p class="hc-help"><strong>Provider limits.</strong> ${esc(capacityNote)}</p>
+  ${planBlock}
+  <fieldset class="hc-plain-fieldset">
+    <legend class="hc-legend">Where should it run?</legend>
+    <div data-hc-v3-hosts>${v3Hosts}</div>
+    <p class="hc-help">Upgrade path: more RAM and free SSD space before more CPU; a GPU is irrelevant for remote API models. ${esc(upgradeRow?.specs?.storage_measured ?? '')}</p>
+  </fieldset>
+  <p class="hc-callout hc-callout-purple">My measured setup: a 2018 desktop handled a peak of 18 concurrent Hermes workers. Storage and RAM were the constraints, not a GPU.</p>
+  <p class="hc-caption">GPU hardware is unnecessary for remote API models. Costs and recommendations are based on the research snapshot, not a hardware benchmark.</p>
+  <p class="hc-usage-link"><a href="#advanced-assumptions" data-hc-open="advanced-assumptions">Edit hosting and supporting costs ›</a></p>
+</section>`;
+}
+
+/* ---- Advanced assumptions (V3 only) ------------------------------------- */
+
+export function advancedHTML(state, result, options = {}) {
+  const adv = state.advanced ?? defaultAdvanced();
+  const on = adv.enabled === true;
+  const hosting = state.hosting ?? {};
+  const supporting = state.supporting ?? {};
+  const watts = hosting.wattsOverride;
+  const elecOverride = hosting.electricityOverrideUsd;
+  const elecComputed = watts != null ? electricityFromWatts({ watts, rateUsdPerKwh: hosting.kwhRate }, DATASET) : null;
+  const vol = supporting.volumes ?? {};
+  const defaultVolumes = DATASET.supporting.defaults.find((d) => d.profile_id === state.profile) ?? DATASET.supporting.defaults[0] ?? {};
+  const volumeDefaults = {
+    search_calls: defaultVolumes.web_search_calls_per_month ?? 0,
+    extract_calls: defaultVolumes.web_extract_calls_per_month ?? 0,
+    images: defaultVolumes.image_generations_per_month ?? 0,
+    browser_hours: defaultVolumes.cloud_browser_hours_per_month ?? 0,
+    embedding_tokens: defaultVolumes.embedding_tokens_per_month ?? 0,
+  };
+  const pct = adv.cacheShareOverride != null ? Math.round(adv.cacheShareOverride * 1000) / 10 : null;
+  const volumeRow = (key, label) =>
+    `<div class="hc-field">
+  <label class="hc-label" for="hc-adv-vol-${key}">${esc(label)}</label>
+  <input class="hc-input" id="hc-adv-vol-${key}" type="number" inputmode="decimal" min="0" step="1" value="${esc(vol[key] ?? volumeDefaults[key])}" data-hc-field="adv-vol-${key}"${on ? '' : ' disabled'} />
+</div>`;
+
+  return `<details class="hc-sub-details hc-advanced" id="advanced-assumptions" data-hc-panel="advanced">
+  <summary>Advanced assumptions ›</summary>
+  <div class="hc-adv-body">
+    <div class="hc-check-row">
+      <input type="checkbox" id="hc-adv-on" data-hc-field="adv-on"${on ? ' checked' : ''} />
+      <label for="hc-adv-on">Use custom advanced assumptions</label>
+    </div>
+    <p class="hc-help">Off by default. Nothing here changes the total until this is on and you edit a field.</p>
+    <h3 class="hc-h3">Model usage</h3>
+    <div class="hc-v3-grid">
+      <div class="hc-field">
+        <label class="hc-label" for="hc-adv-rel">Retry and validation overhead</label>
+        <select class="hc-select" id="hc-adv-rel" data-hc-field="adv-reliability"${on ? '' : ' disabled'}>
+          <option value="off"${adv.reliability === 'off' ? ' selected' : ''}>Off</option>
+          <option value="engineering_15"${adv.reliability === 'engineering_15' ? ' selected' : ''}>Add 15% to engineering work (W09–W11)</option>
+        </select>
+        <p class="hc-caption">Measured failed attempts and retries add about 15% to engineering work; profile totals already include retries inside projects.</p>
+      </div>
+      <div class="hc-field">
+        <label class="hc-label" for="hc-adv-cache">Cache-hit rate (%)</label>
+        <input class="hc-input" id="hc-adv-cache" type="number" inputmode="decimal" min="90" max="99" step="0.1" value="${esc(pct != null ? pct : '')}" placeholder="measured" data-hc-field="adv-cache"${on ? '' : ' disabled'} />
+        <p class="hc-caption">Measured 90–98.7% per workload. 98.28% → 95% on coding tasks costs +117%.</p>
+      </div>
+      <div class="hc-field">
+        <label class="hc-label" for="hc-adv-cachewrite">Cache-write share (%)</label>
+        <input class="hc-input" id="hc-adv-cachewrite" type="number" inputmode="decimal" min="0" max="100" step="1" value="${esc(Math.round(Number(adv.cacheWriteShare || 0) * 1000) / 10)}" data-hc-field="adv-cachewrite"${on ? '' : ' disabled'} />
+        <p class="hc-caption">Only some providers charge for writing to cache; 0 is a lower bound.</p>
+      </div>
+      <div class="hc-field">
+        <label class="hc-label" for="hc-adv-mult">Token multiplier (0.5–2.0)</label>
+        <input class="hc-input" id="hc-adv-mult" type="number" inputmode="decimal" min="0.5" max="2" step="0.05" value="${esc(adv.tokenMultiplier ?? 1)}" data-hc-field="adv-tokenmult"${on ? '' : ' disabled'} />
+        <p class="hc-caption">Same task, different token use. Shown as ±50% sensitivity, not a point.</p>
+      </div>
+    </div>
+    <h3 class="hc-h3">Hosting and electricity</h3>
+    <div class="hc-v3-grid">
+      <div class="hc-field">
+        <label class="hc-label" for="hc-adv-watts">Average watts</label>
+        <input class="hc-input" id="hc-adv-watts" type="number" inputmode="decimal" min="0" step="1" value="${watts != null ? esc(watts) : ''}" placeholder="15" data-hc-field="adv-watts"${on ? '' : ' disabled'} />
+        <p class="hc-caption">watts ÷ 1000 × 24 × 30.4 × $${esc(DATASET.hosting.electricity.rateUsdPerKwh)}/kWh${elecComputed != null ? ` = ${esc(formatUsd(elecComputed))}/mo` : ''}.</p>
+      </div>
+      <div class="hc-field">
+        <label class="hc-label" for="hc-adv-elec">Or electricity ($/month)</label>
+        <input class="hc-input" id="hc-adv-elec" type="number" inputmode="decimal" min="0" step="0.01" value="${elecOverride != null ? esc(elecOverride) : ''}" placeholder="from host" data-hc-field="adv-elec"${on ? '' : ' disabled'} />
+      </div>
+      <div class="hc-field">
+        <div class="hc-check-row">
+          <input type="checkbox" id="hc-adv-own" data-hc-field="adv-own"${hosting.ownershipOptIn ? ' checked' : ''}${on ? '' : ' disabled'} />
+          <label for="hc-adv-own">Include hardware purchase in the monthly total</label>
+        </div>
+        <p class="hc-caption">Amortised over 36 months.</p>
+      </div>
+    </div>
+    <h3 class="hc-h3">Supporting services (search &amp; tools)</h3>
+    <div class="hc-field">
+      <label class="hc-label" for="hc-adv-sup">How should supporting services be priced?</label>
+      <select class="hc-select" id="hc-adv-sup" data-hc-field="adv-supporting"${on ? '' : ' disabled'}>
+        <option value="default_free_tier"${supporting.mode === 'default_free_tier' ? ' selected' : ''}>Profile volumes, free allowances applied</option>
+        <option value="list_price"${supporting.mode === 'list_price' ? ' selected' : ''}>Profile volumes at list price (no free tier)</option>
+        <option value="explicit"${supporting.mode === 'explicit' ? ' selected' : ''}>Enter my own usage volumes</option>
+        <option value="none"${supporting.mode === 'none' ? ' selected' : ''}>No supporting services</option>
+      </select>
+    </div>
+    <div class="hc-v3-grid" data-hc-sup-volumes${supporting.mode === 'explicit' ? '' : ' hidden'}>
+      ${volumeRow('search_calls', 'Web searches / month')}
+      ${volumeRow('extract_calls', 'Page extracts / month')}
+      ${volumeRow('images', 'Images generated / month')}
+      ${volumeRow('browser_hours', 'Cloud browser hours / month')}
+      ${volumeRow('embedding_tokens', 'Embedding tokens / month')}
+    </div>
+    <div class="hc-check-row" data-hc-sup-allow${supporting.mode === 'explicit' ? '' : ' hidden'}>
+      <input type="checkbox" id="hc-adv-allow" data-hc-field="adv-allow"${supporting.includeFreeAllowances !== false ? ' checked' : ''}${on ? '' : ' disabled'} />
+      <label for="hc-adv-allow">Apply free-tier allowances (first 1,000 searches / extracts)</label>
+    </div>
+    <h3 class="hc-h3">Subscription API fallback</h3>
+    <div class="hc-v3-grid">
+      <div class="hc-field">
+        <label class="hc-label" for="hc-adv-fb">If the plan hits its limit, what share of work falls back to the API?</label>
+        <select class="hc-select" id="hc-adv-fb" data-hc-field="fallback-share">
+          <option value="0"${Number(state.subscription?.fallbackShare) === 0 ? ' selected' : ''}>Nothing — it pauses and resumes</option>
+          <option value="0.01"${Number(state.subscription?.fallbackShare) === 0.01 ? ' selected' : ''}>About 1%</option>
+          <option value="0.05"${Number(state.subscription?.fallbackShare) === 0.05 ? ' selected' : ''}>About 5%</option>
+          <option value="0.1"${Number(state.subscription?.fallbackShare) === 0.1 ? ' selected' : ''}>About 10%</option>
+          <option value="custom"${![0, 0.01, 0.05, 0.1].includes(Number(state.subscription?.fallbackShare)) ? ' selected' : ''}>Custom…</option>
+        </select>
+      </div>
+      <div class="hc-field" data-hc-fb-custom${![0, 0.01, 0.05, 0.1].includes(Number(state.subscription?.fallbackShare)) ? '' : ' hidden'}>
+        <label class="hc-label" for="hc-adv-fb-custom">Fallback share (%)</label>
+        <input class="hc-input" id="hc-adv-fb-custom" type="number" inputmode="decimal" min="0" max="100" step="1" value="${esc(Math.round(Number(state.subscription?.fallbackShare || 0) * 1000) / 10)}" data-hc-field="fallback-custom" />
+      </div>
+      <div class="hc-field">
+        <label class="hc-label" for="hc-adv-fbm">Fallback model</label>
+        <select class="hc-select" id="hc-adv-fbm" data-hc-field="fallback-model">
+          <option value=""${!state.subscription?.fallbackModel ? ' selected' : ''}>Plan provider’s premium API route</option>
+          ${DATASET.curatedRoutes
+            .filter((r) => r.tab === 'api')
+            .map((r) => `<option value="${esc(r.routeKey)}"${state.subscription?.fallbackModel?.routeKey === r.routeKey ? ' selected' : ''}>${esc(r.label)} · ${esc(r.subLine)}</option>`)
+            .join('')}
+        </select>
+      </div>
+    </div>
+    <p class="hc-caption">A small fallback share is expensive: 5% of tokens on a 20× priced model nearly doubles an autonomous engineering bill. Pause-and-resume is usually cheaper than fallback.</p>
+  </div>
+</details>`;
+}
+
+/** Everything the V3 work container shows (sections 9, 10 and the Advanced drawer). */
+export function v3WorkHTML(state, result, options = {}) {
+  if (!powerEnabled(state)) return '';
+  return `${powerSetupHTML(state, result, options)}
+${windowPanelHTML(state, result, options)}
+${advancedHTML(state, result, options)}`;
+}
+
+/* ---- Breakdown grouped by work type (V3) -------------------------------- */
+
+const V3_GROUPS = Object.freeze([
+  {
+    key: 'autonomous',
+    label: 'Autonomous work',
+    workloads: ['W09', 'W10', 'W11'],
+    subLabels: { W09: 'Standalone worker tasks', W10: 'Multi-hour projects', W11: 'Overnight / multi-day sprints' },
+  },
+  { key: 'conversations', label: 'Conversations & everyday questions', workloads: ['W01', 'W02'] },
+  { key: 'scheduled', label: 'Scheduled work & memory', workloads: ['W03', 'W04', 'W05'] },
+  { key: 'research', label: 'Research & editorial work', workloads: ['W06', 'W07', 'W08'] },
+]);
+
+export function groupedBreakdown(result) {
+  const rows = (result?.breakdown ?? []).filter((r) => Number(r.units_per_month) > 0 || Number(r.subtotal_expected_usd) > 0);
+  const modelTotal = result?.cost_usd?.llm_api_expected || 0;
+  return V3_GROUPS.map((group) => {
+    const groupRows = rows
+      .filter((r) => group.workloads.includes(r.workload_id))
+      .sort((a, b) => b.subtotal_expected_usd - a.subtotal_expected_usd);
+    const amount = groupRows.reduce((sum, r) => sum + (Number(r.subtotal_expected_usd) || 0), 0);
+    return {
+      ...group,
+      amount,
+      share: modelTotal > 0 ? amount / modelTotal : 0,
+      rows: groupRows.map((r) => ({
+        ...r,
+        groupLabel: group.subLabels?.[r.workload_id] ?? activityLabel(r),
+      })),
+    };
+  }).filter((g) => g.rows.length > 0);
+}
+
+function groupedBreakdownHTML(state, result) {
+  const c = result.cost_usd;
+  const groups = groupedBreakdown(result).sort((a, b) => b.amount - a.amount);
+  const top = groups[0];
+  const summary = top
+    ? `The expensive part of this workload is <strong>${esc(top.label.toLowerCase())}</strong> — ${esc(formatPct(top.share))} of the model bill.`
+    : 'No activity has a cost yet.';
+  const body = groups
+    .map((g) => {
+      const share = Math.max(0, Math.min(1, g.share));
+      const isAuto = g.key === 'autonomous';
+      const rows = g.rows
+        .map((row) => {
+          const covered = row.is_plan_covered === true;
+          const sub = covered
+            ? `${esc(frequencyPhrase(row.units_per_month))} · included if covered`
+            : `${esc(frequencyPhrase(row.units_per_month))} · ${esc(formatPct(Number(row.share_of_model_bill) || 0))} of model bill${row.is_hypothetical ? ' · HYPOTHETICAL' : ''}`;
+          return `${isAuto || g.rows.length <= 2 ? `<li class="hc-brow hc-brow-plain">
+  <div class="hc-brow-head">
+    <span class="hc-brow-label">${esc(row.groupLabel ?? activityLabel(row))}</span>
+    <span class="hc-brow-amount">${esc(formatUsd(row.subtotal_expected_usd))}</span>
+  </div>
+  <p class="hc-brow-sub">${sub}</p>
+</li>` : ''}`;
+        })
+        .join('\n');
+      const autoInner = isAuto
+        ? `<div class="hc-autobox">${rows}
+  <p class="hc-usage-link"><a href="#power-user-setup" data-hc-open="power-user-setup">Adjust autonomous work ›</a></p>
+</div>`
+        : rows;
+      return `<li class="hc-group">
+  <div class="hc-brow-head">
+    <span class="hc-brow-label">${esc(g.label)}</span>
+    <span class="hc-brow-amount">${esc(formatUsd(g.amount))}</span>
+  </div>
+  <p class="hc-brow-sub">${esc(formatPct(share))} of model bill${isAuto ? ' · retries included inside measured project costs; no separate worker multiplier' : ''}</p>
+  <div class="hc-brow-bar" aria-hidden="true"><span style="width:${(share * 100).toFixed(1)}%"></span></div>
+  ${autoInner}
+</li>`;
+    })
+    .join('\n');
+  return `<p class="hc-deck">${summary}</p>
+<div class="hc-model-card">
+  <div>
+    <p class="hc-eyebrow">Monthly model cost · estimate</p>
+    <p class="hc-model-value">${esc(formatUsd(c.llm_api_expected))} <span class="hc-stat-unit">/ mo</span></p>
+  </div>
+  <div class="hc-model-range">
+    <p class="hc-model-range-value">${esc(formatUsdRange(c.llm_api_low_p25, c.llm_api_high_p90))}</p>
+    <p class="hc-model-range-label">estimated range</p>
+  </div>
+</div>
+<ol class="hc-brows hc-brows-grouped">
+${body}
+</ol>
+<p class="hc-caption">Grouped estimates rounded independently. Includes retries within measured project costs; no separate worker multiplier.</p>`;
+}
+
+/* ---- What-if previews (engine-computed, never typed) -------------------- */
+
+/**
+ * Apply a what-if preview to a state (PRODUCT-SPEC §8.4). Pure and shared by
+ * the preview computation and the client button, so the quoted number and the
+ * applied result always match. Doubling the autonomous workload doubles the
+ * power-user controls when those are set, and the stored activity rows otherwise.
+ */
+export function applyWhatIfState(state, spec) {
+  if (!spec) return state;
+  if (spec.kind === 'double_autonomous') {
+    const power = { ...state.power, touched: { ...state.power.touched } };
+    const handled = new Set();
+    if (power.touched.queue) {
+      const res = queueAssignment(state);
+      if (res) {
+        const fillMultiplier = DATASET.queuePresets.fills[state.power.queue.fill]?.multiplier ?? 1;
+        const target = res.unitsPerMonth * 2;
+        const hours = Math.min(24, res.activeHours * 2);
+        const days = Math.min(7, Math.max(1, Math.round((target / (hours * DATASET.queuePresets.weeksPerMonth * fillMultiplier)) * 10) / 10));
+        power.queue = { ...state.power.queue, hoursBucket: null, hours, daysPerWeek: days };
+      }
+      handled.add('W09');
+    }
+    if (power.touched.projects && power.projects.frequency != null) {
+      power.projects = { ...power.projects, frequency: Number((power.projects.frequency * 2).toFixed(2)) };
+      handled.add('W10');
+    }
+    if (power.touched.sprint && power.sprint.frequency != null) {
+      const workloadId = sprintWorkloadIdForSize(power.sprint.size);
+      power.sprint = { ...power.sprint, frequency: Number((power.sprint.frequency * 2).toFixed(2)), frequencyKey: 'custom' };
+      handled.add(workloadId);
+    }
+    const rows = effectiveActivities(state).map((row) => {
+      if (!['W09', 'W10', 'W11'].includes(row.workload_id)) return { ...row };
+      if (handled.has(row.workload_id)) return { ...row };
+      return { ...row, units_per_month: Number(row.units_per_month) * 2, source: 'edit', edited: true };
+    });
+    return { ...state, activities: rows, power };
+  }
+  if (spec.kind === 'autonomous_model') {
+    const curated = routeByKey(spec.routeKey);
+    if (!curated) return state;
+    return {
+      ...state,
+      power: {
+        ...state.power,
+        autonomousModel: { provider: curated.provider, model: curated.model, regime: curated.regime, routeKey: curated.routeKey },
+        touched: { ...state.power.touched, model: true },
+      },
+    };
+  }
+  if (spec.kind === 'route') {
+    const curated = routeByKey(spec.routeKey);
+    if (!curated) return state;
+    return { ...state, route: { provider: curated.provider, model: curated.model, regime: curated.regime, routeKey: curated.routeKey } };
+  }
+  if (spec.kind === 'hosting') {
+    return { ...state, hosting: { ...state.hosting, id: spec.id, touched: true, ownershipOptIn: false } };
+  }
+  if (spec.kind === 'window') {
+    return {
+      ...state,
+      power: { ...state.power, priceWindow: spec.window, touched: { ...state.power.touched, window: true } },
+    };
+  }
+  return state;
+}
+
+export function whatIfs(state, result) {
+  if (!result) return [];
+  const list = [];
+  const modelNow = result.cost_usd.llm_api_expected;
+  const totalNow = result.cost_usd.total_monthly_expected;
+  const powerOn = powerEnabled(state);
+  const autoRows = (result.breakdown ?? []).filter((r) => ['W09', 'W10', 'W11'].includes(r.workload_id) && Number(r.units_per_month) > 0);
+  const add = (key, label, text, apply) => list.push({ key, label, text, apply });
+
+  if (autoRows.length) {
+    const doubledState = applyWhatIfState(state, { kind: 'double_autonomous' });
+    const doubled = computeResults(doubledState);
+    if (doubled.ok) {
+      add(
+        'double_autonomous',
+        'Double just your autonomous workload',
+        `Double just your autonomous workload. The estimated model bill rises from ${formatUsd(modelNow)} to about ${formatUsd(doubled.result.cost_usd.llm_api_expected)}, before any changes to other work or timing.`,
+        { kind: 'double_autonomous' },
+      );
+    }
+  }
+
+  if (autoRows.length && (state.route.provider !== 'deepseek' || state.route.regime !== 'off_peak')) {
+    const candidate = {
+      ...state,
+      power: { ...state.power, autonomousModel: { provider: 'deepseek', model: 'deepseek-flash', regime: 'off_peak', routeKey: 'deepseek-flash' }, enabled: true },
+    };
+    const computed = computeResults(candidate);
+    if (computed.ok) {
+      add(
+        'autonomous_offpeak',
+        'Run autonomous work on DeepSeek V4.1 Flash off-peak',
+        `Run autonomous work on DeepSeek V4.1 Flash off-peak: ${formatUsd(totalNow)} → ${formatUsd(computed.result.cost_usd.total_monthly_expected)} a month (same tokens held constant).`,
+        { kind: 'autonomous_model', routeKey: 'deepseek-flash' },
+      );
+    }
+  }
+
+  if (state.route.provider === 'deepseek' && state.route.regime !== 'off_peak') {
+    const candidate = { ...state, route: { provider: 'deepseek', model: 'deepseek-flash', regime: 'off_peak', routeKey: 'deepseek-flash' } };
+    const computed = computeResults(candidate);
+    if (computed.ok) {
+      add(
+        'all_offpeak',
+        'Move every job to DeepSeek off-peak hours',
+        `Move every job to DeepSeek off-peak hours: ${formatUsd(totalNow)} → ${formatUsd(computed.result.cost_usd.total_monthly_expected)} a month.`,
+        { kind: 'route', routeKey: 'deepseek-flash' },
+      );
+    }
+  }
+
+  const hostId = result.hosting_detail?.hosting_id;
+  if (hostId && !['CFG-01', 'CFG-02'].includes(hostId)) {
+    const candidate = { ...state, hosting: { ...state.hosting, id: 'CFG-02', touched: true, ownershipOptIn: false } };
+    const computed = computeResults(candidate);
+    if (computed.ok) {
+      add(
+        'cheaper_host',
+        'Move to the computer you already have',
+        `Move from ${hostingLabel(hostId)} to the computer you already have: ${formatUsd(totalNow)} → ${formatUsd(computed.result.cost_usd.total_monthly_expected)} a month.`,
+        { kind: 'hosting', id: 'CFG-02' },
+      );
+    }
+  }
+
+  if (powerOn && state.route.provider === 'deepseek' && (state.power?.priceWindow ?? 'off_peak') === 'off_peak') {
+    const candidate = { ...state, power: { ...state.power, priceWindow: 'mixed_uniform', enabled: true } };
+    const computed = computeResults(candidate);
+    if (computed.ok) {
+      add(
+        'all_offpeak_continuous',
+        'If workers ran through peak and off-peak all week',
+        `If your workers ran through peak and off-peak all week, this mix is about ${formatUsd(computed.result.cost_usd.total_monthly_expected)}/month including electricity (uniform weekly pricing assumption).`,
+        { kind: 'window', window: 'mixed_uniform' },
+      );
+    }
+  }
+
+  if (state.route.provider !== 'deepseek' && state.route.provider !== 'local') {
+    const candidate = { ...state, route: { provider: 'deepseek', model: 'deepseek-flash', regime: 'off_peak', routeKey: 'deepseek-flash' } };
+    const computed = computeResults(candidate);
+    if (computed.ok) {
+      add(
+        'cheaper_model',
+        'Run the same work on DeepSeek V4.1 Flash off-peak',
+        `Run the same work on DeepSeek V4.1 Flash off-peak: ${formatUsd(totalNow)} → ${formatUsd(computed.result.cost_usd.total_monthly_expected)} a month (same tokens held constant).`,
+        { kind: 'route', routeKey: 'deepseek-flash' },
+      );
+    }
+  }
+
+  return list;
+}
+
+export function whatIfHTML(state, result) {
+  const items = whatIfs(state, result).slice(0, 3);
+  if (!items.length) return '';
+  return items
+    .map(
+      (item) => `<div class="hc-whatif" data-hc-whatif-card="${esc(item.key)}">
+  <p class="hc-whatif-text">${esc(item.text)}</p>
+  <button type="button" class="hc-linkbtn" data-hc-whatif="${esc(item.key)}" data-hc-whatif-apply="${esc(JSON.stringify(item.apply))}">Apply · ${esc(item.label)}</button>
+</div>`,
+    )
+    .join('\n');
+}
+
+/* ---- Four dimension cards (COST · CAPACITY · CAPABILITY · INFRASTRUCTURE) */
+
+const WORKLOAD_CATEGORY = Object.freeze({
+  W01: 'C01', W02: 'C01',
+  W03: 'C02', W04: 'C03', W05: 'C04',
+  W06: 'C05', W07: 'C06', W08: 'C07',
+  W09: 'C08', W10: 'C08', W11: 'C09',
+  W12: 'C10', W13: 'C10',
+});
+
+const LAYER_LABEL = Object.freeze({
+  model: 'model capability',
+  provider_access: 'provider access',
+  capacity: 'capacity and rate limits',
+  framework: 'harness support',
+  none: '',
+});
+
+export function dominantWorkloadCategories(result, limit = 2) {
+  const totals = new Map();
+  for (const row of result?.breakdown ?? []) {
+    const cat = WORKLOAD_CATEGORY[row?.workload_id];
+    if (!cat) continue;
+    totals.set(cat, (totals.get(cat) ?? 0) + (Number(row.subtotal_expected_usd) || 0));
+  }
+  return [...totals.entries()]
+    .filter(([, amount]) => amount > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([workloadId, amount]) => {
+      const wl = DATASET.suitability.workloads.find((w) => w.workloadId === workloadId);
+      return { workloadId, name: wl?.name ?? workloadId, amount };
+    });
+}
+
+export function suitabilityOptionForRoute(route) {
+  if (!route) return null;
+  if (route.provider === 'local') return 'local-20-35b';
+  const exact = DATASET.models.find((m) => m.provider === route.provider && m.model === route.model && m.suitabilityOptionId);
+  if (exact) return exact.suitabilityOptionId;
+  const lower = String(route.model ?? '').toLowerCase();
+  const ci = DATASET.models.find(
+    (m) => m.provider === route.provider && String(m.model ?? '').toLowerCase() === lower && m.suitabilityOptionId,
+  );
+  return ci?.suitabilityOptionId ?? null;
+}
+
+function costCard(state, result) {
+  const c = result.cost_usd;
+  const total = c.total_monthly_expected || 0;
+  const model = c.llm_api_expected || 0;
+  const verdict = model < 10 ? 'Model costs under $10/month' : `Model costs about ${formatUsd(model)}/month`;
+  const elecShare = total > 0 ? c.electricity / total : 0;
+  const hostingShare = total > 0 ? (c.hosting || 0) / total : 0;
+  let support;
+  if (hostingShare >= 0.4) support = `Hosting is ${formatPct(hostingShare)} of your monthly bill.`;
+  else if (elecShare >= 0.25 && elecShare <= 0.45) support = 'Electricity is about a third of the total.';
+  else if ((c.supporting_services || 0) > 0) support = `Supporting services add ${formatUsd(c.supporting_services)} a month.`;
+  else support = `Electricity is ${formatUsd(c.electricity)} a month.`;
+
+  const rows = (result.breakdown ?? []).filter((r) => Number(r.units_per_month) > 0).sort((a, b) => b.subtotal_expected_usd - a.subtotal_expected_usd).slice(0, 3);
+  const levers = rows
+    .map((r) => `<li>${esc(activityLabel(r))} — ${esc(formatUsd(r.subtotal_expected_usd))} (${esc(formatPct(Number(r.share_of_model_bill) || 0))} of the model bill)</li>`)
+    .join('');
+  const detail = `<ul class="hc-dim-list">${levers}</ul>
+<p>Cache-hit share, the model you route high-volume work to, and whether a plan covers your conversations move the bill most. Time-of-day pricing on DeepSeek is at most +20.8%.</p>
+<p>Excluded: taxes, cache writes where the provider charges them, and quality differences beyond the capability verdict.</p>`;
+  return { key: 'cost', eyebrow: 'Cost', verdict, support, detail };
+}
+
+function capacityCard(state, result) {
+  const plan = state.subscription.enabled ? planById(state.subscription.planId) : null;
+  const workers = powerWorkers(state);
+  const workerRow = DATASET.workerBuckets.find((w) => w.key === workers);
+  const route = state.route ?? {};
+  const providerName = routeLabel(route);
+  const atRisk = routeByKey(route.routeKey)?.atRisk === true;
+  let verdict;
+  let support;
+  if (atRisk) {
+    verdict = 'Not a durable contract';
+    support = 'Third-party use of this plan may be restricted; keep an API key configured as a fallback.';
+  } else if (plan) {
+    verdict = 'May pause between usage windows';
+    support = 'Usage comes in 5-hour and weekly windows; long runs should pause and resume, or fall back to an API key.';
+  } else if (route.provider === 'deepseek') {
+    const elevated = ['5_9', '10plus'].includes(workers);
+    verdict = elevated && powerEnabled(state) ? 'Parallel workers may hit concurrency limits' : 'Likely sufficient';
+    support = elevated && powerEnabled(state)
+      ? 'DeepSeek publishes 2,500 concurrent requests for Flash; other rate limits are not published.'
+      : 'Other rate limits are not published. Estimate, not a guarantee.';
+  } else {
+    verdict = 'Limits not published by the provider';
+    support = `Per-model rate limits are not published by ${providerName}’s provider; check the console.`;
+  }
+  const planLines = DATASET.rateLimits
+    .filter((r) => (route.provider === 'deepseek' ? r.provider === 'deepseek' : r.provider === route.provider))
+    .slice(0, 4)
+    .map((r) => `<li>${esc(r.metric.replace(/_/g, ' '))}: ${esc(r.value ?? 'not published')} ${esc(r.unit ?? '')}${r.window ? ` · ${esc(r.window)}` : ''} (${esc(r.documentedStatus ?? 'unknown')})</li>`)
+    .join('');
+  const fallbackShare = Number(state.subscription?.fallbackShare ?? 0);
+  const fallbackModel = state.subscription?.fallbackModel ?? (plan ? DATASET.fallbackModels[plan.provider] : null);
+  const fallbackLine =
+    fallbackShare > 0 && fallbackModel
+      ? `<p>Fallback: about ${esc(formatPct(fallbackShare))} of work to ${esc(routeLabel(fallbackModel))} costs extra (engine blended).</p>`
+      : '';
+  const detail = `${planLines ? `<ul class="hc-dim-list">${planLines}</ul>` : ''}
+${plan ? '<p>This plan does not publish a fixed token allowance; capacity is not comparable to an API rate card.</p>' : ''}
+${fallbackLine}
+<p>Capacity verdicts use the research’s published limits only. Unknown limits stay unknown — never “likely sufficient”.</p>`;
+  return { key: 'capacity', eyebrow: 'Capacity', verdict, support, detail };
+}
+
+function capabilityCard(state, result) {
+  const optionId = suitabilityOptionForRoute(state.route);
+  const limit = powerEnabled(state) ? 3 : 2;
+  const cats = dominantWorkloadCategories(result, limit);
+  if (!optionId || !cats.length) {
+    return {
+      key: 'capability',
+      eyebrow: 'Capability',
+      verdict: 'Insufficient evidence',
+      support: 'Not validated for this work — test it on 10 of your own tasks before relying on it.',
+      detail: '<p>No capability study covers this route and workload combination in the research snapshot.</p>',
+    };
+  }
+  const matrix = DATASET.suitability.matrix[optionId] ?? {};
+  const cells = cats.map((c) => ({ ...c, cell: matrix[c.workloadId] ?? null })).filter((c) => c.cell);
+  if (!cells.length) {
+    return {
+      key: 'capability',
+      eyebrow: 'Capability',
+      verdict: 'Insufficient evidence',
+      support: 'Not validated for this work — test it on 10 of your own tasks before relying on it.',
+      detail: '<p>No capability cell exists for the dominant workload and this route.</p>',
+    };
+  }
+  const top = cells[0];
+  const label = top.cell.suitability;
+  let verdict;
+  if (label === 'Well suited' && top.workloadId === 'C01') verdict = 'Well suited to everyday tasks';
+  else if (label === 'Well suited') verdict = `Well suited to ${top.name.toLowerCase()}`;
+  else verdict = `${label} for ${top.name.toLowerCase()}`;
+  const layer = top.cell.constraintLayer ?? 'none';
+  const bits = [`${capitalize(top.cell.confidence ?? 'medium')} confidence`];
+  if (label === 'Adequate') bits.push('harder work may need a stronger model');
+  if (layer !== 'none' && LAYER_LABEL[layer]) bits.push(`binding limit: ${LAYER_LABEL[layer]}`);
+  const support = `${bits.join(' · ')}.`;
+  const detailRows = cells
+    .map(
+      (c) => `<li><strong>${esc(c.name)}</strong> — ${esc(c.cell.suitability)} · ${esc(c.cell.confidence)} confidence${
+        c.cell.constraintLayer && c.cell.constraintLayer !== 'none' ? ` · binding limit: ${esc(LAYER_LABEL[c.cell.constraintLayer] ?? c.cell.constraintLayer)}` : ''
+      }<br /><span class="hc-caption">${esc(c.cell.rationale ?? '')}</span></li>`,
+    )
+    .join('');
+  const insufficient = cells.some((c) => c.cell.suitability === 'Insufficient evidence')
+    ? '<p>Not validated for this work — test it on 10 of your own tasks before relying on it.</p>'
+    : '';
+  const detail = `<ul class="hc-dim-list">${detailRows}</ul>${insufficient}
+<p>This is a suitability judgement from dated evidence, not a numerical quality ranking. A pricing comparison holds tokens constant; it is not a benchmark.</p>`;
+  return { key: 'capability', eyebrow: 'Capability', verdict, support, detail };
+}
+
+function infrastructureCard(state, result) {
+  const hd = result.hosting_detail ?? {};
+  const hostId = hd.hosting_id ?? resolvedHostingId(state);
+  const row = hostingRow(hostId);
+  const home = ['CFG-01', 'CFG-02'].includes(hostId);
+  const hasScheduled = (result.breakdown ?? []).some((r) => ['W03', 'W04', 'W05'].includes(r.workload_id) && Number(r.units_per_month) > 0);
+  let verdict;
+  let support;
+  if (home) {
+    verdict = 'You probably don’t need new hardware';
+    support = hasScheduled ? 'Keep your computer on for scheduled tasks.' : 'Run the agent while you are at the machine.';
+  } else if (hostId === 'CFG-03' || hostId === 'CFG-06') {
+    verdict = 'Buying hardware only pays back over time';
+    support = hostId === 'CFG-03' ? '$899 upfront is about 37 months of a $24/month VPS.' : 'A local GPU rig does not pay back at single-user API spend.';
+  } else if (hostId === 'CFG-04') {
+    verdict = 'A small VPS is enough for light schedules';
+    support = '2 vCPU / 4 GB will not run browser automation comfortably.';
+  } else {
+    verdict = 'Hosting is the biggest line you can move';
+    support = `Hosting is ${formatUsd(hd.total_monthly_usd ?? 0)} a month.`;
+  }
+  const specs = row?.specs ?? {};
+  const detail = `<ul class="hc-dim-list">
+<li><strong>${esc(row?.configuration ?? hostId)}</strong></li>
+${specs.cpu ? `<li>CPU: ${esc(specs.cpu)}</li>` : ''}
+${specs.ram_gb != null ? `<li>RAM: ${esc(specs.ram_gb)} GB</li>` : ''}
+${specs.storage_measured ? `<li>${esc(specs.storage_measured)}</li>` : ''}
+${row?.parallelWorkerCapacity?.estimate ? `<li>Parallel workers: ${esc(row.parallelWorkerCapacity.estimate)}</li>` : ''}
+${row?.browserAutomation ? `<li>Browser automation: ${esc(row.browserAutomation)}</li>` : ''}
+</ul>
+<p>Upgrade path: more RAM and free disk space before more CPU; a GPU is irrelevant for remote API models. Disk: a busy agent produced 43 GB of state in 6–9 months.</p>`;
+  return { key: 'infrastructure', eyebrow: 'Infrastructure', verdict, support, detail };
+}
+
+function capitalize(value) {
+  const s = String(value ?? '');
+  return s ? s[0].toUpperCase() + s.slice(1) : s;
+}
+
+/** The four dimension cards in their fixed order (PRODUCT-SPEC §8.2). */
+export function dimensionCards(state, result) {
+  if (!result) return [];
+  return [costCard(state, result), capacityCard(state, result), capabilityCard(state, result), infrastructureCard(state, result)];
+}
+
+export function dimensionCardsHTML(state, result) {
+  if (!result) return '';
+  const cards = dimensionCards(state, result);
+  return `<div class="hc-dims" data-hc-dims>
+${cards
+  .map(
+    (card) => `<details class="hc-dim" data-hc-dim="${esc(card.key)}">
+  <summary class="hc-dim-summary">
+    <span class="hc-dim-eyebrow">${esc(card.eyebrow)}</span>
+    <span class="hc-dim-verdict">${esc(card.verdict)}</span>
+    <span class="hc-dim-support">${esc(card.support)}</span>
+  </summary>
+  <div class="hc-dim-body">${card.detail}</div>
+</details>`,
+  )
+  .join('\n')}
+</div>`;
+}
+
+/* ---- Comparisons: V2 configurations, V3 model routes -------------------- */
+
+function compareRowHTML(title, sub, total, range, label, rows, isCurrent) {
+  const rowLine = (key, value) => `<div class="hc-cmp-row"><span class="hc-cmp-key">${esc(key)}</span><span class="hc-cmp-val">${esc(value)}</span></div>`;
+  return `<div class="hc-cmp-card${isCurrent ? ' is-current' : ''}">
+  <p class="hc-eyebrow">${esc(title)}${isCurrent ? ' · Current setup' : ''}</p>
+  <p class="hc-cmp-sub">${esc(sub)}</p>
+  <p class="hc-cmp-amount">${esc(formatUsd(total))}<span class="hc-stat-unit">/mo</span></p>
+  <p class="hc-cmp-range">${esc(formatUsdRange(range.low, range.high))}</p>
+  <p class="hc-cmp-label">${esc(label)}</p>
+  ${rows.map(([k, v]) => rowLine(k, v)).join('\n')}
+</div>`;
+}
+
+function oneLineDimensions(state, result) {
+  const cards = dimensionCards(state, result);
+  const cost = cards.find((c) => c.key === 'cost');
+  const capacity = cards.find((c) => c.key === 'capacity');
+  const capability = cards.find((c) => c.key === 'capability');
+  const infra = cards.find((c) => c.key === 'infrastructure');
+  return [
+    ['Cost', cost?.verdict ?? ''],
+    ['Capacity', capacity?.verdict ?? ''],
+    ['Capability', capability?.verdict ?? ''],
+    ['Infrastructure', infra?.verdict ?? ''],
+  ];
+}
+
+/** Compare cards for V2 (configurations) and V3 (model routes). */
+export function compareCards(state, result) {
+  if (!result) return [];
+  const powerOn = powerEnabled(state);
+  if (powerOn) return compareRouteCards(state, result);
+  const cards = [];
+  const host = hostingShortLabel(result.hosting_detail?.hosting_id ?? resolvedHostingId(state));
+  const totalNow = result.cost_usd.total_monthly_expected;
+  cards.push({
+    key: 'current',
+    current: true,
+    title: `${routeLabel(state.route)} · API`,
+    sub: `Your ${profileLabel(state.profile).toLowerCase()}, with typical usage and the same computer. Only the way you pay for the model changes.`,
+    total: totalNow,
+    range: result.range_usd,
+    label: `Estimate · ${routeSubLabel(state.route)}`,
+    rows: oneLineDimensions(state, result),
+  });
+
+  // Subscription comparison: current plan, or Plus when it pays for itself.
+  const plusPlanId = state.subscription.planId ?? 'openai-plus-plan';
+  const plusState = {
+    ...state,
+    subscription: { ...state.subscription, enabled: true, planId: plusPlanId, alreadyPaid: true },
+  };
+  const plus = computeResults(plusState);
+  if (plus.ok) {
+    const plan = planById(plusPlanId);
+    const price = plan?.monthlyPriceUsd ?? 0;
+    const interactive = plus.result.cost_usd.interactive_api_equivalent ?? 0;
+    const show = state.subscription.enabled || interactive >= price;
+    if (show && plan) {
+      cards.push({
+        key: 'subscription',
+        title: `${planLabel(plan)} + ${routeLabel(state.route)}`,
+        sub: 'Conditional estimate · if the plan covers conversations',
+        total: plus.result.cost_usd.total_monthly_expected,
+        range: plus.result.range_usd,
+        label: `Conditional · ${formatUsdExact(plus.result.cost_usd.incremental_monthly_expected)} extra if already paid`,
+        rows: [
+          ['Cost', `${formatUsdExact(plus.result.cost_usd.incremental_monthly_expected)} extra if already paid`],
+          ['Capacity', 'Plan limits may pause conversations'],
+          ['Capability', 'Premium conversation model'],
+          ['Infrastructure', host],
+        ],
+      });
+    }
+  }
+
+  // Premium repricing on the identical workload (HYPOTHETICAL).
+  const routes = [
+    { provider: 'openai', model: 'gpt-6.2-sol', regime: 'standard' },
+    { provider: 'anthropic', model: 'claude-sonnet-5-6', regime: 'standard' },
+  ];
+  try {
+    const comparison = compareModelRoutes(computeResults(state).config, routes, DATASET);
+    comparison.rows.forEach((row, i) => {
+      const route = routes[i];
+      cards.push({
+        key: `premium-${route.model}`,
+        title: `${routeLabel({ provider: route.provider, model: route.model, regime: route.regime })} · API`,
+        sub: 'Hypothetical constant-token repricing; not a performance comparison.',
+        total: row.result.cost_usd.total_monthly_expected,
+        range: row.result.range_usd,
+        label: row.hypothetical ? 'HYPOTHETICAL · same token usage' : 'ESTIMATE',
+        rows: [
+          ['Cost', `About ${formatUsd(Math.max(0, row.result.cost_usd.total_monthly_expected - totalNow))} more than ${routeLabel(state.route)}`],
+          ['Capacity', route.provider === 'openai' ? 'Depends on API tier limits' : 'Limits not published by the provider'],
+          ['Capability', 'Well suited; premium reasoning'],
+          ['Infrastructure', host],
+        ],
+      });
+    });
+  } catch {
+    /* premium repricing omitted when a route cannot be priced */
+  }
+  return cards;
+}
+
+function compareRouteCards(state, result) {
+  const cards = [];
+  const host = hostingShortLabel(result.hosting_detail?.hosting_id ?? resolvedHostingId(state));
+  const windowKey = state.power?.priceWindow ?? 'off_peak';
+  const windowRow = DATASET.peakModes.find((m) => m.key === windowKey);
+
+  cards.push({
+    key: 'current',
+    current: true,
+    title: `${routeLabel(state.route)} · API`,
+    sub: windowRow?.subLine ?? 'Off-peak reference. Long jobs may cross surge windows.',
+    total: result.cost_usd.total_monthly_expected,
+    range: result.range_usd,
+    label: 'Estimate · same workload and host',
+    rows: oneDimensionLines(state, result),
+  });
+
+  if (state.route.provider === 'deepseek' && windowKey !== 'mixed_uniform') {
+    const mixed = computeResults({ ...state, power: { ...state.power, priceWindow: 'mixed_uniform', enabled: true } });
+    if (mixed.ok) {
+      cards.push({
+        key: 'deepseek-mixed',
+        title: 'DeepSeek · mixed hours',
+        sub: 'Uniform weekly peak/off-peak exposure.',
+        total: mixed.result.cost_usd.total_monthly_expected,
+        range: mixed.result.range_usd,
+        label: 'Estimate · same tokens spread evenly across the week',
+        rows: oneDimensionLines(mixed.state, mixed.result),
+      });
+    }
+  }
+
+  // Cheapest other flash route with Adequate / Well suited for the dominant workload.
+  const cats = dominantWorkloadCategories(result, 1);
+  const topCat = cats[0]?.workloadId ?? 'C08';
+  const flashRoute = DATASET.curatedRoutes.find((r) => r.routeKey === 'gpt-6-luna');
+  if (flashRoute && flashRoute.routeKey !== state.route.routeKey) {
+    const optionId = suitabilityOptionForRoute(flashRoute);
+    const cell = optionId ? DATASET.suitability.matrix[optionId]?.[topCat] : null;
+    if (cell && ['Adequate', 'Well suited'].includes(cell.suitability)) {
+      const candidate = { ...state, route: { provider: flashRoute.provider, model: flashRoute.model, regime: flashRoute.regime, routeKey: flashRoute.routeKey } };
+      const computed = computeResults(candidate);
+      if (computed.ok) {
+        cards.push({
+          key: 'gpt-6-luna',
+          title: `${flashRoute.label} · API`,
+          sub: 'Routine work may fit; complex autonomous tasks need testing.',
+          total: computed.result.cost_usd.total_monthly_expected,
+          range: computed.result.range_usd,
+          label: 'HYPOTHETICAL · same token usage',
+          rows: oneDimensionLines(state, computed.result),
+        });
+      }
+    }
+  }
+
+  // Plan + API for autonomous work.
+  const planId = state.subscription.planId ?? 'openai-pro-plan';
+  const plan = planById(planId);
+  if (plan) {
+    const candidate = { ...state, subscription: { ...state.subscription, enabled: true, planId, alreadyPaid: true } };
+    const computed = computeResults(candidate);
+    if (computed.ok) {
+      cards.push({
+        key: 'plan',
+        title: `${planLabel(plan)} + ${routeLabel(state.route)}`,
+        sub: 'If plan covers conversations; autonomous work remains on API.',
+        total: computed.result.cost_usd.total_monthly_expected,
+        range: computed.result.range_usd,
+        label: 'Conditional estimate · plan allowance unverified',
+        rows: oneDimensionLines(candidate, computed.result),
+      });
+    }
+  }
+
+  // Premium repricing on the identical workload.
+  try {
+    const comparison = compareModelRoutes(computeResults(state).config, [{ provider: 'openai', model: 'gpt-6.2-sol', regime: 'standard' }], DATASET);
+    const row = comparison.rows[0];
+    if (row) {
+      cards.push({
+        key: 'premium',
+        title: 'GPT-6.2 Sol · API',
+        sub: 'Hypothetical constant-token repricing; not a performance comparison.',
+        total: row.result.cost_usd.total_monthly_expected,
+        range: row.result.range_usd,
+        label: 'HYPOTHETICAL · same token usage',
+        rows: oneDimensionLines(state, row.result),
+      });
+    }
+  } catch {
+    /* omitted when unpriced */
+  }
+  return cards;
+}
+
+function oneDimensionLines(state, result) {
+  const cards = dimensionCards(state, result);
+  return [
+    ['Cost', cards.find((c) => c.key === 'cost')?.verdict ?? ''],
+    ['Capacity', cards.find((c) => c.key === 'capacity')?.verdict ?? ''],
+    ['Capability', cards.find((c) => c.key === 'capability')?.verdict ?? ''],
+    ['Infrastructure', cards.find((c) => c.key === 'infrastructure')?.verdict ?? ''],
+  ];
+}
+
+/** Heading + deck for the compare section (V2 configurations / V3 model routes). */
+export function compareIntro(state, result) {
+  if (!result) return { heading: 'Compare configurations', deck: '' };
+  if (powerEnabled(state)) {
+    const host = hostingShortLabel(result.hosting_detail?.hosting_id ?? resolvedHostingId(state));
+    return {
+      heading: 'Compare model routes',
+      deck: `${harnessLabel(state.harness)} · ${profileLabel(state.profile)} · same workload and ${host.toLowerCase()}. Costs include estimated electricity.`,
+    };
+  }
+  return {
+    heading: 'Compare configurations',
+    deck: `Your ${profileLabel(state.profile).toLowerCase()}, with typical usage and the same computer. Only the way you pay for the model changes.`,
+  };
+}
+
+export function compareHTML(state, result) {
+  if (!result) return '';
+  const cards = compareCards(state, result);
+  if (!cards.length) return '';
+  const powerOn = powerEnabled(state);
+  const body = cards
+    .map((card) =>
+      compareRowHTML(
+        card.title,
+        card.sub,
+        card.total,
+        card.range,
+        card.label,
+        card.rows,
+        card.current === true,
+      ),
+    )
+    .join('\n');
+  return `<div class="hc-cmp-grid" data-hc-compare-grid>
+${body}
+</div>
+${cards.length === 1 ? '<p class="hc-caption">We only have one priced route for this setup.</p>' : ''}
+<p class="hc-callout hc-callout-purple">${
+    powerOn
+      ? 'For long autonomous work, rate limits and completion quality matter as much as price. An inexpensive attempt that fails can cost more than a successful premium attempt.'
+      : 'Price isn’t the whole story. A stronger model may finish complex work with fewer attempts. The best route depends on the task.'
+  }</p>
+<p class="hc-caption">Estimates use dated list prices; actual token usage may differ. Premium comparison excludes additional cache-write fees. No row is marked “best”. Checked ${esc(formatDateLabel(provenanceInfo().pricingVerifiedAt))}.</p>`;
+}
+
 /* ---- FAQ (shared verbatim with FAQPage JSON-LD) ------------------------- */
 
 export const FAQ_ENTRIES = Object.freeze([
@@ -1719,6 +3705,8 @@ ${costLinesHTML(state, result)}
 </div>
 ${warningsHTML(state, result)}
 ${usageBoxHTML(state, result)}
+<h3 class="hc-h3" id="hc-fit-heading">Is this setup a good fit?</h3>
+${dimensionCardsHTML(state, result)}
 ${provenanceHTML()}`;
 }
 

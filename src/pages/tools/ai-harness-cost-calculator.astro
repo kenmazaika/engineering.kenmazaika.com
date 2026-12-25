@@ -9,8 +9,12 @@ import {
 	assumptionsTableHTML,
 	backgroundOptionsHTML,
 	breakdownHTML,
+	busyMonthHTML,
+	capacityPanelHTML,
+	compareHTML,
 	computeResults,
 	defaultState,
+	dimensionCardsHTML,
 	editorDeck,
 	editorFootHTML,
 	editorHeaderHTML,
@@ -29,6 +33,7 @@ import {
 	intensityHTML,
 	planOptionsHTML,
 	planRowsHTML,
+	powerSwitchHTML,
 	provenanceInfo,
 	profileAnchorRows,
 	profileAnchorsTableHTML,
@@ -41,6 +46,7 @@ import {
 	routeRowsHTML,
 	routeSummaryText,
 	scheduledCostLine,
+	v3WorkHTML,
 	BACKGROUND_DISPLAY,
 } from '../../lib/harness-cost-ui.js';
 import { HARNESS_COST_DATASET } from '../../lib/harness-cost-data.js';
@@ -313,6 +319,11 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 							<div data-hc-sub-details></div>
 						</div>
 
+						<!-- Power-user switch (V3 trigger) -->
+						<div class="hc-power-block" data-hc-power-switch>
+							<span set:html={disable(powerSwitchHTML(state))} />
+						</div>
+
 						<!-- CTA -->
 						<p class="hc-cta-wrap">
 							<a class="hc-btn hc-btn-primary hc-cta" href="#your-monthly-cost" data-hc-cta>See monthly cost</a>
@@ -340,6 +351,19 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 							<div data-hc-assumptions set:html={assumptionsTableHTML(state)}></div>
 						</details>
 					</section>
+
+					<!-- ── V3 power-user sections (rendered only in power mode) ─── -->
+					<div data-hc-v3="work"></div>
+					<div data-hc-v3="busy"></div>
+
+					<!-- ── Compare configurations / model routes ────────────────── -->
+					<section class="hc-section" id="compare" aria-labelledby="hc-compare-heading">
+						<h2 class="hc-h2" id="hc-compare-heading" tabindex="-1" data-hc-compare-heading>Compare configurations</h2>
+						<p class="hc-deck" data-hc-compare-deck>Your personal assistant, with typical usage and the same computer. Only the way you pay for the model changes.</p>
+						<div data-hc-compare set:html={compareHTML(state, result)}></div>
+					</section>
+
+					<div data-hc-v3="capacity"></div>
 
 					<!-- ── Limits & limitations ─────────────────────────────────── -->
 					<section class="hc-section hc-limits" id="limitations" aria-labelledby="hc-limits-heading">
@@ -679,6 +703,7 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 		intensityHTML,
 		normalizeState,
 		planRowsHTML,
+		powerSwitchHTML,
 		profileChipsHTML,
 		profileSubtitle,
 		resolvedFrequenciesSummary,
@@ -689,13 +714,24 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 		scheduledCostLine,
 		assumptionsTableHTML,
 		breakdownHTML,
+		busyMonthHTML,
+		capacityPanelHTML,
+		compareHTML,
+		compareIntro,
+		v3WorkHTML,
 		INTENSITY_ASSUMPTION_COPY,
 		routeByKey,
 		subscriptionDetailsHTML,
 		effectiveActivities,
 		baseActivities,
 		unitsForFrequencyBand,
+		presetWorkloadUnits,
+		sprintWorkloadIdForSize,
+		applyWhatIfState,
 	} from '../../lib/harness-cost-ui.js';
+	import { HARNESS_COST_DATASET } from '../../lib/harness-cost-data.js';
+
+	const DATASET = HARNESS_COST_DATASET;
 
 	const STORAGE_KEY = 'nfdl.harness.state.v1';
 	const root = document.querySelector('[data-hc-root]');
@@ -730,6 +766,13 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			results: q('[data-hc-results]'),
 			breakdown: q('[data-hc-breakdown]'),
 			assumptions: q('[data-hc-assumptions]'),
+			powerSwitch: q('[data-hc-power-switch]'),
+			v3Work: q('[data-hc-v3="work"]'),
+			v3Busy: q('[data-hc-v3="busy"]'),
+			v3Capacity: q('[data-hc-v3="capacity"]'),
+			compare: q('[data-hc-compare]'),
+			compareHeading: q('[data-hc-compare-heading]'),
+			compareDeck: q('[data-hc-compare-deck]'),
 			notice: q('[data-hc-notice]'),
 			copyStatus: q('[data-hc-copy-status]'),
 			subscription: q('#hc-subscription'),
@@ -743,7 +786,6 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 		let computed = computeResults(state, { referenceMs: Date.now() });
 		let previews = [];
 		let firstRender = true;
-
 		// Enable every control now that the script is running.
 		scope.querySelectorAll('input, select, button').forEach((el) => {
 			if (el.hasAttribute('disabled') && el.type !== 'submit') el.disabled = false;
@@ -752,12 +794,15 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 
 		// ---- Render -------------------------------------------------------
 		function render() {
-			computed = computeResults(state, { referenceMs: Date.now() });
+			const renderOptions = { referenceMs: Date.now() };
+			computed = computeResults(state, renderOptions);
 			const result = computed.result;
 			previews = result ? routePreviews(state) : [];
 
 			const focusSnap = captureFocus();
 			const activePanel = document.activeElement?.closest?.('[data-hc-panel]')?.id ?? null;
+			const scheduleOpen = scope.querySelector('[data-hc-schedule-details]')?.open === true;
+			const advOpen = scope.querySelector('#advanced-assumptions')?.open === true;
 
 			if (regions.harness) setHTML(regions.harness, harnessHTML(state));
 			if (regions.harnessNote) regions.harnessNote.textContent = harnessNote(state);
@@ -806,6 +851,19 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			}
 			if (regions.breakdown) setHTML(regions.breakdown, result ? breakdownHTML(state, result) : '');
 			if (regions.assumptions) setHTML(regions.assumptions, assumptionsTableHTML(state));
+
+			// ---- V3 power-user sections (rendered only in power mode) -----
+			const powerOn = computed.effective?.power?.enabled === true;
+			if (regions.powerSwitch) setHTML(regions.powerSwitch, powerSwitchHTML(state));
+			if (regions.v3Work) regions.v3Work.innerHTML = powerOn && result ? v3WorkHTML(state, result, renderOptions) : '';
+			if (regions.v3Busy) regions.v3Busy.innerHTML = powerOn && result ? busyMonthHTML(state, result, renderOptions) : '';
+			if (regions.v3Capacity) regions.v3Capacity.innerHTML = powerOn && result ? capacityPanelHTML(state, result, renderOptions) : '';
+			if (scheduleOpen) scope.querySelector('[data-hc-schedule-details]')?.setAttribute('open', '');
+			if (advOpen) scope.querySelector('#advanced-assumptions')?.setAttribute('open', '');
+			if (regions.compare) setHTML(regions.compare, result ? compareHTML(state, result) : '');
+			const intro = compareIntro(state, result);
+			if (regions.compareHeading) regions.compareHeading.textContent = intro.heading;
+			if (regions.compareDeck) regions.compareDeck.textContent = intro.deck;
 
 			const notices = [...new Set([...(state.notices ?? []), ...(computed.ok ? [] : ['We couldn’t calculate that combination — showing the last valid setup.'])])];
 			if (regions.notice) {
@@ -950,10 +1008,285 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			} else if (field === 'ownership') {
 				state = { ...state, hosting: { ...state.hosting, ownershipOptIn: Boolean(value) } };
 				analytics('harness_cost_change', 'ownership', value ? 'on' : 'off');
+			} else if (field === 'power-switch') {
+				state = { ...state, power: { ...state.power, explicit: Boolean(value) } };
+				analytics('harness_cost_power_toggle', 'state', value ? 'on' : 'off');
+			} else if (field === 'pq-hours') {
+				const queue = { ...state.power.queue };
+				const touched = { ...state.power.touched };
+				if (value === '') {
+					queue.hoursBucket = null;
+					queue.hours = null;
+					touched.queue = false;
+				} else if (value === 'custom') {
+					queue.hoursBucket = null;
+					queue.hours = queue.hours ?? 9;
+					touched.queue = true;
+				} else {
+					queue.hoursBucket = value;
+					queue.hours = null;
+					touched.queue = true;
+				}
+				state = { ...state, power: { ...state.power, queue, touched } };
+				analytics('harness_cost_change', 'queue-hours', value || 'profile');
+			} else if (field === 'pq-days' || field === 'pq-fill') {
+				const queue = { ...state.power.queue };
+				if (field === 'pq-days') queue.daysPerWeek = Number(value);
+				else queue.fill = value;
+				const active = queue.hoursBucket != null || queue.hours != null;
+				const touched = { ...state.power.touched, queue: active ? true : state.power.touched.queue };
+				state = { ...state, power: { ...state.power, queue, touched } };
+				analytics('harness_cost_change', field, value);
+			} else if (field === 'pq-custom') {
+				const n = Number(value);
+				if (value !== '' && (!Number.isFinite(n) || n < 1 || n > 24)) return invalidField(target, 'Enter a number between 1 and 24.');
+				const queue = { ...state.power.queue, hours: value === '' ? state.power.queue.hours : n, hoursBucket: null };
+				const touched = { ...state.power.touched, queue: queue.hours != null };
+				state = { ...state, power: { ...state.power, queue, touched } };
+				analytics('harness_cost_change', 'queue-hours-custom', String(value));
+			} else if (field === 'pr-freq') {
+				const projects = { ...state.power.projects };
+				const touched = { ...state.power.touched };
+				if (value === '') {
+					projects.frequency = null;
+					touched.projects = false;
+				} else if (value === 'custom') {
+					projects.frequency = projects.frequency ?? 0;
+					touched.projects = true;
+				} else {
+					const row = DATASET.sprintOptions.projectFrequencies.find((f) => f.key === value);
+					projects.frequency = row ? row.unitsPerMonth : null;
+					touched.projects = true;
+				}
+				state = { ...state, power: { ...state.power, projects, touched } };
+				analytics('harness_cost_change', 'projects', value || 'profile');
+			} else if (field === 'pr-custom') {
+				const n = Number(value);
+				if (value !== '' && (!Number.isFinite(n) || n < 0 || n > 200)) return invalidField(target, 'Enter a number between 0 and 200.');
+				const projects = { ...state.power.projects, frequency: value === '' ? null : n };
+				const touched = { ...state.power.touched, projects: value !== '' };
+				state = { ...state, power: { ...state.power, projects, touched } };
+				analytics('harness_cost_change', 'projects-custom', String(value));
+			} else if (field === 'sp-kind') {
+				state = { ...state, power: { ...state.power, sprint: { ...state.power.sprint, kind: value } } };
+				analytics('harness_cost_change', 'sprint-kind', value);
+			} else if (field === 'sp-size') {
+				const workloadId = sprintWorkloadIdForSize(value);
+				const frequency = presetWorkloadUnits(state.profile, workloadId);
+				state = {
+					...state,
+					power: {
+						...state.power,
+						sprint: { ...state.power.sprint, size: value, frequency, frequencyKey: 'custom' },
+						touched: { ...state.power.touched, sprint: true },
+					},
+				};
+				analytics('harness_cost_change', 'sprint-size', value);
+			} else if (field === 'sp-duration') {
+				const row = DATASET.sprintOptions.durationsHours.find((d) => d.key === value);
+				state = {
+					...state,
+					power: { ...state.power, sprint: { ...state.power.sprint, durationKey: value, durationHours: row?.hours ?? state.power.sprint.durationHours } },
+				};
+				analytics('harness_cost_change', 'sprint-duration', value);
+			} else if (field === 'sp-freq') {
+				const touched = { ...state.power.touched, sprint: true };
+				if (value === 'custom') {
+					state = { ...state, power: { ...state.power, sprint: { ...state.power.sprint, frequencyKey: 'custom', frequency: state.power.sprint.frequency ?? 1.3 }, touched } };
+				} else {
+					const row = DATASET.sprintOptions.frequencies.find((f) => f.key === value);
+					state = { ...state, power: { ...state.power, sprint: { ...state.power.sprint, frequencyKey: value, frequency: row ? row.unitsPerMonth : 0 }, touched } };
+				}
+				analytics('harness_cost_change', 'sprint-frequency', value);
+			} else if (field === 'sp-custom') {
+				const n = Number(value);
+				if (value !== '' && (!Number.isFinite(n) || n < 0 || n > 100)) return invalidField(target, 'Enter a number between 0 and 100.');
+				const touched = { ...state.power.touched, sprint: true };
+				state = { ...state, power: { ...state.power, sprint: { ...state.power.sprint, frequencyKey: 'custom', frequency: value === '' ? 0 : n }, touched } };
+				analytics('harness_cost_change', 'sprint-frequency-custom', String(value));
+			} else if (field === 'workers') {
+				state = {
+					...state,
+					power: { ...state.power, workers: value, touched: { ...state.power.touched, workers: true } },
+				};
+				analytics('harness_cost_change', 'workers', value);
+			} else if (field === 'auto-on') {
+				const on = Boolean(value);
+				let autonomousModel = null;
+				if (on) {
+					const preferred = state.route.provider === 'deepseek' ? 'gpt-6-luna' : 'deepseek-flash';
+					const curated = routeByKey(state.power.autonomousModel?.routeKey ?? preferred) ?? routeByKey(preferred);
+					autonomousModel = curated
+						? { provider: curated.provider, model: curated.model, regime: curated.regime, routeKey: curated.routeKey }
+						: null;
+				}
+				state = {
+					...state,
+					power: { ...state.power, autonomousModel, touched: { ...state.power.touched, model: true } },
+				};
+				analytics('harness_cost_change', 'autonomous-model-on', on ? 'on' : 'off');
+			} else if (field === 'auto-model') {
+				const curated = routeByKey(value);
+				state = {
+					...state,
+					power: {
+						...state.power,
+						autonomousModel: curated
+							? { provider: curated.provider, model: curated.model, regime: curated.regime, routeKey: curated.routeKey }
+							: null,
+						touched: { ...state.power.touched, model: true },
+					},
+				};
+				analytics('harness_cost_change', 'autonomous-model', value || 'same');
+			} else if (field === 'window') {
+				state = {
+					...state,
+					power: { ...state.power, priceWindow: value, touched: { ...state.power.touched, window: true } },
+				};
+				analytics('harness_cost_change', 'price-window', value);
+			} else if (field === 'sd-weekday' || field === 'sd-time' || field === 'sd-tz' || field === 'sd-dur') {
+				const schedule = { ...state.power.schedule };
+				if (field === 'sd-weekday') schedule.weekday = Number(value);
+				if (field === 'sd-time') schedule.time = value;
+				if (field === 'sd-tz') schedule.timeZone = value;
+				if (field === 'sd-dur') {
+					const n = Number(value);
+					if (value !== '' && (!Number.isFinite(n) || n < 1 || n > 336)) return invalidField(target, 'Choose a duration between 1 and 336 hours.');
+					schedule.durationHours = value === '' ? schedule.durationHours : n;
+				}
+				state = {
+					...state,
+					power: {
+						...state.power,
+						schedule,
+						priceWindow: 'schedule',
+						touched: { ...state.power.touched, window: true },
+					},
+				};
+				analytics('harness_cost_change', field, value);
+			} else if (field === 'month') {
+				state = { ...state, view: { ...state.view, scenario: value === 'busy' ? 'busy' : 'typical' } };
+				analytics('harness_cost_change', 'scenario', value);
+			} else if (field === 'adv-on') {
+				const on = Boolean(value);
+				state = { ...state, advanced: { ...state.advanced, enabled: on } };
+				analytics('harness_cost_advanced_change', 'field', 'enabled');
+			} else if (field === 'adv-reliability') {
+				state = {
+					...state,
+					advanced: { ...state.advanced, reliability: value, touched: { ...state.advanced.touched, reliability: true } },
+				};
+				analytics('harness_cost_advanced_change', 'field', 'reliability');
+			} else if (field === 'adv-cache') {
+				const touched = { ...state.advanced.touched, cacheShare: value !== '' };
+				const n = Number(value) / 100;
+				if (value !== '' && (!Number.isFinite(n) || n < 0.9 || n > 0.99)) return invalidField(target, 'Enter a cache-hit rate between 90 and 99%.');
+				state = { ...state, advanced: { ...state.advanced, cacheShareOverride: value === '' ? null : n, touched } };
+				analytics('harness_cost_advanced_change', 'field', 'cache_share');
+			} else if (field === 'adv-cachewrite') {
+				const n = Number(value) / 100;
+				if (value !== '' && (!Number.isFinite(n) || n < 0 || n > 1)) return invalidField(target, 'Enter a share between 0 and 100%.');
+				state = { ...state, advanced: { ...state.advanced, cacheWriteShare: value === '' ? 0 : n, touched: { ...state.advanced.touched, cacheWrite: true } } };
+				analytics('harness_cost_advanced_change', 'field', 'cache_write');
+			} else if (field === 'adv-tokenmult') {
+				const n = Number(value);
+				if (value !== '' && (!Number.isFinite(n) || n < 0.5 || n > 2)) return invalidField(target, 'Enter a multiplier between 0.5 and 2.0.');
+				state = { ...state, advanced: { ...state.advanced, tokenMultiplier: value === '' ? 1 : n, touched: { ...state.advanced.touched, tokenMultiplier: true } } };
+				analytics('harness_cost_advanced_change', 'field', 'token_multiplier');
+			} else if (field === 'adv-watts') {
+				const n = Number(value);
+				if (value !== '' && (!Number.isFinite(n) || n < 0)) return invalidField(target, 'Enter a wattage of 0 or more.');
+				state = {
+					...state,
+					hosting: { ...state.hosting, wattsOverride: value === '' ? null : n },
+					advanced: { ...state.advanced, touched: { ...state.advanced.touched, electricity: true } },
+				};
+				analytics('harness_cost_advanced_change', 'field', 'watts');
+			} else if (field === 'adv-elec') {
+				const n = Number(value);
+				if (value !== '' && (!Number.isFinite(n) || n < 0)) return invalidField(target, 'Enter a dollar amount of 0 or more.');
+				state = {
+					...state,
+					hosting: { ...state.hosting, electricityOverrideUsd: value === '' ? null : n },
+					advanced: { ...state.advanced, touched: { ...state.advanced.touched, electricity: true } },
+				};
+				analytics('harness_cost_advanced_change', 'field', 'electricity');
+			} else if (field === 'adv-own') {
+				state = {
+					...state,
+					hosting: { ...state.hosting, ownershipOptIn: Boolean(value) },
+					advanced: { ...state.advanced, touched: { ...state.advanced.touched, ownership: Boolean(value) } },
+				};
+				analytics('harness_cost_advanced_change', 'field', 'ownership');
+			} else if (field === 'adv-supporting') {
+				const supporting = { ...state.supporting, mode: value };
+				if (value === 'explicit' && !supporting.volumes) {
+					const defaults = DATASET.supporting.defaults.find((d) => d.profile_id === state.profile) ?? DATASET.supporting.defaults[0] ?? {};
+					supporting.volumes = {
+						search_calls: defaults.web_search_calls_per_month ?? 0,
+						extract_calls: defaults.web_extract_calls_per_month ?? 0,
+						images: defaults.image_generations_per_month ?? 0,
+						browser_hours: defaults.cloud_browser_hours_per_month ?? 0,
+						embedding_tokens: defaults.embedding_tokens_per_month ?? 0,
+					};
+				}
+				state = { ...state, supporting, advanced: { ...state.advanced, touched: { ...state.advanced.touched, supporting: true } } };
+				analytics('harness_cost_advanced_change', 'field', 'supporting_mode');
+			} else if (field.startsWith('adv-vol-')) {
+				const key = field.slice('adv-vol-'.length);
+				const n = Number(value);
+				if (value !== '' && (!Number.isFinite(n) || n < 0)) return invalidField(target, 'Enter a number of 0 or more.');
+				const volumes = { ...(state.supporting.volumes ?? {}), [key]: value === '' ? 0 : n };
+				state = {
+					...state,
+					supporting: { ...state.supporting, mode: 'explicit', volumes },
+					advanced: { ...state.advanced, touched: { ...state.advanced.touched, supporting: true } },
+				};
+				analytics('harness_cost_advanced_change', 'field', 'supporting_volume');
+			} else if (field === 'adv-allow') {
+				state = {
+					...state,
+					supporting: { ...state.supporting, includeFreeAllowances: Boolean(value) },
+					advanced: { ...state.advanced, touched: { ...state.advanced.touched, supporting: true } },
+				};
+				analytics('harness_cost_advanced_change', 'field', 'supporting_allowances');
+			} else if (field === 'fallback-share') {
+				if (value === 'custom') {
+					state = { ...state, subscription: { ...state.subscription, fallbackShare: state.subscription.fallbackShare || 0.02 } };
+				} else {
+					state = { ...state, subscription: { ...state.subscription, fallbackShare: Number(value) } };
+				}
+				analytics('harness_cost_change', 'fallback-share', value);
+			} else if (field === 'fallback-custom') {
+				const n = Number(value) / 100;
+				if (value !== '' && (!Number.isFinite(n) || n < 0 || n > 1)) return invalidField(target, 'Enter a share between 0 and 100%.');
+				state = { ...state, subscription: { ...state.subscription, fallbackShare: value === '' ? 0 : n } };
+				analytics('harness_cost_change', 'fallback-share-custom', String(value));
+			} else if (field === 'fallback-model') {
+				const curated = routeByKey(value);
+				state = {
+					...state,
+					subscription: {
+						...state.subscription,
+						fallbackModel: curated
+							? { provider: curated.provider, model: curated.model, regime: curated.regime, routeKey: curated.routeKey }
+							: null,
+					},
+				};
+				analytics('harness_cost_change', 'fallback-model', value || 'default');
 			} else {
 				return false;
 			}
 			return true;
+		}
+
+		function invalidField(target, message) {
+			if (target) target.setAttribute('aria-invalid', 'true');
+			if (regions.notice) {
+				regions.notice.hidden = false;
+				regions.notice.textContent = message;
+			}
+			return false;
 		}
 
 		function applyProfile(profileId) {
@@ -1086,16 +1419,20 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			if (opener) {
 				const id = opener.getAttribute('href')?.slice(1);
 				const targetEl = id ? document.getElementById(id) : null;
-				if (targetEl && targetEl.tagName === 'DETAILS') {
+				if (targetEl) {
 					event.preventDefault();
-					targetEl.open = true;
+					if (targetEl.tagName === 'DETAILS') targetEl.open = true;
 					targetEl.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
 					const heading = targetEl.querySelector('h2');
-					if (heading) {
-						heading.focus({ preventScroll: true });
-					}
+					if (heading) heading.focus({ preventScroll: true });
 				}
 				analytics('harness_cost_section_open', 'section', opener.getAttribute('data-hc-open'));
+				return;
+			}
+			const whatifBtn = target.closest('[data-hc-whatif]');
+			if (whatifBtn) {
+				event.preventDefault();
+				applyWhatIf(whatifBtn);
 				return;
 			}
 			const cta = target.closest('[data-hc-cta]');
@@ -1125,6 +1462,19 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 				event.stopPropagation();
 			}
 		});
+
+		function applyWhatIf(button) {
+			let spec = null;
+			try {
+				spec = JSON.parse(button.getAttribute('data-hc-whatif-apply') || 'null');
+			} catch {
+				spec = null;
+			}
+			if (!spec) return;
+			state = applyWhatIfState(state, spec);
+			analytics('harness_cost_whatif_apply', 'what_if', spec.kind);
+			render();
+		}
 
 		async function copyScenarioLink() {
 			const url = window.location.href;
