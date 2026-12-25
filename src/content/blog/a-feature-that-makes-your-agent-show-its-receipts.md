@@ -48,8 +48,6 @@ You can run DeepSeek several ways, and the most cost-effective route isn't neces
 
 But cheaper on paper isn't the same as cheaper in practice, and this is where the ledger earned its keep. My agent runs are long sessions with heavy prompt caching — most of every run is a cached prefix, not fresh input. On that blend the arithmetic flips: DeepSeek direct's cache-hit input is $0.007/M, while the aggregators charge roughly two and a half times that for a cached read. The route that looked cheaper on output price wasn't cheaper for the work I actually do. I only caught that because the grounded run's numbers were traceable enough to interrogate.
 
-That blend is why a per-token rate card never settles the bill on its own. The [AI harness cost calculator](/tools/ai-harness-cost-calculator/) prices cache-hit share, routing, hosting and supporting services together for an OpenClaw or Hermes setup.
-
 The ungrounded run flattened all of this into "use DeepSeek." It also got a few of the prices slightly wrong, on exactly the numbers that would change a decision. The grounded run didn't miss any of them — every number had to trace to a quoted source or get marked `[unverified]`.
 
 That's the difference. Grounded Citations converts a plausible answer into one you can act on.

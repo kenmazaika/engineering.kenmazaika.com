@@ -130,10 +130,10 @@ describe('built calculator page (static content)', { skip: built ? false : 'dist
 		);
 	});
 
-	it('puts the tool in all three nav surfaces and keeps the DeepSeek links', () => {
+	it('stays out of the nav surfaces and keeps the DeepSeek links', () => {
 		const newLinks = (html.match(/href="\/tools\/ai-harness-cost-calculator\/"/g) ?? []).length;
 		const deepseekLinks = (html.match(/href="\/tools\/deepseek-usage-windows\/"/g) ?? []).length;
-		assert.ok(newLinks >= 3, `expected >= 3 nav links to the new tool (inline, disclosure, mobile), got ${newLinks}`);
+		assert.equal(newLinks, 0, 'unlisted release: no links to the calculator in the rendered page chrome');
 		assert.ok(deepseekLinks >= 4, `DeepSeek nav links intact, got ${deepseekLinks}`);
 		assert.ok(!/href="\/tools\/"/.test(html), 'no link to a /tools/ index');
 	});
@@ -173,10 +173,12 @@ describe('built calculator page (static content)', { skip: built ? false : 'dist
 		assert.doesNotMatch(visibleText, /\bundefined\b/);
 	});
 
-	it('is listed in the sitemap', () => {
+	it('is excluded from the sitemap and marked noindex (unlisted release)', () => {
 		const sitemapPath = fileURLToPath(new URL('../dist/sitemap-0.xml', import.meta.url));
-		if (!existsSync(sitemapPath)) return;
-		const sitemap = readFileSync(sitemapPath, 'utf8');
-		assert.ok(sitemap.includes('https://notesfromtheloop.com/tools/ai-harness-cost-calculator/'));
+		if (existsSync(sitemapPath)) {
+			const sitemap = readFileSync(sitemapPath, 'utf8');
+			assert.ok(!sitemap.includes('https://notesfromtheloop.com/tools/ai-harness-cost-calculator/'));
+		}
+		assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
 	});
 });

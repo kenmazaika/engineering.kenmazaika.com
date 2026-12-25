@@ -146,8 +146,6 @@ Also worth knowing: the web-portal bills don't exactly match the calculated numb
 
 One pricing rule that bites the rate cards directly: DeepSeek's direct API charges double during its peak UTC windows, so the same token count has two prices depending on when the request lands. [The usage-windows planner](/tools/deepseek-usage-windows/) shows those windows in your own time zone and what a planned run costs at each rate.
 
-The rate cards in this test price one model at a time. To price a whole setup — the model you route to, the machine it runs on, and the work the agent actually does — I built the [AI harness cost calculator](/tools/ai-harness-cost-calculator/).
-
 | Vendor            | Correct answer       |
 | :---------------- | :------------------- |
 | deepseek          | $7.03                |

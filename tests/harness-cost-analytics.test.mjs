@@ -115,16 +115,14 @@ describe('A2 · outbound resource links carry data-resource + data-track-placeme
   });
 });
 
-describe('A3 · header Tools entry lists both tools and nothing regressed', () => {
-  it('tools[] has the DeepSeek planner and the AI harness calculator with active predicates', () => {
+describe('A3 · header Tools entry stays unchanged (unlisted calculator)', () => {
+  it('tools[] keeps the DeepSeek planner and does not list the AI harness calculator', () => {
     const toolsBlock = header.slice(header.indexOf('const tools = ['), header.indexOf('const tools = [') + 800);
     assert.match(toolsBlock, /label: 'DeepSeek Pricing'/);
-    assert.match(toolsBlock, /label: 'AI Harness Cost'/);
-    assert.match(toolsBlock, /href: '\/tools\/ai-harness-cost-calculator\/'/);
     assert.match(toolsBlock, /href: '\/tools\/deepseek-usage-windows\/'/);
-    assert.match(toolsBlock, /active: pathname\.startsWith\('\/tools\/ai-harness-cost-calculator'\)/);
     assert.match(toolsBlock, /active: pathname\.startsWith\('\/tools\/deepseek-usage-windows'\)/);
-    assert.ok(header.includes('aria-current'), 'active state still marked with aria-current');
+    assert.doesNotMatch(toolsBlock, /AI Harness Cost|\/tools\/ai-harness-cost-calculator\//);
+    assert.ok(header.includes('aria-current'), 'DeepSeek active state still marked with aria-current');
   });
 
   it('the DeepSeek calculator stylesheet is never imported by the harness bundle', () => {

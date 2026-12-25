@@ -62,8 +62,6 @@ That's the whole bill. The VMs run free on the same physical machine that hosts 
 
 I used DeepSeek for this and time long runs around its peak pricing. I built a tool that shows the current status and the week ahead: **[https://notesfromtheloop.com/tools/deepseek-usage-windows/](/tools/deepseek-usage-windows/)**. Weekends and off-peak hours are cheaper.
 
-This sprint is one of the measured sprint anchors in the [AI harness cost calculator](/tools/ai-harness-cost-calculator/), which puts a long autonomous run next to subscriptions, hosting and supporting services for OpenClaw and Hermes.
-
 The next thing I'm thinking about is the next sprint. Watching Orbit change in substantial ways without much work from me is fun.
 
 If you want posts like this in your inbox, [subscribe to the newsletter](https://notesfromtheloop.com/subscribe/).

@@ -1,11 +1,10 @@
 /**
- * M07 — integration checks for the AI Harness Cost Calculator:
- * Tools navigation (all three surfaces, active state), metadata/structured
- * data, contextual links between the tool, the DeepSeek calculator and the
- * blog posts that discuss agent costs, and resolution of every internal link.
+ * Unlisted-release integration checks for the AI Harness Cost Calculator.
  *
- * Source-level checks always run. Dist-level checks read `dist/` after a
- * build and are skipped when it is absent (run `npm run build` first).
+ * Ken approved shipping the tool as a direct-URL-only page: no Tools nav entry,
+ * no blog/DeepSeek links to it, excluded from the sitemap, and noindex.
+ * The page still keeps metadata, structured data and outbound related reading,
+ * and every internal link on the page must resolve.
  */
 
 import assert from 'node:assert/strict';
@@ -19,9 +18,7 @@ const read = (rel) => readFileSync(join(root, rel), 'utf8');
 const TOOL_PATH = '/tools/ai-harness-cost-calculator/';
 const DEEPSEEK_PATH = '/tools/deepseek-usage-windows/';
 
-// The six posts that already discuss agent cost or model pricing and now link
-// to the calculator in context. Scoped on purpose — not every post gets one.
-const LINKED_POSTS = [
+const FORMERLY_LINKED_POSTS = [
 	'cost-to-run-an-agent',
 	'best-ai-model-for-agent-work',
 	'my-175-ai-agent-rig',
@@ -33,23 +30,34 @@ const LINKED_POSTS = [
 const header = read('src/components/Header.astro');
 const toolPage = read('src/pages/tools/ai-harness-cost-calculator.astro');
 const deepseekPage = read('src/pages/tools/deepseek-usage-windows.astro');
+const consts = read('src/consts.ts');
 
-const postSource = (slug) => {
-	const md = `src/content/blog/${slug}.md`;
-	const mdx = `src/content/blog/${slug}.mdx`;
-	return existsSync(join(root, md)) ? read(md) : read(mdx);
-};
-
-describe('Tools navigation and active state (source)', () => {
-	it('keeps one tools array that contains both tools and feeds all three surfaces', () => {
+describe('Unlisted release: no discovery links (source)', () => {
+	it('keeps the shared tools array but does not list the calculator', () => {
 		const arrays = header.match(/const tools = \[/g) ?? [];
 		assert.equal(arrays.length, 1, 'single tools array');
-		assert.match(header, /href: '\/tools\/deepseek-usage-windows\/'[\s\S]*?active: pathname\.startsWith\('\/tools\/deepseek-usage-windows'\)/);
-		assert.match(header, /href: '\/tools\/ai-harness-cost-calculator\/'[\s\S]*?active: pathname\.startsWith\('\/tools\/ai-harness-cost-calculator'\)/);
-		const surfaces = header.match(/tools\.map\(/g) ?? [];
-		assert.equal(surfaces.length, 3, 'inline, disclosure and mobile surfaces all map the array');
-		const current = header.match(/aria-current=\{tool\.active \? 'page' : undefined\}/g) ?? [];
-		assert.equal(current.length, 3, 'every surface renders the active state');
+		assert.match(header, /href: '\/tools\/deepseek-usage-windows\/'/);
+		assert.ok(!header.includes(TOOL_PATH), 'Header must not link the unlisted calculator');
+	});
+
+	it('does not link the calculator from the DeepSeek tool or blog posts', () => {
+		assert.ok(!deepseekPage.includes(TOOL_PATH), 'DeepSeek page must not link it');
+		const dir = join(root, 'src/content/blog');
+		const posts = readdirSync(dir).filter((f) => /\.mdx?$/.test(f));
+		const linking = posts.filter((f) => readFileSync(join(dir, f), 'utf8').includes(TOOL_PATH));
+		assert.deepEqual(linking, [], `blog posts linking the unlisted tool: ${linking.join(', ')}`);
+	});
+
+	it('keeps noindex and the sitemap exclusion in place', () => {
+		assert.match(toolPage, /<BaseHead[\s\S]*?noindex=\{true\}/);
+		assert.ok(consts.includes(TOOL_PATH), 'HIDDEN_PATHS includes the tool path');
+	});
+
+	it('the tool page still links out to the DeepSeek calculator and cost posts', () => {
+		assert.ok(toolPage.includes(`href="${DEEPSEEK_PATH}"`), 'related reading keeps DeepSeek');
+		for (const slug of ['cost-to-run-an-agent', 'best-ai-model-for-agent-work', 'my-175-ai-agent-rig']) {
+			assert.ok(toolPage.includes(`href="/blog/${slug}/"`), `tool links /blog/${slug}/`);
+		}
 	});
 });
 
@@ -69,52 +77,10 @@ describe('Tool page metadata and structured data (source)', () => {
 		assert.match(toolPage, /mainEntity: faqEntries\(\)\.map/);
 		assert.match(toolPage, /<script type="application\/ld\+json" set:html=\{JSON\.stringify\(faqSchema\)\} \/>/);
 	});
-
-	it('links the tool to the DeepSeek calculator and cost-related posts', () => {
-		const related = toolPage.match(/<nav class="related-posts"[\s\S]*?<\/nav>/)?.[0] ?? '';
-		assert.ok(related.includes(`href="${DEEPSEEK_PATH}"`), 'DeepSeek calculator in related reading');
-		for (const slug of ['cost-to-run-an-agent', 'best-ai-model-for-agent-work', 'my-175-ai-agent-rig', 'how-do-you-throw-something-at-an-agent-for-nine-hours']) {
-			assert.ok(toolPage.includes(`href="/blog/${slug}/"`), `tool page links /blog/${slug}/`);
-		}
-	});
-});
-
-describe('Contextual internal links (source)', () => {
-	it('adds a contextual link from the six cost-related posts', () => {
-		for (const slug of LINKED_POSTS) {
-			const source = postSource(slug);
-			assert.ok(source.includes(`](${TOOL_PATH})`), `${slug} links the calculator inline`);
-		}
-	});
-
-	it('keeps the linking scoped — not every post links the tool', () => {
-		const dir = join(root, 'src/content/blog');
-		const posts = readdirSync(dir).filter((f) => /\.mdx?$/.test(f));
-		const linking = posts.filter((f) => readFileSync(join(dir, f), 'utf8').includes(TOOL_PATH));
-		assert.ok(linking.length >= LINKED_POSTS.length, `expected >= ${LINKED_POSTS.length} linking posts, got ${linking.length}`);
-		assert.ok(linking.length <= 10, `link should stay contextual, got ${linking.length} of ${posts.length} posts`);
-	});
-
-	it('every blog post linked from the tool page exists', () => {
-		const hrefs = [...toolPage.matchAll(/href="\/blog\/([a-z0-9-]+)\/"/g)].map((m) => m[1]);
-		assert.ok(hrefs.length >= 4);
-		for (const slug of hrefs) {
-			assert.ok(existsSync(join(root, `src/content/blog/${slug}.md`)) || existsSync(join(root, `src/content/blog/${slug}.mdx`)), `missing post ${slug}`);
-		}
-	});
-
-	it('the DeepSeek calculator cross-links back and keeps its own related posts', () => {
-		const related = deepseekPage.match(/<nav class="related-posts"[\s\S]*?<\/nav>/)?.[0] ?? '';
-		for (const slug of ['cost-to-run-an-agent', 'best-ai-model-for-agent-work', 'designing-blind', 'how-do-you-throw-something-at-an-agent-for-nine-hours']) {
-			assert.ok(related.includes(`href="/blog/${slug}/"`), `DeepSeek related reading keeps ${slug}`);
-		}
-		assert.ok(related.includes(`href="${TOOL_PATH}"`), 'DeepSeek related reading links the new tool');
-	});
 });
 
 const distToolPath = join(root, 'dist/tools/ai-harness-cost-calculator/index.html');
 const distBuilt = existsSync(distToolPath);
-const distToolHtml = distBuilt ? readFileSync(distToolPath, 'utf8') : '';
 
 function resolvesInDist(href) {
 	const clean = href.split('#')[0].split('?')[0];
@@ -123,12 +89,24 @@ function resolvesInDist(href) {
 	return existsSync(join(root, 'dist', clean)) || existsSync(join(root, 'dist', clean, 'index.html'));
 }
 
-describe('Built HTML: nav, metadata and internal links', { skip: distBuilt ? false : 'dist/ not built — run npm run build first' }, () => {
-	it('marked the active Tools link in all three surfaces', () => {
-		const active = distToolHtml.match(new RegExp(`href="${TOOL_PATH}" aria-current="page"`, 'g')) ?? [];
-		assert.ok(active.length >= 3, `expected >= 3 active nav links, got ${active.length}`);
-		const deepseekActive = distToolHtml.match(new RegExp(`href="${DEEPSEEK_PATH}" aria-current="page"`, 'g')) ?? [];
-		assert.equal(deepseekActive.length, 0, 'DeepSeek link is not marked current on the calculator page');
+describe('Built HTML: unlisted, direct-URL page', { skip: distBuilt ? false : 'dist/ not built — run npm run build first' }, () => {
+	const distToolHtml = readFileSync(distToolPath, 'utf8');
+
+	it('is noindex and is not linked by any other built page or the sitemap', () => {
+		assert.match(distToolHtml, /<meta name="robots" content="noindex, nofollow"/);
+		const sitemap = existsSync(join(root, 'dist/sitemap-0.xml')) ? readFileSync(join(root, 'dist/sitemap-0.xml'), 'utf8') : '';
+		if (sitemap) assert.ok(!sitemap.includes(TOOL_PATH), 'sitemap excludes the unlisted calculator');
+		const pages = [];
+		const walk = (dir) => {
+			for (const entry of readdirSync(dir, { withFileTypes: true })) {
+				const p = join(dir, entry.name);
+				if (entry.isDirectory()) walk(p);
+				else if (entry.name === 'index.html') pages.push(p);
+			}
+		};
+		walk(join(root, 'dist'));
+		const linked = pages.filter((p) => p !== distToolPath && readFileSync(p, 'utf8').includes(`href="${TOOL_PATH}"`));
+		assert.deepEqual(linked, [], `built pages linking the unlisted tool: ${linked.join(', ')}`);
 	});
 
 	it('ships OG/Twitter tags and a meta description', () => {
@@ -145,24 +123,12 @@ describe('Built HTML: nav, metadata and internal links', { skip: distBuilt ? fal
 		assert.deepEqual(unresolved, [], `unresolved internal links: ${unresolved.join(', ')}`);
 	});
 
-	it('the six blog posts render the calculator link in the built HTML', () => {
-		const missing = [];
-		for (const slug of LINKED_POSTS) {
+	it('the formerly linked posts and DeepSeek page no longer link the calculator', () => {
+		for (const slug of FORMERLY_LINKED_POSTS) {
 			const built = join(root, `dist/blog/${slug}/index.html`);
-			if (!existsSync(built)) {
-				missing.push(`${slug} (not built)`);
-				continue;
-			}
-			if (!readFileSync(built, 'utf8').includes(`href="${TOOL_PATH}"`)) missing.push(slug);
+			if (existsSync(built)) assert.ok(!readFileSync(built, 'utf8').includes(`href="${TOOL_PATH}"`), `${slug} still links the tool`);
 		}
-		assert.deepEqual(missing, [], `posts missing the link: ${missing.join(', ')}`);
-	});
-
-	it('the built DeepSeek page links the calculator in its related reading', () => {
-		const built = join(root, 'dist/tools/deepseek-usage-windows/index.html');
-		if (!existsSync(built)) return;
-		const html = readFileSync(built, 'utf8');
-		const related = html.match(/<nav class="related-posts"[\s\S]*?<\/nav>/)?.[0] ?? '';
-		assert.ok(related.includes(`href="${TOOL_PATH}"`), 'DeepSeek related reading links the calculator');
+		const ds = join(root, 'dist/tools/deepseek-usage-windows/index.html');
+		if (existsSync(ds)) assert.ok(!readFileSync(ds, 'utf8').includes(`href="${TOOL_PATH}"`), 'DeepSeek page still links the tool');
 	});
 });
