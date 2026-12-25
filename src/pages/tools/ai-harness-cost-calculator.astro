@@ -41,6 +41,8 @@ import {
 	profileSubtitle,
 	resolvedFrequenciesSummary,
 	resultsBodyHTML,
+	resultsDetailHTML,
+	resultsLiveHTML,
 	routePreviews,
 	routeReferenceTableHTML,
 	routeRowsHTML,
@@ -334,7 +336,10 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 					<!-- ── Results ──────────────────────────────────────────────── -->
 					<section class="hc-section hc-results-section" id="your-monthly-cost" aria-labelledby="hc-results-heading">
 						<h2 class="hc-h2" id="hc-results-heading" tabindex="-1">Your monthly cost</h2>
-						<div class="hc-results" data-hc-results set:html={resultsBodyHTML(state, result)}></div>
+						<div class="hc-results" data-hc-results>
+							<div class="hc-live" data-hc-live aria-live="polite" aria-atomic="true" set:html={resultsLiveHTML(state, result)}></div>
+							<div data-hc-results-detail set:html={resultsDetailHTML(state, result)}></div>
+						</div>
 						<p class="hc-result-links">
 							<a href="#bill-breakdown" data-hc-open="breakdown">What’s eating your bill? ›</a>
 							<button type="button" class="hc-linkbtn" data-hc-copy disabled>Copy scenario link</button>
@@ -406,7 +411,7 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 						</p>
 						<p>
 							Those numbers are small because the unit costs are small and the measured frequencies are modest. My own
-							combined Hermes + OpenClaw usage over 90 days was <strong>$146.16</strong> for 15.1B tokens — about
+							combined Hermes + OpenClaw usage over 90 days was <strong>$146.16</strong> for 15.1B tokens — about{' '}
 							<strong>$48.72/month</strong> on average, with December 2026 running at roughly <strong>$131/month</strong>.
 							That range, $48 to $131, is the honest shape of “what it costs”: the same person, the same harness, a
 							different month.
@@ -554,7 +559,7 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 						<div set:html={routeReferenceTableHTML()} />
 						<p class="hc-caption">Prices checked {formatDateLabel(prov.pricingVerifiedAt)}. Unknown or unpublished fields are shown as “not published”, never as $0.</p>
 						<h3 class="hc-h3">Hosting options</h3>
-						<div class="hc-table-wrap">
+						<div class="hc-table-wrap" tabindex="0">
 							<table class="hc-table">
 								<caption class="hc-sr">Hosting configurations, monthly recurring cost, electricity and upfront purchase price</caption>
 								<thead>
@@ -576,7 +581,7 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 							</table>
 						</div>
 						<h3 class="hc-h3">Search and supporting services</h3>
-						<div class="hc-table-wrap">
+						<div class="hc-table-wrap" tabindex="0">
 							<table class="hc-table">
 								<caption class="hc-sr">Supporting service unit prices and free allowances used by the calculator</caption>
 								<thead>
@@ -710,6 +715,8 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 		profileSubtitle,
 		resolvedFrequenciesSummary,
 		resultsBodyHTML,
+		resultsDetailHTML,
+		resultsLiveHTML,
 		routeRowsHTML,
 		routeSummaryText,
 		routePreviews,
@@ -766,6 +773,8 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			planField: q('[data-hc-plan-field]'),
 			subDetails: q('[data-hc-sub-details]'),
 			results: q('[data-hc-results]'),
+			resultsLive: q('[data-hc-live]'),
+			resultsDetail: q('[data-hc-results-detail]'),
 			breakdown: q('[data-hc-breakdown]'),
 			assumptions: q('[data-hc-assumptions]'),
 			powerSwitch: q('[data-hc-power-switch]'),
@@ -845,7 +854,18 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			if (regions.subDetails) {
 				regions.subDetails.innerHTML = result ? subscriptionDetailsHTML(state, result) : '';
 			}
-			if (regions.results) {
+			if (regions.resultsLive) {
+				// Keep ONE live-region node alive and change only what is inside it:
+				// replacing the node itself means screen readers announce nothing.
+				const liveHtml = result ? resultsLiveHTML(state, result) : '';
+				if (!firstRender || regions.resultsLive.innerHTML.trim() !== liveHtml.trim()) {
+					regions.resultsLive.innerHTML = liveHtml;
+				}
+			}
+			if (regions.resultsDetail) {
+				regions.resultsDetail.innerHTML = result ? resultsDetailHTML(state, result) : errorMarkup(computed.errors);
+			}
+			if (regions.results && !regions.resultsDetail && !regions.resultsLive) {
 				const html = result ? resultsBodyHTML(state, result) : errorMarkup(computed.errors);
 				// Keep the first client render silent for screen readers: only
 				// replace when the markup actually differs from the static HTML.
@@ -901,7 +921,11 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 				const stored = window.localStorage.getItem(STORAGE_KEY);
 				if (stored) {
 					const parsed = JSON.parse(stored);
-					if (parsed && typeof parsed === 'object') return normalizeState(parsed);
+					if (parsed && typeof parsed === 'object') {
+						const restored = normalizeState(parsed);
+						restored.notices = ['We restored your last setup from this browser. Use “Reset to preset” or pick a profile to start fresh.'];
+						return restored;
+					}
 				}
 			} catch {
 				/* storage unavailable or corrupt: fall back to defaults */
@@ -1313,10 +1337,16 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			};
 		}
 
-		function applyActivityChange(workloadId, band, raw, custom) {
+		function applyActivityChange(workloadId, band, raw, custom, rowIndex) {
 			const rows = state.activities && state.activities.length ? [...state.activities] : baseActivities(state);
-			const existing = rows.find((r) => r.workload_id === workloadId && (r.band ?? null) === (band || null));
-			const input = scope.querySelector(`[data-hc-activity-custom="${workloadId}"][data-hc-band="${band ?? ''}"]`);
+			const idx = Number.isInteger(rowIndex) && rowIndex >= 0 && rowIndex < rows.length ? rowIndex : -1;
+			let existing = null;
+			if (idx >= 0 && rows[idx].workload_id === workloadId && (rows[idx].band ?? null) === (band || null)) {
+				existing = rows[idx];
+			}
+			if (!existing) existing = rows.find((r) => r.workload_id === workloadId && (r.band ?? null) === (band || null));
+			const inputScope = idx >= 0 ? scope.querySelector(`[data-hc-activity-custom="${workloadId}"][data-hc-band="${band ?? ''}"][data-hc-row-index="${idx}"]`) : null;
+			const input = inputScope ?? scope.querySelector(`[data-hc-activity-custom="${workloadId}"][data-hc-band="${band ?? ''}"]`);
 			let value;
 			if (custom) {
 				value = Number(raw);
@@ -1351,6 +1381,51 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			return true;
 		}
 
+		function editableActivityRows() {
+			const rows = state.activities && state.activities.length ? state.activities : baseActivities(state);
+			return rows.map((row) => ({ ...row }));
+		}
+
+		function addActivity(workloadId) {
+			if (!workloadId || ['W12', 'W13'].includes(workloadId)) return false;
+			const anchor = scope.querySelector(`[data-hc-add-activity] option[value="${workloadId}"]`);
+			if (anchor && anchor.disabled) return false;
+			const rows = editableActivityRows();
+			// W09 cannot be added while multi-hour projects or sprints are present.
+			if (workloadId === 'W09' && rows.some((r) => ['W10', 'W11'].includes(r.workload_id) && Number(r.units_per_month) > 0)) return false;
+			const meta = activityAnchorForRow(workloadId);
+			rows.push({
+				workload_id: workloadId,
+				band: null,
+				label: meta?.editorLabel ?? workloadId,
+				unit: meta?.unit ?? null,
+				units_per_month: 1,
+				cost_mean: meta?.costMean ?? null,
+				cost_p25: meta?.costP25 ?? null,
+				cost_p90: meta?.costP90 ?? null,
+				tokens_median: meta?.tokensMedian ?? null,
+				source: 'add',
+				edited: true,
+			});
+			state = { ...state, activities: rows };
+			analytics('harness_cost_change', 'activity-add', workloadId);
+			return true;
+		}
+
+		function activityAnchorForRow(workloadId) {
+			return DATASET.activities[workloadId] ?? null;
+		}
+
+		function removeActivity(rowIndex) {
+			const rows = editableActivityRows();
+			if (!Number.isInteger(rowIndex) || rowIndex < 0 || rowIndex >= rows.length) return false;
+			const wid = rows[rowIndex].workload_id;
+			rows.splice(rowIndex, 1);
+			state = { ...state, activities: rows };
+			analytics('harness_cost_change', 'activity-remove', wid);
+			return true;
+		}
+
 		function resetProfile() {
 			if (state.profile === 'custom') {
 				state = { ...state, intensity: 'typical', background: null };
@@ -1372,6 +1447,7 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			if (target.hasAttribute('data-hc-activity')) {
 				const wid = target.getAttribute('data-hc-activity');
 				const band = target.getAttribute('data-hc-band') || '';
+				const rowIndex = Number(target.getAttribute('data-hc-row-index'));
 				const value = target.value;
 				if (value === 'custom') {
 					const customRow = target.closest('.hc-act-row')?.querySelector('.hc-act-custom');
@@ -1381,7 +1457,7 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 					}
 					return;
 				}
-				if (applyActivityChange(wid, band, value, false)) render();
+				if (applyActivityChange(wid, band, value, false, Number.isInteger(rowIndex) ? rowIndex : undefined)) render();
 			}
 		});
 
@@ -1393,13 +1469,28 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			inputTimer = window.setTimeout(() => {
 				const wid = target.getAttribute('data-hc-activity-custom');
 				const band = target.getAttribute('data-hc-band') || '';
-				if (applyActivityChange(wid, band, target.value, true)) render();
+				const rowIndex = Number(target.getAttribute('data-hc-row-index'));
+				if (applyActivityChange(wid, band, target.value, true, Number.isInteger(rowIndex) ? rowIndex : undefined)) render();
 			}, 150);
 		});
 
 		scope.addEventListener('click', (event) => {
 			const target = event.target;
 			if (!(target instanceof HTMLElement)) return;
+			const addActivityBtn = target.closest('[data-hc-add-activity-btn]');
+			if (addActivityBtn) {
+				event.preventDefault();
+				const select = scope.querySelector('[data-hc-add-activity]');
+				if (select && addActivity(select.value)) render();
+				return;
+			}
+			const removeActivityBtn = target.closest('[data-hc-remove-activity]');
+			if (removeActivityBtn) {
+				event.preventDefault();
+				const rowIndex = Number(removeActivityBtn.getAttribute('data-hc-row-index'));
+				if (removeActivity(rowIndex)) render();
+				return;
+			}
 			const tab = target.closest('[data-hc-tab]');
 			if (tab) {
 				const name = tab.getAttribute('data-hc-tab');

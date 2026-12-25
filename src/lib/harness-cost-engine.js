@@ -283,19 +283,35 @@ export function profilePreset(profileId, dataset = HARNESS_COST_DATASET) {
   const index = indexFor(dataset);
   const profile = index.profiles.get(profileId);
   if (!profile) return null;
-  return profile.activityMix.map((row) => ({
+  // When a profile carries two rows for the same workload+band (the power_user
+  // preset has two W02 rows), keep the shorter editor label for the first and
+  // use the dataset's distinct activity name for the rest so the rows stay
+  // distinguishable in the editor and the breakdown.
+  const keyCounts = new Map();
+  for (const row of profile.activityMix) {
+    const key = `${row.workloadId}|${row.band ?? ''}`;
+    keyCounts.set(key, (keyCounts.get(key) ?? 0) + 1);
+  }
+  const seenKeys = new Map();
+  return profile.activityMix.map((row) => {
+    const key = `${row.workloadId}|${row.band ?? ''}`;
+    const occurrence = seenKeys.get(key) ?? 0;
+    seenKeys.set(key, occurrence + 1);
+    const duplicate = (keyCounts.get(key) ?? 0) > 1 && occurrence > 0;
+    return {
     workload_id: row.workloadId,
     band: row.band,
-    label: row.editorLabel,
+    label: duplicate ? (row.activity ?? row.editorLabel) : row.editorLabel,
     unit: row.unit,
     units_per_month: row.unitsPerMonth,
     cost_mean: row.costMean,
     cost_p25: row.costP25,
     cost_p90: row.costP90,
     tokens_median: row.tokensMedian,
-    source: 'preset',
-    edited: false,
-  }));
+      source: 'preset',
+      edited: false,
+    };
+  });
 }
 
 /**

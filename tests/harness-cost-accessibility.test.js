@@ -213,7 +213,7 @@ describe('responsive static CSS review — mobile, tablet, desktop', () => {
   it('the wide reference table scrolls horizontally instead of stretching the page', () => {
     assert.match(css, /\.hc-table-wrap \{[\s\S]{0,200}?overflow-x: auto/);
     assert.match(css, /\.hc-table-wrap \{[\s\S]{0,200}?-webkit-overflow-scrolling: touch/);
-    assert.match(uiSource, /<div class="hc-table-wrap">/);
+    assert.match(uiSource, /<div class="hc-table-wrap" tabindex="0">/);
     assert.match(uiSource, /<caption class="hc-sr">/);
   });
 

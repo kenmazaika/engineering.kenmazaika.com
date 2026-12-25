@@ -675,15 +675,22 @@ export function encodeState(input) {
   const effective = effectiveActivities(state);
   const baseline = effectiveActivities({ ...state, activities: [] });
   const sameShape = effective.length === baseline.length;
-  const overrides = effective
-    .filter((row, i) => {
-      const base = sameShape ? baseline[i] : baseline.find((p) => p.workload_id === row.workload_id && (p.band ?? null) === (row.band ?? null));
-      return !base || base.workload_id !== row.workload_id || (base.band ?? null) !== (row.band ?? null) || Number(base.units_per_month) !== Number(row.units_per_month);
-    })
-    .map((row) => {
-      const suffix = row.band === 'extended' ? 'e' : row.band === 'medium' ? 'm' : '';
-      return `${row.workload_id}${suffix}:${Number(row.units_per_month)}`;
-    });
+  // Occurrence-aware tokens: a profile such as power_user has two W02 rows
+  // (medium and extended conversations) with the same workload_id + band, so
+  // the second one encodes as `W02~2:<units>` to keep edits addressable.
+  const occSeen = new Map();
+  const overrides = [];
+  effective.forEach((row, i) => {
+    const ocKey = `${row.workload_id}|${row.band ?? ''}`;
+    const occ = occSeen.get(ocKey) ?? 0;
+    occSeen.set(ocKey, occ + 1);
+    const base = sameShape ? baseline[i] : baseline.find((p) => p.workload_id === row.workload_id && (p.band ?? null) === (row.band ?? null));
+    const changed = !base || base.workload_id !== row.workload_id || (base.band ?? null) !== (row.band ?? null) || Number(base.units_per_month) !== Number(row.units_per_month);
+    if (!changed) return;
+    const suffix = row.band === 'extended' ? 'e' : row.band === 'medium' ? 'm' : '';
+    const occPart = occ > 0 ? `~${occ + 1}` : '';
+    overrides.push(`${row.workload_id}${suffix}${occPart}:${Number(row.units_per_month)}`);
+  });
   if (overrides.length) params.set('w', overrides.join(','));
   if (state.route.routeKey && state.route.routeKey !== defaults.route.routeKey) {
     params.set('m', state.route.routeKey);
@@ -721,7 +728,7 @@ export function encodeState(input) {
   } else if (state.power?.priceWindow && state.power.priceWindow !== 'off_peak') {
     params.set('win', state.power.priceWindow);
   }
-  if (state.advanced?.enabled === true) {
+  if (state.advanced?.enabled === true && powerEnabled(state)) {
     const adv = state.advanced;
     const parts = ['on'];
     if (adv.touched?.reliability && adv.reliability !== 'off') parts.push(`rel=${adv.reliability === 'engineering_15' ? '1' : '0'}`);
@@ -802,9 +809,17 @@ export function decodeState(search) {
       if (!idPart || unitsPart == null) continue;
       let band = null;
       let id = idPart;
-      const last = idPart.slice(-1);
-      if (idPart.startsWith('W') && ['e', 'm'].includes(last) && /^W\d+$/.test(idPart.slice(0, -1))) {
-        id = idPart.slice(0, -1);
+      // Optional occurrence suffix (`W02~2:10`) addresses the second row for a
+      // workload+band a profile repeats (power_user has two W02 rows).
+      let occurrence = 1;
+      const occMatch = /^(.*)~(\d+)$/.exec(id);
+      if (occMatch) {
+        id = occMatch[1];
+        occurrence = Number(occMatch[2]);
+      }
+      const last = id.slice(-1);
+      if (id.startsWith('W') && ['e', 'm'].includes(last) && /^W\d+$/.test(id.slice(0, -1))) {
+        id = id.slice(0, -1);
         band = last === 'e' ? 'extended' : 'medium';
       }
       const anchor = activityAnchorFor(id, band);
@@ -817,12 +832,13 @@ export function decodeState(search) {
         notices.push('A link frequency outside 0–10,000 was ignored.');
         continue;
       }
-      const existing = rows.find((r) => r.workload_id === id && (r.band ?? null) === band);
+      const matches = rows.filter((r) => r.workload_id === id && (r.band ?? null) === band);
+      const existing = occurrence >= 1 && occurrence <= matches.length ? matches[occurrence - 1] : null;
       if (existing) {
         existing.units_per_month = units;
         existing.source = 'edit';
         existing.edited = true;
-      } else {
+      } else if (occurrence === matches.length + 1) {
         rows.push({
           workload_id: id,
           band,
@@ -836,6 +852,8 @@ export function decodeState(search) {
           source: 'edit',
           edited: true,
         });
+      } else {
+        notices.push('A link activity row could not be matched to your list and was ignored.');
       }
     }
   }
@@ -1188,10 +1206,13 @@ export function resolvedHostingId(state) {
 /** Full state handed to `buildEngineConfig`, with derived values filled in. */
 export function effectiveState(state) {
   const powerOn = powerEnabled(state);
-  const advancedOn = state.advanced?.enabled === true;
+  // The Advanced panel lives inside the V3 power-user sections, so its
+  // settings only count while power mode is on (PROMPT §7: hidden or inactive
+  // power-user inputs must never inflate the simple-mode calculation).
+  const advancedOn = powerOn && state.advanced?.enabled === true;
   const hosting = { ...state.hosting, id: resolvedHostingId(state) };
   const supporting = { ...state.supporting };
-  const advanced = { ...state.advanced };
+  const advanced = { ...state.advanced, enabled: advancedOn };
 
   // Hidden-input isolation (D5): advanced-only edits stay out of the engine
   // while the Advanced panel is off, and supporting-service overrides only
@@ -1328,9 +1349,18 @@ export function routeSubLabel(route) {
 }
 
 /** One-line route name used in the results context line, e.g. "DeepSeek V4.1 Flash (off-peak)". */
-export function routeShortLabel(route) {
+export function routeShortLabel(route, state = null) {
   const curated = route?.routeKey ? routeByKey(route.routeKey) : null;
   const label = curated?.label ?? routeLabel(route);
+  // DeepSeek time-of-day pricing: the context line must name the window the
+  // headline is actually priced on, not the route's default regime.
+  if ((route?.provider ?? '') === 'deepseek' && state && powerEnabled(state)) {
+    const win = state.power?.priceWindow ?? 'off_peak';
+    if (win === 'mixed_uniform') return `${label} (mixed peak/off-peak)`;
+    if (win === 'peak') return `${label} (peak)`;
+    if (win === 'schedule') return `${label} (custom schedule)`;
+    return `${label} (off-peak)`;
+  }
   if ((route?.provider ?? '') === 'deepseek' && route?.regime === 'off_peak') return `${label} (off-peak)`;
   if ((route?.provider ?? '') === 'deepseek' && route?.regime === 'peak') return `${label} (peak)`;
   return label;
@@ -1355,14 +1385,21 @@ export function hostingShortLabel(cfgId) {
 export function planLabel(plan) {
   if (!plan) return 'your plan';
   const provider = { openai: 'ChatGPT', anthropic: 'Claude', google: 'Google AI', zai: 'Z.ai GLM', nous: 'Nous Portal', ollama: 'Ollama Cloud', xai: 'Grok', mistral: 'Mistral' }[plan.provider] ?? plan.provider;
-  return `${provider} ${plan.planName}`;
+  const name = String(plan.planName ?? '');
+  const low = name.toLowerCase();
+  const lastWord = provider.toLowerCase().split(' ').pop();
+  // Dataset plan names often already carry the provider (Google AI Plus,
+  // Nous Portal Free, Ollama Cloud Pro, grok.com Plus, GLM Coding Plan): avoid
+  // "Google AI Google AI Plus".
+  if (low.startsWith(provider.toLowerCase()) || low.startsWith(lastWord)) return name;
+  return `${provider} ${name}`;
 }
 
 export function summaryLine(state, result) {
   const host = hostingShortLabel(result?.hosting_detail?.hosting_id ?? resolvedHostingId(state));
   const profileName = profileLabel(state.profile);
   const intensity = intensityLabel(state.intensity);
-  const route = routeShortLabel(state.route);
+  const route = routeShortLabel(state.route, state);
   const sub = state.subscription?.enabled ? planById(state.subscription.planId) : null;
   const routePart = sub ? `${route} + ${planLabel(sub)}` : route;
   return {
@@ -1513,54 +1550,89 @@ export function frequencyOptionsHTML(units) {
   return options.join('\n');
 }
 
+/** Workloads that can be added from the editor (W12 is a multiplier, W13 is nested). */
+export const ADDABLE_WORKLOADS = Object.freeze(['W01', 'W02', 'W03', 'W04', 'W05', 'W06', 'W07', 'W08', 'W09', 'W10', 'W11']);
+
+/** Options for the Add-an-activity select, with the double-count rules applied. */
+export function addActivityOptionsHTML(state) {
+  const rows = effectiveActivities(state);
+  const present = (wid) => rows.some((r) => r.workload_id === wid && Number(r.units_per_month) > 0);
+  const blockW09 = present('W10') || present('W11');
+  return ADDABLE_WORKLOADS.map((wid) => {
+    const anchor = activityAnchorFor(wid, null);
+    const disabled = wid === 'W09' && blockW09;
+    const suffix = disabled ? ' — blocked while multi-hour projects or sprints are present' : '';
+    return `<option value="${esc(wid)}"${disabled ? ' disabled' : ''}>${esc(anchor?.editorLabel ?? wid)}${esc(suffix)}</option>`;
+  }).join('\n');
+}
+
 /** Grouped editor markup: "Work you ask it to do" then "Work it does automatically". */
 export function editorRowsHTML(state, result) {
   const rows = effectiveActivities(state);
   const asked = rows.filter((r) => !['W03', 'W04', 'W05'].includes(r.workload_id));
   const auto = rows.filter((r) => ['W03', 'W04', 'W05'].includes(r.workload_id));
-  const byId = (row) => rows.indexOf(row);
-  asked.sort((a, b) => byId(a) - byId(b));
   const sections = [];
-  sections.push(editorGroupHTML('Work you ask it to do', asked, state, result));
-  if (auto.length) sections.push(editorGroupHTML('Work it does automatically', auto, state, result));
+  sections.push(editorGroupHTML('Work you ask it to do', asked, state, result, rows));
+  if (auto.length) sections.push(editorGroupHTML('Work it does automatically', auto, state, result, rows));
   return sections.join('\n');
 }
 
-function editorGroupHTML(title, rows, state, result) {
+function editorGroupHTML(title, rows, state, result, allRows) {
   if (!rows.length) return '';
-  const body = rows.length ? activityRowsForGroup(rows, state, result) : '';
+  const body = rows.length ? activityRowsForGroup(rows, state, result, allRows) : '';
   return `<h3 class="hc-h3 hc-editor-group-title">${esc(title)}</h3>
 ${body}`;
 }
 
-function activityRowsForGroup(rows, state, result) {
+function activityRowsForGroup(rows, state, result, allRows = rows) {
   const breakdown = result?.breakdown ?? [];
-  const costFor = (row) => {
-    const match = breakdown.find((b) => b.workload_id === row.workload_id && (b.band ?? null) === (row.band ?? null));
-    return match ? match.subtotal_expected_usd : null;
-  };
+  const seen = new Map();
   return rows
     .map((row) => {
-      const cost = costFor(row);
+      const rowIndex = allRows.indexOf(row);
+      // Match by row position first: duplicate workload+band rows (the
+      // power_user preset's two W02 rows) each keep their own subtotal.
+      let match = rowIndex >= 0 ? breakdown[rowIndex] : null;
+      if (!match || match.workload_id !== row.workload_id || (match.band ?? null) !== (row.band ?? null)) {
+        match = breakdown.find((b) => b.workload_id === row.workload_id && (b.band ?? null) === (row.band ?? null));
+      }
+      const cost = match ? match.subtotal_expected_usd : null;
       const isScheduled = ['W03', 'W04', 'W05'].includes(row.workload_id);
-      const key = `${row.workload_id}${row.band ? `-${row.band}` : ''}`;
-      return `<div class="hc-act-row" data-hc-act-key="${esc(key)}">
+      const baseKey = `${row.workload_id}${row.band ? `-${row.band}` : ''}`;
+      const occurrence = seen.get(baseKey) ?? 0;
+      seen.set(baseKey, occurrence + 1);
+      const key = occurrence === 0 ? baseKey : `${baseKey}-${occurrence + 1}`;
+      const label = activityLabel(row);
+      return `<div class="hc-act-row" data-hc-act-key="${esc(key)}" data-hc-row-index="${rowIndex}">
   <div class="hc-act-head">
-    <label class="hc-act-label" for="hc-act-${esc(key)}">${esc(activityLabel(row))}</label>
+    <label class="hc-act-label" for="hc-act-${esc(key)}">${esc(label)}</label>
     <span class="hc-act-cost"${cost != null ? '' : ' hidden'}>${cost != null ? esc(formatUsd(cost)) : ''}</span>
+    <button type="button" class="hc-linkbtn hc-act-remove" data-hc-remove-activity data-hc-row-index="${rowIndex}" aria-label="Remove ${esc(label)}">Remove</button>
   </div>
   <p class="hc-act-desc">${esc(activityDescription(row))}${isScheduled ? ' <span class="hc-tag">scheduled</span>' : ''}</p>
-  <select class="hc-select" id="hc-act-${esc(key)}" data-hc-activity="${esc(row.workload_id)}" data-hc-band="${esc(row.band ?? '')}" data-hc-focus-key="act-${esc(key)}">
+  <select class="hc-select" id="hc-act-${esc(key)}" data-hc-activity="${esc(row.workload_id)}" data-hc-band="${esc(row.band ?? '')}" data-hc-row-index="${rowIndex}" data-hc-focus-key="act-${esc(key)}">
     ${frequencyOptionsHTML(row.units_per_month)}
   </select>
   <p class="hc-act-units">${esc(describeUnitsCount(row.units_per_month))}</p>
   <div class="hc-act-custom"${bandForUnits(row.units_per_month) === 'custom' ? '' : ' hidden'}>
     <label for="hc-act-custom-${esc(key)}">Times a month</label>
-    <input class="hc-input" id="hc-act-custom-${esc(key)}" type="number" inputmode="decimal" min="0" max="10000" step="0.1" value="${esc(formatUnits(row.units_per_month))}" data-hc-activity-custom="${esc(row.workload_id)}" data-hc-band="${esc(row.band ?? '')}" data-hc-focus-key="act-custom-${esc(key)}" />
+    <input class="hc-input" id="hc-act-custom-${esc(key)}" type="number" inputmode="decimal" min="0" max="10000" step="0.1" value="${esc(formatUnits(row.units_per_month))}" data-hc-activity-custom="${esc(row.workload_id)}" data-hc-band="${esc(row.band ?? '')}" data-hc-row-index="${rowIndex}" data-hc-focus-key="act-custom-${esc(key)}" />
   </div>
 </div>`;
     })
     .join('\n');
+}
+
+/** Add-activity control shown under the editor rows. */
+export function addActivityHTML(state) {
+  return `<div class="hc-act-add">
+  <label class="hc-label" for="hc-add-activity">Add an activity</label>
+  <div class="hc-act-add-row">
+    <select class="hc-select" id="hc-add-activity" data-hc-add-activity>${addActivityOptionsHTML(state)}</select>
+    <button type="button" class="hc-btn hc-btn-secondary" data-hc-add-activity-btn>Add activity</button>
+  </div>
+  <p class="hc-caption">Parallel busy days (W12) are a multiplier and delegated subagents (W13) are nested inside other work, so they can’t be added as separate activities. Small coding tasks (W09) can’t be added while multi-hour projects or sprints are in the list.</p>
+</div>`;
 }
 
 export function editorHeaderHTML(state) {
@@ -1928,7 +2000,7 @@ export function assumptionsTableHTML(state) {
 </tr>`;
     })
     .join('\n');
-  return `<div class="hc-table-wrap">
+  return `<div class="hc-table-wrap" tabindex="0">
 <table class="hc-table">
   <caption class="hc-sr">Workload assumptions for the current activity mix</caption>
   <thead>
@@ -2543,14 +2615,24 @@ export function windowPanelHTML(state, result, options = {}) {
     : [s.timeZone, ...TIME_ZONE_CHOICES];
   const tzOptions = tzList.map((tz) => `<option value="${esc(tz)}"${s.timeZone === tz ? ' selected' : ''}>${esc(tz)}</option>`).join('\n');
 
+  const holidayDates = (coverage?.coverage?.holidayDates ?? [])
+    .map((h) => (typeof h === 'string' ? h : h?.date))
+    .filter(Boolean);
+  const uniqueHolidayDates = [...new Set(holidayDates)];
+  const holidayNote =
+    uniqueHolidayDates.length > 0
+      ? ` Includes ${uniqueHolidayDates.join(', ')} (public holiday): those hours are priced off-peak.`
+      : coverage?.coverage?.unverifiedHolidayPeriod
+        ? ` Holiday coverage is unverified after ${coverage?.coverage?.verifiedThrough ?? coverage?.coverage?.unverifiedFrom ?? 'that date'}; those hours are treated as ordinary weekdays.`
+        : '';
   const strip = coverage
     ? `<div class="hc-window-strip" role="img" aria-label="${esc(
-        `${coverage.startLabel} → ${coverage.endLabel} (${formatUnits(coverage.durationH)} h): off-peak ${formatUnits(coverage.offPeakHours)} h, peak ${formatUnits(coverage.peakHours)} h, price multiplier ${(1 + coverage.q).toFixed(2)}×, only if token use is spread evenly across the run.`,
+        `${coverage.startLabel} → ${coverage.endLabel} (${formatUnits(coverage.durationH)} h): off-peak ${formatUnits(coverage.offPeakHours)} h, peak ${formatUnits(coverage.peakHours)} h, price multiplier ${(1 + coverage.q).toFixed(2)}×, only if token use is spread evenly across the run.${holidayNote}`,
       )}">
   <span class="hc-window-seg hc-window-offpeak" style="width:${(100 - coverage.q * 100).toFixed(1)}%">Off-peak · ${esc(formatUnits(coverage.offPeakHours))}h</span>
   <span class="hc-window-seg hc-window-peak" style="width:${(coverage.q * 100).toFixed(1)}%">Peak · ${esc(formatUnits(coverage.peakHours))}h</span>
 </div>
-<p class="hc-caption">${esc(coverage.startLabel)} → ${esc(coverage.endLabel)} (${esc(formatUnits(coverage.durationH))} h): off-peak ${esc(formatUnits(coverage.offPeakHours))} h, peak ${esc(formatUnits(coverage.peakHours))} h → ${esc((1 + coverage.q).toFixed(2))}× price multiplier, only if token use is spread evenly across the run.</p>`
+<p class="hc-caption">${esc(coverage.startLabel)} → ${esc(coverage.endLabel)} (${esc(formatUnits(coverage.durationH))} h): off-peak ${esc(formatUnits(coverage.offPeakHours))} h, peak ${esc(formatUnits(coverage.peakHours))} h → ${esc((1 + coverage.q).toFixed(2))}× price multiplier, only if token use is spread evenly across the run.${esc(holidayNote)}</p>`
     : `<p class="hc-caption">Choose a start time and a duration between 1 and 336 hours to see the peak/off-peak split.</p>`;
 
   return `<section class="hc-section hc-v3-section" id="worker-windows" aria-labelledby="hc-window-heading">
@@ -2875,13 +2957,13 @@ function groupedBreakdownHTML(state, result) {
           const sub = covered
             ? `${esc(frequencyPhrase(row.units_per_month))} · included if covered`
             : `${esc(frequencyPhrase(row.units_per_month))} · ${esc(formatPct(Number(row.share_of_model_bill) || 0))} of model bill${row.is_hypothetical ? ' · HYPOTHETICAL' : ''}`;
-          return `${isAuto || g.rows.length <= 2 ? `<li class="hc-brow hc-brow-plain">
+          return `${isAuto || g.rows.length <= 2 ? `<div class="hc-brow hc-brow-plain">
   <div class="hc-brow-head">
     <span class="hc-brow-label">${esc(row.groupLabel ?? activityLabel(row))}</span>
     <span class="hc-brow-amount">${esc(formatUsd(row.subtotal_expected_usd))}</span>
   </div>
   <p class="hc-brow-sub">${sub}</p>
-</li>` : ''}`;
+</div>` : ''}`;
         })
         .join('\n');
       const autoInner = isAuto
@@ -3663,7 +3745,7 @@ export function profileAnchorsTableHTML() {
 </tr>`,
     )
     .join('\n');
-  return `<div class="hc-table-wrap">
+  return `<div class="hc-table-wrap" tabindex="0">
 <table class="hc-table">
   <caption class="hc-sr">Estimated monthly cost for the five usage profiles at DeepSeek V4.1 Flash off-peak list prices</caption>
   <thead>
@@ -3695,13 +3777,16 @@ export function scheduledCostLine(state, result) {
   return `Scheduled work at this setting: ${formatUsd(sum)}/month`;
 }
 
-/** Everything inside the live results region: headline, cost lines, warnings, usage, provenance. */
-export function resultsBodyHTML(state, result) {
+/** Headline only — lives inside the persistent polite live region. */
+export function resultsLiveHTML(state, result) {
   if (!result) return '';
-  return `<div class="hc-live" data-hc-live aria-live="polite" aria-atomic="true">
-${headlineHTML(state, result)}
-</div>
-<div class="hc-costblock">
+  return headlineHTML(state, result);
+}
+
+/** Everything after the live region: cost lines, warnings, usage, fit, provenance. */
+export function resultsDetailHTML(state, result) {
+  if (!result) return '';
+  return `<div class="hc-costblock">
 ${costLinesHTML(state, result)}
 </div>
 ${warningsHTML(state, result)}
@@ -3711,9 +3796,23 @@ ${dimensionCardsHTML(state, result)}
 ${provenanceHTML()}`;
 }
 
+/**
+ * Complete results markup for SSR/tests: a live region around the headline
+ * plus the detail block. The browser keeps one live-region node alive and
+ * updates its contents instead of re-rendering this string as innerHTML.
+ */
+export function resultsBodyHTML(state, result) {
+  if (!result) return '';
+  return `<div class="hc-live" data-hc-live aria-live="polite" aria-atomic="true">
+${resultsLiveHTML(state, result)}
+</div>
+${resultsDetailHTML(state, result)}`;
+}
+
 export function editorFootHTML(state, result) {
   if (!result) return '';
-  return `<div class="hc-editor-foot">
+  return `${addActivityHTML(state)}
+<div class="hc-editor-foot">
   <div>
     <p class="hc-eyebrow">Estimated monthly total</p>
     <p class="hc-editor-total">${esc(formatUsd(result.cost_usd.total_monthly_expected))}</p>
@@ -3752,7 +3851,7 @@ export function routeReferenceTableHTML() {
 </tr>`,
     )
     .join('\n');
-  return `<div class="hc-table-wrap">
+  return `<div class="hc-table-wrap" tabindex="0">
 <table class="hc-table">
   <caption class="hc-sr">Dated list prices for the curated API routes, per 1 million tokens, in US dollars</caption>
   <thead>

@@ -580,14 +580,19 @@ describe('M06 · V3 trigger, visibility and hidden-input isolation', () => {
 		assert.equal(hidden.result.cost_usd.supporting_services, 0);
 		assert.equal(hidden.result.cost_usd.electricity, 2.04);
 
-		const on = totalFor('?adv=on,cache=0.95');
+		const on = totalFor('?pw=1&adv=on,cache=0.95');
 		assert.equal(on.cost_usd.llm_api_expected, 5.2);
 		assert.equal(on.cost_usd.total_monthly_expected, 7.24);
-		const rel = totalFor('?p=autonomous_developer&adv=on,rel=1');
+		const rel = totalFor('?p=autonomous_developer&pw=1&adv=on,rel=1');
 		assert.equal(rel.cost_usd.llm_api_expected, 13.18);
 		assert.equal(rel.cost_usd.total_monthly_expected, 15.22);
-		const support = totalFor('?p=solo_creator_researcher&adv=on,sup=list_price');
+		const support = totalFor('?p=solo_creator_researcher&pw=1&adv=on,sup=list_price');
 		assert.equal(support.cost_usd.supporting_services, 2.96);
+		// M10/M2: with power mode off the Advanced panel is not rendered, so the
+		// same adv=... link must leave the simple-mode total untouched.
+		const inert = totalFor('?p=personal_assistant&adv=on,sup=list_price');
+		assert.equal(inert.cost_usd.supporting_services, 0);
+		assert.equal(inert.cost_usd.total_monthly_expected, 6.68);
 	});
 
 	it('round-trips every V3 URL field and keeps hidden V3 params inert on a V2 link', () => {
