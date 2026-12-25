@@ -2,7 +2,7 @@
 
 **Status:** completed with caveats — release candidate verified, **not deployed** (deployment is your call)
 **Completed:** 2026-12-25
-**Where it lives:** branch `manfruit/sprint` in the blog repo, 19 commits on top of `main`; `main` untouched; nothing pushed to production
+**Where it lives:** branch `manfruit/sprint` in the blog repo, ~20 commits off `main`; `main` untouched; nothing pushed to production
 **Target URL after deploy:** https://notesfromtheloop.com/tools/ai-harness-cost-calculator/
 
 ## The short version
