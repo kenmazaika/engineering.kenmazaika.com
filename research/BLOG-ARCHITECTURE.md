@@ -330,7 +330,7 @@ The calculator's DeepSeek exposure must come from the shared engine, not a re-ty
 
 1. **Pre-existing test failure.** `tests/popup-route-coverage.test.mjs` fails on `manfruit/sprint` before any tools work (4 posts missing popup campaign/opt-out). Baseline is 144/145. Report it, don't "fix" it in this sprint, and don't let it mask a new failure.
 2. **Dist-level tests skip silently** when `dist/` is missing. Always `npm run build` before `npm test`; the DeepSeek static test reports `skipped` otherwise.
-3. **Image budget is a build gate**, 600 KB per file and 2.5 MB of fallback images per page; the heaviest existing page is only 0.63 MB (orbit post is 0.99 MB). Use `<Picture>` from `src/assets/headers/`, not `/public` bitmaps, and no screenshots of mockups on the page.
+3. **Image budget is a build gate**, 600 KB per file and 2.5 MB of fallback images per page; the heaviest page in the whole site is 0.99 MB (an orbit post with several screenshots). Use `<Picture>` from `src/assets/headers/`, not `/public` bitmaps, and no screenshots of mockups on the page.
 4. **Canonical gate** scans `canonical`, `og:url`, sitemap locs, robots. Keep `Astro.site` usage; never hardcode another origin.
 5. **Astro scoped styles cannot reach client-rebuilt HTML.** All tool CSS must be page-global and namespaced (`.hc-`). Prefix every class; do not reuse `.dw-*`, and don't edit `deepseek-usage-windows.css`.
 6. **Header `placementFor()` in Header.astro knows `.dw-orbit` → `'pricing_tool'`.** Any other class falls through to `'other'`. Prefer explicit `data-track-placement` on every outbound/CTA link rather than editing the classifier; if you add a class branch, keep the four event names the analytics test asserts.
