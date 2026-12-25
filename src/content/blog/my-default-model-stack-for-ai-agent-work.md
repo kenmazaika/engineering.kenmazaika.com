@@ -29,6 +29,8 @@ The $20/month ChatGPT subscription is the baseline because the frontier model is
 
 DeepSeek Flash is, in my experience, as-is GPT but 90–97% of the way there. The gap is the little tweaks and polish you only sometimes need. The economics are absurd: I've spent about $50 total on it, re-upping a few times, and I've used it a crazy amount — normal research, normal writing, normal task work. The cost per token is small enough that the bill stays tiny no matter how much I run. This is the model that runs most of my day. One wrinkle for longer runs: DeepSeek's direct API prices by the clock — its peak hours bill at twice the off-peak rate — so [when a run lands changes what it costs](/tools/deepseek-usage-windows/).
 
+If you want this whole stack on one bill instead of one rate at a time, the [AI harness cost calculator](/tools/ai-harness-cost-calculator/) prices the subscription, the workhorse, hosting and electricity together.
+
 When my recent test battery ran the job-scouting task, DeepSeek's quantity-as-quality approach — filter less, hand over raw volume — turned out to be a strategy, not a flaw. When the model is cheap, you can afford to let it spray and then filter yourself. It returned 23 listings where most models returned five to eight, and its volume was what produced the usable hits.
 
 

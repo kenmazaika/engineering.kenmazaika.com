@@ -116,6 +116,8 @@ This post is the bill that comes back. The question *before* it is what it costs
 
 ## The monthly budget I would use
 
+If you want to price your own workload instead of adopting mine, the [AI harness cost calculator](/tools/ai-harness-cost-calculator/) runs this same plan-plus-metered math for OpenClaw and Hermes, including hosting and electricity.
+
 For capable, heavy personal use, I would start with **$50 a month**: $20 for plan access and about $30 for a cached, metered workhorse. I would not bury premium experiments inside that number. I would give them a separate prepaid cap and decide whether the extra finish earned the extra money.
 
 Then I would audit scheduled work as its own route. The danger is not that an agent occasionally uses a lot of tokens. My 1.75 billion-token month shows why that number alone can mislead. The danger is paying premium prices by habit or letting a job repeat after it has stopped advancing.
