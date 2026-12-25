@@ -27,7 +27,7 @@ import {
   unitsForFrequencyBand as unitsForFrequencyBandRaw,
   validateInputs,
 } from './harness-cost-engine.js';
-import { scheduleFrom } from './harness-cost-deepseek.js';
+import { deepSeekMeta, scheduleFrom } from './harness-cost-deepseek.js';
 
 export const UI_VERSION = '1.0.0';
 export { powerEnabled };
@@ -152,6 +152,7 @@ export function provenanceInfo() {
     pricingVerifiedAt: meta.pricingVerifiedAt,
     deepseekPricingVersion: meta.deepSeekPricingModule.pricingDatasetVersion,
     deepseekHolidaysVerifiedThrough: meta.deepSeekPricingModule.holidaysVerifiedThrough,
+    deepseekSourceUrl: deepSeekMeta().pricing.sourceUrl,
     sourceCount: meta.sourceCount,
     notAffiliated: 'Not affiliated with Nous Research or OpenClaw.',
   };

@@ -150,7 +150,7 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 
 			<div class="article-shell hc-tool-shell">
 				<div class="hc-tool" data-hc-root>
-					<p class="hc-notice" data-hc-notice hidden role="status"></p>
+					<p class="hc-notice" id="hc-notice" data-hc-notice hidden role="status"></p>
 
 					<noscript>
 						<p class="hc-fallback">
@@ -227,10 +227,10 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 								<h2 class="hc-h2" id="hc-route-heading" tabindex="-1">Who runs the model?</h2>
 								<p class="hc-deck">Estimated monthly model costs for your typical usage. Your activities stay the same.</p>
 								<div class="hc-tabs" role="tablist" aria-label="Access type">
-									<button type="button" class="hc-tab is-active" role="tab" aria-selected="true" data-hc-tab="api">API models</button>
-									<button type="button" class="hc-tab" role="tab" aria-selected="false" data-hc-tab="plans">Subscriptions &amp; local</button>
+									<button type="button" class="hc-tab is-active" role="tab" id="hc-tab-api" aria-selected="true" aria-controls="hc-tabpanel-api" tabindex="0" data-hc-tab="api">API models</button>
+									<button type="button" class="hc-tab" role="tab" id="hc-tab-plans" aria-selected="false" aria-controls="hc-tabpanel-plans" tabindex="-1" data-hc-tab="plans">Subscriptions &amp; local</button>
 								</div>
-								<div class="hc-tabpanel" data-hc-tabpanel="api">
+								<div class="hc-tabpanel" id="hc-tabpanel-api" role="tabpanel" aria-labelledby="hc-tab-api" tabindex="0" data-hc-tabpanel="api">
 									<fieldset class="hc-plain-fieldset">
 										<legend class="hc-sr">API models</legend>
 										<div data-hc-route-rows set:html={disable(routeRowsHTML(state, previews))}></div>
@@ -240,7 +240,7 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 										<a href="#reference">price reference ›</a>
 									</p>
 								</div>
-								<div class="hc-tabpanel" data-hc-tabpanel="plans" hidden>
+								<div class="hc-tabpanel" id="hc-tabpanel-plans" role="tabpanel" aria-labelledby="hc-tab-plans" tabindex="0" data-hc-tabpanel="plans" hidden>
 									<fieldset class="hc-plain-fieldset">
 										<legend class="hc-sr">Subscriptions and local models</legend>
 										<div data-hc-plan-rows set:html={disable(planRowsHTML(state))}></div>
@@ -609,6 +609,8 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 							with {prov.sourceCount} source references. DeepSeek peak/off-peak windows come from the shared DeepSeek
 							pricing module (version {prov.deepseekPricingVersion}; Chinese holiday coverage through{' '}
 							{formatDateLabel(prov.deepseekHolidaysVerifiedThrough)}). Prices were last verified {formatDateLabel(prov.pricingVerifiedAt)}.
+							DeepSeek list rates come from{' '}
+							<a href={prov.deepseekSourceUrl} rel="noopener" data-resource="deepseek_pricing_source" data-track-placement="cost_calculator">DeepSeek's API pricing page</a>.
 						</p>
 						<h3 class="hc-h3">What the research can and cannot establish</h3>
 						<p>
@@ -869,6 +871,8 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			if (regions.notice) {
 				regions.notice.hidden = notices.length === 0;
 				regions.notice.textContent = notices.join(' ');
+				// General notices are polite; field errors set role="alert" directly.
+				if (notices.length > 0) regions.notice.setAttribute('role', 'status');
 			}
 			restoreFocus(focusSnap);
 			if (activePanel && focusSnap && !document.activeElement?.closest?.('[data-hc-panel]')) {
@@ -1281,9 +1285,13 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 		}
 
 		function invalidField(target, message) {
-			if (target) target.setAttribute('aria-invalid', 'true');
+			if (target) {
+				target.setAttribute('aria-invalid', 'true');
+				target.setAttribute('aria-describedby', 'hc-notice');
+			}
 			if (regions.notice) {
 				regions.notice.hidden = false;
+				regions.notice.setAttribute('role', 'alert');
 				regions.notice.textContent = message;
 			}
 			return false;
@@ -1313,14 +1321,21 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			if (custom) {
 				value = Number(raw);
 				if (raw === '' || !Number.isFinite(value) || value < 0 || value > 10000) {
-					if (input) input.setAttribute('aria-invalid', 'true');
+					if (input) {
+						input.setAttribute('aria-invalid', 'true');
+						input.setAttribute('aria-describedby', 'hc-notice');
+					}
 					if (regions.notice) {
 						regions.notice.hidden = false;
+						regions.notice.setAttribute('role', 'alert');
 						regions.notice.textContent = 'Enter a number between 0 and 10,000.';
 					}
 					return false;
 				}
-				if (input) input.removeAttribute('aria-invalid');
+				if (input) {
+					input.removeAttribute('aria-invalid');
+					input.removeAttribute('aria-describedby');
+				}
 			} else {
 				const bandUnits = unitsForFrequencyBand(raw);
 				if (bandUnits == null) return false;
@@ -1392,6 +1407,7 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 					const on = el.getAttribute('data-hc-tab') === name;
 					el.classList.toggle('is-active', on);
 					el.setAttribute('aria-selected', on ? 'true' : 'false');
+					el.setAttribute('tabindex', on ? '0' : '-1');
 				});
 				scope.querySelectorAll('[data-hc-tabpanel]').forEach((panel) => {
 					panel.hidden = panel.getAttribute('data-hc-tabpanel') !== name;
@@ -1453,7 +1469,26 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 		});
 
 		// Esc closes an open panel and returns focus to its summary.
+		// Tabs follow the WAI-ARIA tab pattern: ArrowLeft/ArrowRight move between
+		// tabs (activating on focus), Home/End jump to the ends.
 		scope.addEventListener('keydown', (event) => {
+			const active = event.target instanceof HTMLElement ? event.target.closest('[data-hc-tab]') : null;
+			if (active && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+				const tabs = [...scope.querySelectorAll('[data-hc-tab]')];
+				const at = tabs.indexOf(active);
+				let next = at;
+				if (event.key === 'ArrowRight') next = (at + 1) % tabs.length;
+				else if (event.key === 'ArrowLeft') next = (at - 1 + tabs.length) % tabs.length;
+				else if (event.key === 'Home') next = 0;
+				else if (event.key === 'End') next = tabs.length - 1;
+				const target = tabs[next];
+				if (target) {
+					event.preventDefault();
+					target.focus();
+					target.click();
+				}
+				return;
+			}
 			if (event.key !== 'Escape') return;
 			const panel = event.target instanceof HTMLElement ? event.target.closest('details[data-hc-panel]') : null;
 			if (panel && panel.open) {
@@ -1538,8 +1573,25 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 		track('harness_cost_view', {
 			profile: state.profile,
 			harness: state.harness,
-			power_mode: state.power?.explicit ? 'on' : 'off',
+			power_mode: computed.effective?.power?.enabled ? 'on' : 'off',
 		});
+		// Compare block seen: fire once per variant (V2 / V3).
+		if (regions.compare && typeof window.IntersectionObserver === 'function') {
+			const seen = new Set();
+			const io = new window.IntersectionObserver(
+				(entries) => {
+					for (const entry of entries) {
+						if (!entry.isIntersecting) continue;
+						const variant = computed.effective?.power?.enabled ? 'v3' : 'v2';
+						if (seen.has(variant)) continue;
+						seen.add(variant);
+						track('harness_cost_compare_open', { variant });
+					}
+				},
+				{ threshold: 0.35 },
+			);
+			io.observe(regions.compare);
+		}
 		render();
 	}
 </script>
