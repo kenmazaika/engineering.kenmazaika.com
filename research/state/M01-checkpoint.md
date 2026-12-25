@@ -13,7 +13,7 @@
 | `research/state/M01-checkpoint.md` | This checkpoint |
 | `evidence/M01/` (wiki) | Copy of the report + checkpoint for the sprint evidence root |
 
-**Branch/commit:** `manfruit/sprint` — commit `5a7eaf7` (M01: ingest Sprint 08 evidence into calculator build data map; may be rewritten by a subsequent amend/rebase — see completion summary for the final hash). No other branches touched; nothing pushed; no deploy.
+**Branch/commit:** `manfruit/sprint` — commit `e3dbe28` (M01: ingest Sprint 08 evidence into calculator build data map); a one-line checkpoint reference fix follows in the next commit. No other branches touched; nothing pushed; no deploy.
 
 ## Verification performed (2026-12-25)
 
