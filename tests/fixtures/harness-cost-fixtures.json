@@ -1,0 +1,2847 @@
+{
+ "meta": {
+  "dataset": "harness-cost-engine-fixtures",
+  "description": "Expected values are hard-coded constants transcribed from the Sprint 08 R14 reference engine (calc_reference.py on R14-bundle-1.0.0) and PRODUCT-SPEC Appendix A. They are never computed by the module under test.",
+  "r14_case_count": 37,
+  "appendix_case_count": 24,
+  "tolerance": {
+   "abs": 0.011,
+   "rel": 0.005
+  },
+  "reference_engine": "evidence/R14/scripts/calc_reference.py",
+  "bundle": "R14-bundle-1.0.0 (as_of 2026-12-24)"
+ },
+ "r14Cases": [
+  {
+   "case_id": "T01",
+   "group": "profile_baseline",
+   "description": "R04 casual_assistant profile at DeepSeek Flash off-peak list rates (mean x units; no reliability adder)",
+   "config": {
+    "profile_id": "casual_assistant",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "reliability": "off"
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 0.61,
+    "cost_usd.llm_api_low_p25": 0.12,
+    "cost_usd.llm_api_high_p90": 1.47,
+    "cost_usd.total_monthly_expected": 0.61
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T02",
+   "group": "profile_baseline",
+   "description": "R04 personal_assistant profile at DeepSeek Flash off-peak list rates (mean x units; no reliability adder)",
+   "config": {
+    "profile_id": "personal_assistant",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "reliability": "off"
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 4.64,
+    "cost_usd.llm_api_low_p25": 1.75,
+    "cost_usd.llm_api_high_p90": 9.32,
+    "cost_usd.total_monthly_expected": 4.64
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T03",
+   "group": "profile_baseline",
+   "description": "R04 solo_creator_researcher profile at DeepSeek Flash off-peak list rates (mean x units; no reliability adder)",
+   "config": {
+    "profile_id": "solo_creator_researcher",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "reliability": "off"
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 5.68,
+    "cost_usd.llm_api_low_p25": 2.19,
+    "cost_usd.llm_api_high_p90": 11.79,
+    "cost_usd.total_monthly_expected": 5.68
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T04",
+   "group": "profile_baseline",
+   "description": "R04 autonomous_developer profile at DeepSeek Flash off-peak list rates (mean x units; no reliability adder)",
+   "config": {
+    "profile_id": "autonomous_developer",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "reliability": "off"
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 11.63,
+    "cost_usd.llm_api_low_p25": 6.68,
+    "cost_usd.llm_api_high_p90": 21.14,
+    "cost_usd.total_monthly_expected": 11.63
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T05",
+   "group": "profile_baseline",
+   "description": "R04 power_user profile at DeepSeek Flash off-peak list rates (mean x units; no reliability adder)",
+   "config": {
+    "profile_id": "power_user",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "reliability": "off"
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 60.05,
+    "cost_usd.llm_api_low_p25": 33.72,
+    "cost_usd.llm_api_high_p90": 108.38,
+    "cost_usd.total_monthly_expected": 60.05
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T06",
+   "group": "provider_matrix",
+   "description": "casual_assistant repriced to deepseek/deepseek-flash (HYPOTHETICAL shape-constant repricing)",
+   "config": {
+    "profile_id": "casual_assistant",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "peak"
+    },
+    "reliability": "off"
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 1.22,
+    "cost_usd.total_monthly_expected": 1.22
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T07",
+   "group": "provider_matrix",
+   "description": "power_user repriced to deepseek/deepseek-flash (HYPOTHETICAL shape-constant repricing)",
+   "config": {
+    "profile_id": "power_user",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "peak"
+    },
+    "reliability": "off"
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 120.09,
+    "cost_usd.total_monthly_expected": 120.09
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T08",
+   "group": "provider_matrix",
+   "description": "casual_assistant repriced to openai/gpt-6-luna (HYPOTHETICAL shape-constant repricing)",
+   "config": {
+    "profile_id": "casual_assistant",
+    "model_ref": {
+     "provider": "openai",
+     "model": "gpt-6-luna",
+     "regime": "standard"
+    },
+    "reliability": "off"
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 0.8,
+    "cost_usd.total_monthly_expected": 0.8
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T09",
+   "group": "provider_matrix",
+   "description": "personal_assistant repriced to anthropic/claude-haiku-5-5 (HYPOTHETICAL shape-constant repricing)",
+   "config": {
+    "profile_id": "personal_assistant",
+    "model_ref": {
+     "provider": "anthropic",
+     "model": "claude-haiku-5-5",
+     "regime": "standard"
+    },
+    "reliability": "off"
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 6.43,
+    "cost_usd.total_monthly_expected": 6.43
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T10",
+   "group": "provider_matrix",
+   "description": "autonomous_developer repriced to anthropic/claude-sonnet-5-6 (HYPOTHETICAL shape-constant repricing)",
+   "config": {
+    "profile_id": "autonomous_developer",
+    "model_ref": {
+     "provider": "anthropic",
+     "model": "claude-sonnet-5-6",
+     "regime": "standard"
+    },
+    "reliability": "off"
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 254.78,
+    "cost_usd.total_monthly_expected": 254.78
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T11",
+   "group": "provider_matrix",
+   "description": "power_user repriced to openai/gpt-6.2-sol (HYPOTHETICAL shape-constant repricing)",
+   "config": {
+    "profile_id": "power_user",
+    "model_ref": {
+     "provider": "openai",
+     "model": "gpt-6.2-sol",
+     "regime": "standard"
+    },
+    "reliability": "off"
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 1260.79,
+    "cost_usd.total_monthly_expected": 1260.79
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T12",
+   "group": "provider_matrix",
+   "description": "solo_creator_researcher repriced to google/gemini-3.8-flash (HYPOTHETICAL shape-constant repricing)",
+   "config": {
+    "profile_id": "solo_creator_researcher",
+    "model_ref": {
+     "provider": "google",
+     "model": "gemini-3.8-flash",
+     "regime": "standard"
+    },
+    "reliability": "off"
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 61.09,
+    "cost_usd.total_monthly_expected": 61.09
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T13",
+   "group": "provider_matrix",
+   "description": "personal_assistant repriced to zai/GLM-5.3-Flash (HYPOTHETICAL shape-constant repricing)",
+   "config": {
+    "profile_id": "personal_assistant",
+    "model_ref": {
+     "provider": "zai",
+     "model": "GLM-5.3-Flash",
+     "regime": "standard"
+    },
+    "reliability": "off"
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 15.12,
+    "cost_usd.total_monthly_expected": 15.12
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T14",
+   "group": "provider_matrix",
+   "description": "autonomous_developer repriced to openai/gpt-6.2-sol (HYPOTHETICAL shape-constant repricing)",
+   "config": {
+    "profile_id": "autonomous_developer",
+    "model_ref": {
+     "provider": "openai",
+     "model": "gpt-6.2-sol",
+     "regime": "standard"
+    },
+    "reliability": "off"
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 254.78,
+    "cost_usd.total_monthly_expected": 254.78
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T15",
+   "group": "time_dependent",
+   "description": "Autonomous developer with the 15% engineering reliability adder (R09 include_reliability=True)",
+   "config": {
+    "profile_id": "autonomous_developer",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "reliability": "engineering_15"
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 13.18,
+    "cost_usd.reliability_added": 1.55
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T16",
+   "group": "time_dependent",
+   "description": "Power user on DeepSeek with tokens spread uniformly across the week (35/168 peak hours -> 1.2083x)",
+   "config": {
+    "profile_id": "power_user",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "peak": {
+     "mode": "uniform_week"
+    }
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 72.56,
+    "inputs.peak_share": 0.208333
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T17",
+   "group": "time_dependent",
+   "description": "Scheduled 8h sprint starting 22:00 PST Mon (06:00 UTC Tue): 4 of 8 hours in peak -> 1.5x",
+   "config": {
+    "profile_id": "autonomous_developer",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "peak": {
+     "mode": "schedule",
+     "start_utc": "2027-03-02T06:00:00+00:00",
+     "duration_h": 8
+    }
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 17.44,
+    "inputs.peak_share": 0.5
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T18",
+   "group": "hybrid",
+   "description": "Autonomous developer: routine on DeepSeek + all engineering (W09-W11) on Claude Sonnet 5.6 with 15% reliability (R09 H2)",
+   "config": {
+    "profile_id": "autonomous_developer",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "reliability": "engineering_15",
+    "hybrid": [
+     {
+      "workloads": [
+       "W09",
+       "W10",
+       "W11"
+      ],
+      "model": {
+       "provider": "anthropic",
+       "model": "claude-sonnet-5-6",
+       "regime": "standard"
+      }
+     }
+    ]
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 267.65
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T19",
+   "group": "hybrid",
+   "description": "Autonomous developer: all units on Claude Sonnet 5.6 with 15% reliability (R09 H2 all_strong)",
+   "config": {
+    "profile_id": "autonomous_developer",
+    "model_ref": {
+     "provider": "anthropic",
+     "model": "claude-sonnet-5-6",
+     "regime": "standard"
+    },
+    "reliability": "engineering_15"
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 289.53
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T20",
+   "group": "hybrid",
+   "description": "Autonomous developer: DeepSeek primary + 5% of tokens on Sonnet 5.6 fallback (R09 H4)",
+   "config": {
+    "profile_id": "autonomous_developer",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "fallback": {
+     "share": 0.05,
+     "model": {
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-6",
+      "regime": "standard"
+     }
+    }
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 23.79
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T21",
+   "group": "subscription",
+   "description": "Personal assistant: ChatGPT Plus already paid, interactive W01/W02 on plan, background on DeepSeek off-peak (R09 H1)",
+   "config": {
+    "profile_id": "personal_assistant",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "subscription": {
+     "plan_id": "openai-plus-plan",
+     "plan_already_paid": true,
+     "premium_model": {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "regime": "standard"
+     }
+    }
+   },
+   "expected_outputs": {
+    "cost_usd.fixed_subscription": 20.0,
+    "cost_usd.incremental_monthly_expected": 1.38,
+    "cost_usd.total_monthly_expected": 21.38,
+    "cost_usd.api_equivalent_total": 4.64,
+    "cost_usd.interactive_api_equivalent": 65.22
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T22",
+   "group": "subscription",
+   "description": "Power user: ChatGPT Pro ($100) already paid, interactive on plan, background on DeepSeek off-peak (R09 H1)",
+   "config": {
+    "profile_id": "power_user",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "subscription": {
+     "plan_id": "openai-pro-plan",
+     "plan_already_paid": true
+    }
+   },
+   "expected_outputs": {
+    "cost_usd.fixed_subscription": 100.0,
+    "cost_usd.incremental_monthly_expected": 42.75,
+    "cost_usd.total_monthly_expected": 142.75
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T23",
+   "group": "subscription",
+   "description": "Autonomous developer: ChatGPT Plus already paid; interactive API equivalent $14.84 exceeds the $20 plan is false -> plan does not pay for itself",
+   "config": {
+    "profile_id": "autonomous_developer",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "subscription": {
+     "plan_id": "openai-plus-plan",
+     "plan_already_paid": true,
+     "premium_model": {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "regime": "standard"
+     }
+    }
+   },
+   "expected_outputs": {
+    "cost_usd.fixed_subscription": 20.0,
+    "cost_usd.incremental_monthly_expected": 10.84,
+    "cost_usd.total_monthly_expected": 30.84,
+    "cost_usd.api_equivalent_total": 11.63,
+    "cost_usd.interactive_api_equivalent": 14.84
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T24",
+   "group": "hosting_addon",
+   "description": "Personal assistant + inexpensive cloud VPS (CFG-04, $24/mo): hosting enters the default total",
+   "config": {
+    "profile_id": "personal_assistant",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "hosting_id": "CFG-04"
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 4.64,
+    "cost_usd.hosting": 24.0,
+    "cost_usd.electricity": 0.0,
+    "cost_usd.total_monthly_expected": 28.64
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T25",
+   "group": "hosting_addon",
+   "description": "Personal assistant + new Mac mini (CFG-03, $899): electricity enters the default total, amortisation is shown separately and excluded",
+   "config": {
+    "profile_id": "personal_assistant",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "hosting_id": "CFG-03"
+   },
+   "expected_outputs": {
+    "cost_usd.hosting": 0.0,
+    "cost_usd.electricity": 1.09,
+    "cost_usd.hardware_amortization_excluded": 24.97,
+    "cost_usd.total_monthly_expected": 5.73
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T26",
+   "group": "hosting_addon",
+   "description": "Autonomous developer + existing always-on home computer (CFG-02): only electricity is added (measured the-rig anchor)",
+   "config": {
+    "profile_id": "autonomous_developer",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected_outputs": {
+    "cost_usd.hosting": 0.0,
+    "cost_usd.electricity": 2.04,
+    "cost_usd.total_monthly_expected": 13.67
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T27",
+   "group": "hosting_addon",
+   "description": "Personal assistant + local GPU rig (CFG-06) running a local model: $0 API, $18.10 electricity in total, $125 amortisation excluded",
+   "config": {
+    "profile_id": "personal_assistant",
+    "model_ref": {
+     "provider": "local",
+     "model": "self-hosted open weights",
+     "regime": "standard"
+    },
+    "hosting_id": "CFG-06"
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 0.0,
+    "cost_usd.electricity": 18.1,
+    "cost_usd.hardware_amortization_excluded": 125.0,
+    "cost_usd.total_monthly_expected": 18.1
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T28",
+   "group": "supporting_addon",
+   "description": "Solo creator/researcher with supporting services at R11 list prices (no free tier): 400 searches + 120 extracts = $2.96",
+   "config": {
+    "profile_id": "solo_creator_researcher",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "supporting_mode": "list_price"
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 5.68,
+    "cost_usd.supporting_services": 2.96,
+    "cost_usd.total_monthly_expected": 8.64
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T29",
+   "group": "supporting_addon",
+   "description": "Same profile with R11 default free-tier allowance logic: $0 supporting services",
+   "config": {
+    "profile_id": "solo_creator_researcher",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "supporting_mode": "default_free_tier"
+   },
+   "expected_outputs": {
+    "cost_usd.supporting_services": 0.0,
+    "cost_usd.total_monthly_expected": 5.68
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T30",
+   "group": "supporting_addon",
+   "description": "Explicit supporting volume: 1,500 searches + 300 extracts + 20 images + 10 browser hours (free-tier logic) = $4.76",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W01",
+      "units_per_month": 10
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "supporting_mode": "explicit",
+    "supporting_explicit": {
+     "search_calls": 1500,
+     "extract_calls": 300,
+     "images": 20,
+     "browser_hours": 10
+    }
+   },
+   "expected_outputs": {
+    "cost_usd.supporting_services": 4.76
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T31",
+   "group": "sensitivity",
+   "description": "100 small coding cards (W09) with cache share forced from 98.28% to 95%: unit cost 0.09 -> 0.1953 (+117%), total $19.53",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W09",
+      "units_per_month": 100
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "cache_share_override": 0.95
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 19.53,
+    "breakdown.0.unit_cost_mean_usd": 0.1953
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T32",
+   "group": "sensitivity",
+   "description": "DeepSeek baseline 100 small coding cards (W09) = $9.00 (R09 W09 100-card batch anchor)",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W09",
+      "units_per_month": 100
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    }
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 9.0
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T33",
+   "group": "sensitivity",
+   "description": "Personal assistant on Sonnet 5.6 with 20% of uncached input written to cache (5m write 1.25x): 89.05 -> 90.65",
+   "config": {
+    "profile_id": "personal_assistant",
+    "model_ref": {
+     "provider": "anthropic",
+     "model": "claude-sonnet-5-6",
+     "regime": "standard"
+    },
+    "cache_write_share": 0.2
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 90.65
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T34",
+   "group": "sensitivity",
+   "description": "Autonomous developer on DeepSeek with tokens x2.0 (model-specific/harness token-shape sensitivity): 23.25",
+   "config": {
+    "profile_id": "autonomous_developer",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "token_multiplier": 2.0
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 23.25
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T35",
+   "group": "reconciliation",
+   "description": "Casual assistant on Grok 4.7 at the SHORT-context rate (<200k prompt): $29.26. R09 printed $58.52 because its dict took the long-context row",
+   "config": {
+    "profile_id": "casual_assistant",
+    "model_ref": {
+     "provider": "xai",
+     "model": "grok-4.7",
+     "regime": "short_context (<200k prompt)"
+    }
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 29.26
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T36",
+   "group": "edge",
+   "description": "Zero units: no work means $0 with no supporting/hosting add-ons (empty mix is valid input)",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W01",
+      "units_per_month": 0
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    }
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 0.0,
+    "cost_usd.total_monthly_expected": 0.0
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  },
+  {
+   "case_id": "T37",
+   "group": "edge",
+   "description": "Local model with no hosting selected: $0 API cost but a flag says hardware/electricity/maintenance are excluded",
+   "config": {
+    "profile_id": "casual_assistant",
+    "model_ref": {
+     "provider": "local",
+     "model": "self-hosted open weights",
+     "regime": "standard"
+    }
+   },
+   "expected_outputs": {
+    "cost_usd.llm_api_expected": 0.0,
+    "cost_usd.total_monthly_expected": 0.0,
+    "flags_contains": "local_model_api_zero"
+   },
+   "tolerance": {
+    "abs": 0.011,
+    "rel": 0.005
+   }
+  }
+ ],
+ "appendixCases": [
+  {
+   "name": "dev_hybrid_autonomous_sol",
+   "config": {
+    "profile_id": "autonomous_developer",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "hybrid": [
+     {
+      "workloads": [
+       "W09",
+       "W10",
+       "W11"
+      ],
+      "model": {
+       "provider": "openai",
+       "model": "gpt-6.2-sol",
+       "regime": "standard"
+      }
+     }
+    ],
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 232.91,
+    "llm_api_low_p25": 142.72,
+    "llm_api_high_p90": 411.46,
+    "total_monthly_expected": 234.95,
+    "range_low": 144.76,
+    "range_high": 413.5
+   },
+   "flags": []
+  },
+  {
+   "name": "dev_plus_fallback_sonnet",
+   "config": {
+    "profile_id": "autonomous_developer",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "subscription": {
+     "plan_id": "openai-plus-plan",
+     "plan_already_paid": true,
+     "premium_model": {
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "regime": "standard"
+     }
+    },
+    "fallback": {
+     "share": 0.05,
+     "model": {
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-6",
+      "regime": "standard"
+     }
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 22.3,
+    "llm_api_low_p25": 13.43,
+    "llm_api_high_p90": 39.61,
+    "total_monthly_expected": 44.34,
+    "range_low": 35.47,
+    "range_high": 61.65
+   },
+   "flags": [
+    "fallback_blend: 5.0% of tokens priced at fallback model (refusal/outage assumption)",
+    "subscription_allowance_unverified: plan publishes no token allowance; total assumes the plan covers the routed units, which is UNVERIFIED"
+   ]
+  },
+  {
+   "name": "dev_q_3h5d1",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W01",
+      "band": null,
+      "label": "Short conversations",
+      "units_per_month": 15,
+      "cost_mean": 0.0149,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0343,
+      "tokens_median": 207358.0
+     },
+     {
+      "workload_id": "W02",
+      "band": "medium",
+      "label": "Medium working conversations",
+      "units_per_month": 3,
+      "cost_mean": 0.186,
+      "cost_p25": 0.0566,
+      "cost_p90": 0.4439,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W04",
+      "band": null,
+      "label": "Scheduled monitoring checks",
+      "units_per_month": 30,
+      "cost_mean": 0.0052,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0106,
+      "tokens_median": 63956.0
+     },
+     {
+      "workload_id": "W05",
+      "band": null,
+      "label": "Memory / vault maintenance",
+      "units_per_month": 30,
+      "cost_mean": 0.0112,
+      "cost_p25": 0.0053,
+      "cost_p90": 0.0229,
+      "tokens_median": 213171.0
+     },
+     {
+      "workload_id": "W09",
+      "band": null,
+      "label": "Small coding tasks (cards)",
+      "units_per_month": 65.0,
+      "cost_mean": 0.09,
+      "cost_p25": 0.0486,
+      "cost_p90": 0.1753,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W10",
+      "band": null,
+      "label": "Medium engineering projects",
+      "units_per_month": 2,
+      "cost_mean": 1.6654,
+      "cost_p25": 1.0741,
+      "cost_p90": 2.77,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W11",
+      "band": null,
+      "label": "Long-running autonomous sprints",
+      "units_per_month": 0.5,
+      "cost_mean": 3.2418,
+      "cost_p25": 2.57,
+      "cost_p90": 4.4664,
+      "tokens_median": null
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 12.08,
+    "llm_api_low_p25": 6.92,
+    "llm_api_high_p90": 22.02,
+    "total_monthly_expected": 14.12,
+    "range_low": 8.96,
+    "range_high": 24.06
+   },
+   "flags": []
+  },
+  {
+   "name": "dev_q_6h5d1",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W01",
+      "band": null,
+      "label": "Short conversations",
+      "units_per_month": 15,
+      "cost_mean": 0.0149,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0343,
+      "tokens_median": 207358.0
+     },
+     {
+      "workload_id": "W02",
+      "band": "medium",
+      "label": "Medium working conversations",
+      "units_per_month": 3,
+      "cost_mean": 0.186,
+      "cost_p25": 0.0566,
+      "cost_p90": 0.4439,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W04",
+      "band": null,
+      "label": "Scheduled monitoring checks",
+      "units_per_month": 30,
+      "cost_mean": 0.0052,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0106,
+      "tokens_median": 63956.0
+     },
+     {
+      "workload_id": "W05",
+      "band": null,
+      "label": "Memory / vault maintenance",
+      "units_per_month": 30,
+      "cost_mean": 0.0112,
+      "cost_p25": 0.0053,
+      "cost_p90": 0.0229,
+      "tokens_median": 213171.0
+     },
+     {
+      "workload_id": "W09",
+      "band": null,
+      "label": "Small coding tasks (cards)",
+      "units_per_month": 129.9,
+      "cost_mean": 0.09,
+      "cost_p25": 0.0486,
+      "cost_p90": 0.1753,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W10",
+      "band": null,
+      "label": "Medium engineering projects",
+      "units_per_month": 2,
+      "cost_mean": 1.6654,
+      "cost_p25": 1.0741,
+      "cost_p90": 2.77,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W11",
+      "band": null,
+      "label": "Long-running autonomous sprints",
+      "units_per_month": 0.5,
+      "cost_mean": 3.2418,
+      "cost_p25": 2.57,
+      "cost_p90": 4.4664,
+      "tokens_median": null
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 17.92,
+    "llm_api_low_p25": 10.08,
+    "llm_api_high_p90": 33.4,
+    "total_monthly_expected": 19.96,
+    "range_low": 12.12,
+    "range_high": 35.44
+   },
+   "flags": []
+  },
+  {
+   "name": "pa_2x_extended",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W01",
+      "band": null,
+      "label": "Short conversations",
+      "units_per_month": 25,
+      "cost_mean": 0.0149,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0343,
+      "tokens_median": 207358.0
+     },
+     {
+      "workload_id": "W02",
+      "band": "medium",
+      "label": "Medium working conversations",
+      "units_per_month": 4,
+      "cost_mean": 0.186,
+      "cost_p25": 0.0566,
+      "cost_p90": 0.4439,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W02",
+      "band": "extended",
+      "label": "Extended strategic conversations",
+      "units_per_month": 4,
+      "cost_mean": 1.0725,
+      "cost_p25": 0.6773,
+      "cost_p90": 1.6851,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W03",
+      "band": null,
+      "label": "Daily briefing (one per day)",
+      "units_per_month": 30,
+      "cost_mean": 0.0227,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0584,
+      "tokens_median": 566724.0
+     },
+     {
+      "workload_id": "W04",
+      "band": null,
+      "label": "Scheduled monitoring checks (one per day)",
+      "units_per_month": 30,
+      "cost_mean": 0.0052,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0106,
+      "tokens_median": 63956.0
+     },
+     {
+      "workload_id": "W05",
+      "band": null,
+      "label": "Memory / vault maintenance (one sweep per day)",
+      "units_per_month": 30,
+      "cost_mean": 0.0112,
+      "cost_p25": 0.0053,
+      "cost_p90": 0.0229,
+      "tokens_median": 213171.0
+     },
+     {
+      "workload_id": "W06",
+      "band": null,
+      "label": "Simple web research",
+      "units_per_month": 10,
+      "cost_mean": 0.0205,
+      "cost_p25": 0.0008,
+      "cost_p90": 0.0564,
+      "tokens_median": 231696.0
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 6.78,
+    "llm_api_low_p25": 3.1,
+    "llm_api_high_p90": 12.69,
+    "total_monthly_expected": 8.82,
+    "range_low": 5.14,
+    "range_high": 14.73
+   },
+   "flags": []
+  },
+  {
+   "name": "pa_ask",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W01",
+      "band": null,
+      "label": "Short conversations",
+      "units_per_month": 25,
+      "cost_mean": 0.0149,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0343,
+      "tokens_median": 207358.0
+     },
+     {
+      "workload_id": "W02",
+      "band": "medium",
+      "label": "Medium working conversations",
+      "units_per_month": 4,
+      "cost_mean": 0.186,
+      "cost_p25": 0.0566,
+      "cost_p90": 0.4439,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W02",
+      "band": "extended",
+      "label": "Extended strategic conversations",
+      "units_per_month": 2,
+      "cost_mean": 1.0725,
+      "cost_p25": 0.6773,
+      "cost_p90": 1.6851,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W03",
+      "band": null,
+      "label": "Daily briefing (one per day)",
+      "units_per_month": 0,
+      "cost_mean": 0.0227,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0584,
+      "tokens_median": 566724.0
+     },
+     {
+      "workload_id": "W04",
+      "band": null,
+      "label": "Scheduled monitoring checks (one per day)",
+      "units_per_month": 0,
+      "cost_mean": 0.0052,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0106,
+      "tokens_median": 63956.0
+     },
+     {
+      "workload_id": "W05",
+      "band": null,
+      "label": "Memory / vault maintenance (one sweep per day)",
+      "units_per_month": 0,
+      "cost_mean": 0.0112,
+      "cost_p25": 0.0053,
+      "cost_p90": 0.0229,
+      "tokens_median": 213171.0
+     },
+     {
+      "workload_id": "W06",
+      "band": null,
+      "label": "Simple web research",
+      "units_per_month": 10,
+      "cost_mean": 0.0205,
+      "cost_p25": 0.0008,
+      "cost_p90": 0.0564,
+      "tokens_median": 231696.0
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 3.47,
+    "llm_api_low_p25": 1.59,
+    "llm_api_high_p90": 6.57,
+    "total_monthly_expected": 5.51,
+    "range_low": 3.63,
+    "range_high": 8.61
+   },
+   "flags": []
+  },
+  {
+   "name": "pa_baseline",
+   "config": {
+    "profile_id": "personal_assistant",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 4.64,
+    "llm_api_low_p25": 1.75,
+    "llm_api_high_p90": 9.32,
+    "total_monthly_expected": 6.68,
+    "range_low": 3.79,
+    "range_high": 11.36
+   },
+   "flags": []
+  },
+  {
+   "name": "pa_frequent",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W01",
+      "band": null,
+      "label": "Short conversations",
+      "units_per_month": 25,
+      "cost_mean": 0.0149,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0343,
+      "tokens_median": 207358.0
+     },
+     {
+      "workload_id": "W02",
+      "band": "medium",
+      "label": "Medium working conversations",
+      "units_per_month": 4,
+      "cost_mean": 0.186,
+      "cost_p25": 0.0566,
+      "cost_p90": 0.4439,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W02",
+      "band": "extended",
+      "label": "Extended strategic conversations",
+      "units_per_month": 2,
+      "cost_mean": 1.0725,
+      "cost_p25": 0.6773,
+      "cost_p90": 1.6851,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W03",
+      "band": null,
+      "label": "Daily briefing (one per day)",
+      "units_per_month": 720,
+      "cost_mean": 0.0227,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0584,
+      "tokens_median": 566724.0
+     },
+     {
+      "workload_id": "W04",
+      "band": null,
+      "label": "Scheduled monitoring checks (one per day)",
+      "units_per_month": 720,
+      "cost_mean": 0.0052,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0106,
+      "tokens_median": 63956.0
+     },
+     {
+      "workload_id": "W05",
+      "band": null,
+      "label": "Memory / vault maintenance (one sweep per day)",
+      "units_per_month": 720,
+      "cost_mean": 0.0112,
+      "cost_p25": 0.0053,
+      "cost_p90": 0.0229,
+      "tokens_median": 213171.0
+     },
+     {
+      "workload_id": "W06",
+      "band": null,
+      "label": "Simple web research",
+      "units_per_month": 10,
+      "cost_mean": 0.0205,
+      "cost_p25": 0.0008,
+      "cost_p90": 0.0564,
+      "tokens_median": 231696.0
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 31.62,
+    "llm_api_low_p25": 5.41,
+    "llm_api_high_p90": 72.74,
+    "total_monthly_expected": 33.66,
+    "range_low": 7.45,
+    "range_high": 74.78
+   },
+   "flags": []
+  },
+  {
+   "name": "pa_heavy",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W01",
+      "band": null,
+      "label": "Short conversations",
+      "units_per_month": 50,
+      "cost_mean": 0.0149,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0343,
+      "tokens_median": 207358.0
+     },
+     {
+      "workload_id": "W02",
+      "band": "medium",
+      "label": "Medium working conversations",
+      "units_per_month": 8,
+      "cost_mean": 0.186,
+      "cost_p25": 0.0566,
+      "cost_p90": 0.4439,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W02",
+      "band": "extended",
+      "label": "Extended strategic conversations",
+      "units_per_month": 4,
+      "cost_mean": 1.0725,
+      "cost_p25": 0.6773,
+      "cost_p90": 1.6851,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W03",
+      "band": null,
+      "label": "Daily briefing (one per day)",
+      "units_per_month": 30,
+      "cost_mean": 0.0227,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0584,
+      "tokens_median": 566724.0
+     },
+     {
+      "workload_id": "W04",
+      "band": null,
+      "label": "Scheduled monitoring checks (one per day)",
+      "units_per_month": 30,
+      "cost_mean": 0.0052,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0106,
+      "tokens_median": 63956.0
+     },
+     {
+      "workload_id": "W05",
+      "band": null,
+      "label": "Memory / vault maintenance (one sweep per day)",
+      "units_per_month": 30,
+      "cost_mean": 0.0112,
+      "cost_p25": 0.0053,
+      "cost_p90": 0.0229,
+      "tokens_median": 213171.0
+     },
+     {
+      "workload_id": "W06",
+      "band": null,
+      "label": "Simple web research",
+      "units_per_month": 20,
+      "cost_mean": 0.0205,
+      "cost_p25": 0.0008,
+      "cost_p90": 0.0564,
+      "tokens_median": 231696.0
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 8.11,
+    "llm_api_low_p25": 3.34,
+    "llm_api_high_p90": 15.89,
+    "total_monthly_expected": 10.15,
+    "range_low": 5.38,
+    "range_high": 17.93
+   },
+   "flags": []
+  },
+  {
+   "name": "pa_light",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W01",
+      "band": null,
+      "label": "Short conversations",
+      "units_per_month": 12.5,
+      "cost_mean": 0.0149,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0343,
+      "tokens_median": 207358.0
+     },
+     {
+      "workload_id": "W02",
+      "band": "medium",
+      "label": "Medium working conversations",
+      "units_per_month": 2.0,
+      "cost_mean": 0.186,
+      "cost_p25": 0.0566,
+      "cost_p90": 0.4439,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W02",
+      "band": "extended",
+      "label": "Extended strategic conversations",
+      "units_per_month": 1.0,
+      "cost_mean": 1.0725,
+      "cost_p25": 0.6773,
+      "cost_p90": 1.6851,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W03",
+      "band": null,
+      "label": "Daily briefing (one per day)",
+      "units_per_month": 30,
+      "cost_mean": 0.0227,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0584,
+      "tokens_median": 566724.0
+     },
+     {
+      "workload_id": "W04",
+      "band": null,
+      "label": "Scheduled monitoring checks (one per day)",
+      "units_per_month": 30,
+      "cost_mean": 0.0052,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0106,
+      "tokens_median": 63956.0
+     },
+     {
+      "workload_id": "W05",
+      "band": null,
+      "label": "Memory / vault maintenance (one sweep per day)",
+      "units_per_month": 30,
+      "cost_mean": 0.0112,
+      "cost_p25": 0.0053,
+      "cost_p90": 0.0229,
+      "tokens_median": 213171.0
+     },
+     {
+      "workload_id": "W06",
+      "band": null,
+      "label": "Simple web research",
+      "units_per_month": 5.0,
+      "cost_mean": 0.0205,
+      "cost_p25": 0.0008,
+      "cost_p90": 0.0564,
+      "tokens_median": 231696.0
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 2.91,
+    "llm_api_low_p25": 0.95,
+    "llm_api_high_p90": 6.04,
+    "total_monthly_expected": 4.95,
+    "range_low": 2.99,
+    "range_high": 8.08
+   },
+   "flags": []
+  },
+  {
+   "name": "pa_peak",
+   "config": {
+    "profile_id": "personal_assistant",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "peak"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 9.28,
+    "llm_api_low_p25": 3.5,
+    "llm_api_high_p90": 18.65,
+    "total_monthly_expected": 11.32,
+    "range_low": 5.54,
+    "range_high": 20.69
+   },
+   "flags": []
+  },
+  {
+   "name": "pa_sol",
+   "config": {
+    "profile_id": "personal_assistant",
+    "model_ref": {
+     "provider": "openai",
+     "model": "gpt-6.2-sol",
+     "regime": "standard"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 89.05,
+    "llm_api_low_p25": 35.41,
+    "llm_api_high_p90": 176.54,
+    "total_monthly_expected": 91.09,
+    "range_low": 37.45,
+    "range_high": 178.58
+   },
+   "flags": []
+  },
+  {
+   "name": "pa_uniform",
+   "config": {
+    "profile_id": "personal_assistant",
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "peak": {
+     "mode": "uniform_week"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 5.61,
+    "llm_api_low_p25": 2.11,
+    "llm_api_high_p90": 11.27,
+    "total_monthly_expected": 7.65,
+    "range_low": 4.15,
+    "range_high": 13.31
+   },
+   "flags": []
+  },
+  {
+   "name": "power_all_luna",
+   "config": {
+    "profile_id": "power_user",
+    "model_ref": {
+     "provider": "openai",
+     "model": "gpt-6-luna",
+     "regime": "standard"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 96.0,
+    "llm_api_low_p25": 55.72,
+    "llm_api_high_p90": 170.07,
+    "total_monthly_expected": 98.04,
+    "range_low": 57.76,
+    "range_high": 172.11
+   },
+   "flags": []
+  },
+  {
+   "name": "power_busy_2_2",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W01",
+      "band": null,
+      "label": "Short conversations",
+      "units_per_month": 19.8,
+      "cost_mean": 0.0149,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0343,
+      "tokens_median": 207358.0
+     },
+     {
+      "workload_id": "W02",
+      "band": null,
+      "label": "Medium working conversations",
+      "units_per_month": 15.4,
+      "cost_mean": 1.0725,
+      "cost_p25": 0.6773,
+      "cost_p90": 1.6851,
+      "tokens_median": 92709190.0
+     },
+     {
+      "workload_id": "W02",
+      "band": null,
+      "label": "Extended strategic conversations",
+      "units_per_month": 19.8,
+      "cost_mean": 1.0725,
+      "cost_p25": 0.6773,
+      "cost_p90": 1.6851,
+      "tokens_median": 92709190.0
+     },
+     {
+      "workload_id": "W03",
+      "band": null,
+      "label": "Daily briefings (two daily jobs)",
+      "units_per_month": 138.6,
+      "cost_mean": 0.0227,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0584,
+      "tokens_median": 566724.0
+     },
+     {
+      "workload_id": "W04",
+      "band": null,
+      "label": "Scheduled monitoring runs",
+      "units_per_month": 343.2,
+      "cost_mean": 0.0052,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0106,
+      "tokens_median": 63956.0
+     },
+     {
+      "workload_id": "W05",
+      "band": null,
+      "label": "Memory / vault maintenance runs",
+      "units_per_month": 1003.2,
+      "cost_mean": 0.0112,
+      "cost_p25": 0.0053,
+      "cost_p90": 0.0229,
+      "tokens_median": 213171.0
+     },
+     {
+      "workload_id": "W06",
+      "band": null,
+      "label": "Simple web research sessions",
+      "units_per_month": 92.4,
+      "cost_mean": 0.0205,
+      "cost_p25": 0.0008,
+      "cost_p90": 0.0564,
+      "tokens_median": 231696.0
+     },
+     {
+      "workload_id": "W07",
+      "band": null,
+      "label": "Deep research sessions",
+      "units_per_month": 8.8,
+      "cost_mean": 0.0427,
+      "cost_p25": 0.0172,
+      "cost_p90": 0.0798,
+      "tokens_median": 4599397.0
+     },
+     {
+      "workload_id": "W08",
+      "band": null,
+      "label": "Editorial pipeline runs",
+      "units_per_month": 184.8,
+      "cost_mean": 0.0118,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0415,
+      "tokens_median": 172162.0
+     },
+     {
+      "workload_id": "W09",
+      "band": null,
+      "label": "Small coding tasks (cards)",
+      "units_per_month": 415.8,
+      "cost_mean": 0.09,
+      "cost_p25": 0.0486,
+      "cost_p90": 0.1753,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W10",
+      "band": null,
+      "label": "Medium engineering projects",
+      "units_per_month": 16.06,
+      "cost_mean": 1.6654,
+      "cost_p25": 1.0741,
+      "cost_p90": 2.77,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W11",
+      "band": null,
+      "label": "Long-running autonomous sprints",
+      "units_per_month": 2.86,
+      "cost_mean": 3.2418,
+      "cost_p25": 2.57,
+      "cost_p90": 4.4664,
+      "tokens_median": null
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 132.1,
+    "llm_api_low_p25": 74.19,
+    "llm_api_high_p90": 238.43,
+    "total_monthly_expected": 134.14,
+    "range_low": 76.23,
+    "range_high": 240.47
+   },
+   "flags": []
+  },
+  {
+   "name": "power_hybrid_ordinary_luna",
+   "config": {
+    "profile_id": "power_user",
+    "model_ref": {
+     "provider": "openai",
+     "model": "gpt-6-luna",
+     "regime": "standard"
+    },
+    "hybrid": [
+     {
+      "workloads": [
+       "W09",
+       "W10",
+       "W11"
+      ],
+      "model": {
+       "provider": "deepseek",
+       "model": "deepseek-flash",
+       "regime": "off_peak"
+      }
+     }
+    ],
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 70.55,
+    "llm_api_low_p25": 40.07,
+    "llm_api_high_p90": 125.22,
+    "total_monthly_expected": 72.59,
+    "range_low": 42.11,
+    "range_high": 127.26
+   },
+   "flags": []
+  },
+  {
+   "name": "power_q_12h5d1",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W01",
+      "band": null,
+      "label": "Short conversations",
+      "units_per_month": 9,
+      "cost_mean": 0.0149,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0343,
+      "tokens_median": 207358.0
+     },
+     {
+      "workload_id": "W02",
+      "band": null,
+      "label": "Medium working conversations",
+      "units_per_month": 7,
+      "cost_mean": 1.0725,
+      "cost_p25": 0.6773,
+      "cost_p90": 1.6851,
+      "tokens_median": 92709190.0
+     },
+     {
+      "workload_id": "W02",
+      "band": null,
+      "label": "Extended strategic conversations",
+      "units_per_month": 9,
+      "cost_mean": 1.0725,
+      "cost_p25": 0.6773,
+      "cost_p90": 1.6851,
+      "tokens_median": 92709190.0
+     },
+     {
+      "workload_id": "W03",
+      "band": null,
+      "label": "Daily briefings (two daily jobs)",
+      "units_per_month": 63,
+      "cost_mean": 0.0227,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0584,
+      "tokens_median": 566724.0
+     },
+     {
+      "workload_id": "W04",
+      "band": null,
+      "label": "Scheduled monitoring runs",
+      "units_per_month": 156,
+      "cost_mean": 0.0052,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0106,
+      "tokens_median": 63956.0
+     },
+     {
+      "workload_id": "W05",
+      "band": null,
+      "label": "Memory / vault maintenance runs",
+      "units_per_month": 456,
+      "cost_mean": 0.0112,
+      "cost_p25": 0.0053,
+      "cost_p90": 0.0229,
+      "tokens_median": 213171.0
+     },
+     {
+      "workload_id": "W06",
+      "band": null,
+      "label": "Simple web research sessions",
+      "units_per_month": 42,
+      "cost_mean": 0.0205,
+      "cost_p25": 0.0008,
+      "cost_p90": 0.0564,
+      "tokens_median": 231696.0
+     },
+     {
+      "workload_id": "W07",
+      "band": null,
+      "label": "Deep research sessions",
+      "units_per_month": 4,
+      "cost_mean": 0.0427,
+      "cost_p25": 0.0172,
+      "cost_p90": 0.0798,
+      "tokens_median": 4599397.0
+     },
+     {
+      "workload_id": "W08",
+      "band": null,
+      "label": "Editorial pipeline runs",
+      "units_per_month": 84,
+      "cost_mean": 0.0118,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0415,
+      "tokens_median": 172162.0
+     },
+     {
+      "workload_id": "W09",
+      "band": null,
+      "label": "Small coding tasks (cards)",
+      "units_per_month": 259.8,
+      "cost_mean": 0.09,
+      "cost_p25": 0.0486,
+      "cost_p90": 0.1753,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W10",
+      "band": null,
+      "label": "Medium engineering projects",
+      "units_per_month": 7.3,
+      "cost_mean": 1.6654,
+      "cost_p25": 1.0741,
+      "cost_p90": 2.77,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W11",
+      "band": null,
+      "label": "Long-running autonomous sprints",
+      "units_per_month": 1.3,
+      "cost_mean": 3.2418,
+      "cost_p25": 2.57,
+      "cost_p90": 4.4664,
+      "tokens_median": null
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 66.42,
+    "llm_api_low_p25": 37.16,
+    "llm_api_high_p90": 120.79,
+    "total_monthly_expected": 68.46,
+    "range_low": 39.2,
+    "range_high": 122.83
+   },
+   "flags": []
+  },
+  {
+   "name": "power_q_24h7d1",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W01",
+      "band": null,
+      "label": "Short conversations",
+      "units_per_month": 9,
+      "cost_mean": 0.0149,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0343,
+      "tokens_median": 207358.0
+     },
+     {
+      "workload_id": "W02",
+      "band": null,
+      "label": "Medium working conversations",
+      "units_per_month": 7,
+      "cost_mean": 1.0725,
+      "cost_p25": 0.6773,
+      "cost_p90": 1.6851,
+      "tokens_median": 92709190.0
+     },
+     {
+      "workload_id": "W02",
+      "band": null,
+      "label": "Extended strategic conversations",
+      "units_per_month": 9,
+      "cost_mean": 1.0725,
+      "cost_p25": 0.6773,
+      "cost_p90": 1.6851,
+      "tokens_median": 92709190.0
+     },
+     {
+      "workload_id": "W03",
+      "band": null,
+      "label": "Daily briefings (two daily jobs)",
+      "units_per_month": 63,
+      "cost_mean": 0.0227,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0584,
+      "tokens_median": 566724.0
+     },
+     {
+      "workload_id": "W04",
+      "band": null,
+      "label": "Scheduled monitoring runs",
+      "units_per_month": 156,
+      "cost_mean": 0.0052,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0106,
+      "tokens_median": 63956.0
+     },
+     {
+      "workload_id": "W05",
+      "band": null,
+      "label": "Memory / vault maintenance runs",
+      "units_per_month": 456,
+      "cost_mean": 0.0112,
+      "cost_p25": 0.0053,
+      "cost_p90": 0.0229,
+      "tokens_median": 213171.0
+     },
+     {
+      "workload_id": "W06",
+      "band": null,
+      "label": "Simple web research sessions",
+      "units_per_month": 42,
+      "cost_mean": 0.0205,
+      "cost_p25": 0.0008,
+      "cost_p90": 0.0564,
+      "tokens_median": 231696.0
+     },
+     {
+      "workload_id": "W07",
+      "band": null,
+      "label": "Deep research sessions",
+      "units_per_month": 4,
+      "cost_mean": 0.0427,
+      "cost_p25": 0.0172,
+      "cost_p90": 0.0798,
+      "tokens_median": 4599397.0
+     },
+     {
+      "workload_id": "W08",
+      "band": null,
+      "label": "Editorial pipeline runs",
+      "units_per_month": 84,
+      "cost_mean": 0.0118,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0415,
+      "tokens_median": 172162.0
+     },
+     {
+      "workload_id": "W09",
+      "band": null,
+      "label": "Small coding tasks (cards)",
+      "units_per_month": 727.4,
+      "cost_mean": 0.09,
+      "cost_p25": 0.0486,
+      "cost_p90": 0.1753,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W10",
+      "band": null,
+      "label": "Medium engineering projects",
+      "units_per_month": 7.3,
+      "cost_mean": 1.6654,
+      "cost_p25": 1.0741,
+      "cost_p90": 2.77,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W11",
+      "band": null,
+      "label": "Long-running autonomous sprints",
+      "units_per_month": 1.3,
+      "cost_mean": 3.2418,
+      "cost_p25": 2.57,
+      "cost_p90": 4.4664,
+      "tokens_median": null
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 108.5,
+    "llm_api_low_p25": 59.89,
+    "llm_api_high_p90": 202.76,
+    "total_monthly_expected": 110.54,
+    "range_low": 61.93,
+    "range_high": 204.8
+   },
+   "flags": []
+  },
+  {
+   "name": "power_q_3h5d1",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W01",
+      "band": null,
+      "label": "Short conversations",
+      "units_per_month": 9,
+      "cost_mean": 0.0149,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0343,
+      "tokens_median": 207358.0
+     },
+     {
+      "workload_id": "W02",
+      "band": null,
+      "label": "Medium working conversations",
+      "units_per_month": 7,
+      "cost_mean": 1.0725,
+      "cost_p25": 0.6773,
+      "cost_p90": 1.6851,
+      "tokens_median": 92709190.0
+     },
+     {
+      "workload_id": "W02",
+      "band": null,
+      "label": "Extended strategic conversations",
+      "units_per_month": 9,
+      "cost_mean": 1.0725,
+      "cost_p25": 0.6773,
+      "cost_p90": 1.6851,
+      "tokens_median": 92709190.0
+     },
+     {
+      "workload_id": "W03",
+      "band": null,
+      "label": "Daily briefings (two daily jobs)",
+      "units_per_month": 63,
+      "cost_mean": 0.0227,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0584,
+      "tokens_median": 566724.0
+     },
+     {
+      "workload_id": "W04",
+      "band": null,
+      "label": "Scheduled monitoring runs",
+      "units_per_month": 156,
+      "cost_mean": 0.0052,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0106,
+      "tokens_median": 63956.0
+     },
+     {
+      "workload_id": "W05",
+      "band": null,
+      "label": "Memory / vault maintenance runs",
+      "units_per_month": 456,
+      "cost_mean": 0.0112,
+      "cost_p25": 0.0053,
+      "cost_p90": 0.0229,
+      "tokens_median": 213171.0
+     },
+     {
+      "workload_id": "W06",
+      "band": null,
+      "label": "Simple web research sessions",
+      "units_per_month": 42,
+      "cost_mean": 0.0205,
+      "cost_p25": 0.0008,
+      "cost_p90": 0.0564,
+      "tokens_median": 231696.0
+     },
+     {
+      "workload_id": "W07",
+      "band": null,
+      "label": "Deep research sessions",
+      "units_per_month": 4,
+      "cost_mean": 0.0427,
+      "cost_p25": 0.0172,
+      "cost_p90": 0.0798,
+      "tokens_median": 4599397.0
+     },
+     {
+      "workload_id": "W08",
+      "band": null,
+      "label": "Editorial pipeline runs",
+      "units_per_month": 84,
+      "cost_mean": 0.0118,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0415,
+      "tokens_median": 172162.0
+     },
+     {
+      "workload_id": "W09",
+      "band": null,
+      "label": "Small coding tasks (cards)",
+      "units_per_month": 65.0,
+      "cost_mean": 0.09,
+      "cost_p25": 0.0486,
+      "cost_p90": 0.1753,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W10",
+      "band": null,
+      "label": "Medium engineering projects",
+      "units_per_month": 7.3,
+      "cost_mean": 1.6654,
+      "cost_p25": 1.0741,
+      "cost_p90": 2.77,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W11",
+      "band": null,
+      "label": "Long-running autonomous sprints",
+      "units_per_month": 1.3,
+      "cost_mean": 3.2418,
+      "cost_p25": 2.57,
+      "cost_p90": 4.4664,
+      "tokens_median": null
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 48.89,
+    "llm_api_low_p25": 27.7,
+    "llm_api_high_p90": 86.64,
+    "total_monthly_expected": 50.93,
+    "range_low": 29.74,
+    "range_high": 88.68
+   },
+   "flags": []
+  },
+  {
+   "name": "power_q_6h5d1",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W01",
+      "band": null,
+      "label": "Short conversations",
+      "units_per_month": 9,
+      "cost_mean": 0.0149,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0343,
+      "tokens_median": 207358.0
+     },
+     {
+      "workload_id": "W02",
+      "band": null,
+      "label": "Medium working conversations",
+      "units_per_month": 7,
+      "cost_mean": 1.0725,
+      "cost_p25": 0.6773,
+      "cost_p90": 1.6851,
+      "tokens_median": 92709190.0
+     },
+     {
+      "workload_id": "W02",
+      "band": null,
+      "label": "Extended strategic conversations",
+      "units_per_month": 9,
+      "cost_mean": 1.0725,
+      "cost_p25": 0.6773,
+      "cost_p90": 1.6851,
+      "tokens_median": 92709190.0
+     },
+     {
+      "workload_id": "W03",
+      "band": null,
+      "label": "Daily briefings (two daily jobs)",
+      "units_per_month": 63,
+      "cost_mean": 0.0227,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0584,
+      "tokens_median": 566724.0
+     },
+     {
+      "workload_id": "W04",
+      "band": null,
+      "label": "Scheduled monitoring runs",
+      "units_per_month": 156,
+      "cost_mean": 0.0052,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0106,
+      "tokens_median": 63956.0
+     },
+     {
+      "workload_id": "W05",
+      "band": null,
+      "label": "Memory / vault maintenance runs",
+      "units_per_month": 456,
+      "cost_mean": 0.0112,
+      "cost_p25": 0.0053,
+      "cost_p90": 0.0229,
+      "tokens_median": 213171.0
+     },
+     {
+      "workload_id": "W06",
+      "band": null,
+      "label": "Simple web research sessions",
+      "units_per_month": 42,
+      "cost_mean": 0.0205,
+      "cost_p25": 0.0008,
+      "cost_p90": 0.0564,
+      "tokens_median": 231696.0
+     },
+     {
+      "workload_id": "W07",
+      "band": null,
+      "label": "Deep research sessions",
+      "units_per_month": 4,
+      "cost_mean": 0.0427,
+      "cost_p25": 0.0172,
+      "cost_p90": 0.0798,
+      "tokens_median": 4599397.0
+     },
+     {
+      "workload_id": "W08",
+      "band": null,
+      "label": "Editorial pipeline runs",
+      "units_per_month": 84,
+      "cost_mean": 0.0118,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0415,
+      "tokens_median": 172162.0
+     },
+     {
+      "workload_id": "W09",
+      "band": null,
+      "label": "Small coding tasks (cards)",
+      "units_per_month": 129.9,
+      "cost_mean": 0.09,
+      "cost_p25": 0.0486,
+      "cost_p90": 0.1753,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W10",
+      "band": null,
+      "label": "Medium engineering projects",
+      "units_per_month": 7.3,
+      "cost_mean": 1.6654,
+      "cost_p25": 1.0741,
+      "cost_p90": 2.77,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W11",
+      "band": null,
+      "label": "Long-running autonomous sprints",
+      "units_per_month": 1.3,
+      "cost_mean": 3.2418,
+      "cost_p25": 2.57,
+      "cost_p90": 4.4664,
+      "tokens_median": null
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 54.73,
+    "llm_api_low_p25": 30.85,
+    "llm_api_high_p90": 98.02,
+    "total_monthly_expected": 56.77,
+    "range_low": 32.89,
+    "range_high": 100.06
+   },
+   "flags": []
+  },
+  {
+   "name": "power_q_8h5d05",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W01",
+      "band": null,
+      "label": "Short conversations",
+      "units_per_month": 9,
+      "cost_mean": 0.0149,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0343,
+      "tokens_median": 207358.0
+     },
+     {
+      "workload_id": "W02",
+      "band": null,
+      "label": "Medium working conversations",
+      "units_per_month": 7,
+      "cost_mean": 1.0725,
+      "cost_p25": 0.6773,
+      "cost_p90": 1.6851,
+      "tokens_median": 92709190.0
+     },
+     {
+      "workload_id": "W02",
+      "band": null,
+      "label": "Extended strategic conversations",
+      "units_per_month": 9,
+      "cost_mean": 1.0725,
+      "cost_p25": 0.6773,
+      "cost_p90": 1.6851,
+      "tokens_median": 92709190.0
+     },
+     {
+      "workload_id": "W03",
+      "band": null,
+      "label": "Daily briefings (two daily jobs)",
+      "units_per_month": 63,
+      "cost_mean": 0.0227,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0584,
+      "tokens_median": 566724.0
+     },
+     {
+      "workload_id": "W04",
+      "band": null,
+      "label": "Scheduled monitoring runs",
+      "units_per_month": 156,
+      "cost_mean": 0.0052,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0106,
+      "tokens_median": 63956.0
+     },
+     {
+      "workload_id": "W05",
+      "band": null,
+      "label": "Memory / vault maintenance runs",
+      "units_per_month": 456,
+      "cost_mean": 0.0112,
+      "cost_p25": 0.0053,
+      "cost_p90": 0.0229,
+      "tokens_median": 213171.0
+     },
+     {
+      "workload_id": "W06",
+      "band": null,
+      "label": "Simple web research sessions",
+      "units_per_month": 42,
+      "cost_mean": 0.0205,
+      "cost_p25": 0.0008,
+      "cost_p90": 0.0564,
+      "tokens_median": 231696.0
+     },
+     {
+      "workload_id": "W07",
+      "band": null,
+      "label": "Deep research sessions",
+      "units_per_month": 4,
+      "cost_mean": 0.0427,
+      "cost_p25": 0.0172,
+      "cost_p90": 0.0798,
+      "tokens_median": 4599397.0
+     },
+     {
+      "workload_id": "W08",
+      "band": null,
+      "label": "Editorial pipeline runs",
+      "units_per_month": 84,
+      "cost_mean": 0.0118,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0415,
+      "tokens_median": 172162.0
+     },
+     {
+      "workload_id": "W09",
+      "band": null,
+      "label": "Small coding tasks (cards)",
+      "units_per_month": 86.6,
+      "cost_mean": 0.09,
+      "cost_p25": 0.0486,
+      "cost_p90": 0.1753,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W10",
+      "band": null,
+      "label": "Medium engineering projects",
+      "units_per_month": 7.3,
+      "cost_mean": 1.6654,
+      "cost_p25": 1.0741,
+      "cost_p90": 2.77,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W11",
+      "band": null,
+      "label": "Long-running autonomous sprints",
+      "units_per_month": 1.3,
+      "cost_mean": 3.2418,
+      "cost_p25": 2.57,
+      "cost_p90": 4.4664,
+      "tokens_median": null
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 50.83,
+    "llm_api_low_p25": 28.75,
+    "llm_api_high_p90": 90.43,
+    "total_monthly_expected": 52.87,
+    "range_low": 30.79,
+    "range_high": 92.47
+   },
+   "flags": []
+  },
+  {
+   "name": "power_q_9h5d1",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W01",
+      "band": null,
+      "label": "Short conversations",
+      "units_per_month": 9,
+      "cost_mean": 0.0149,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0343,
+      "tokens_median": 207358.0
+     },
+     {
+      "workload_id": "W02",
+      "band": null,
+      "label": "Medium working conversations",
+      "units_per_month": 7,
+      "cost_mean": 1.0725,
+      "cost_p25": 0.6773,
+      "cost_p90": 1.6851,
+      "tokens_median": 92709190.0
+     },
+     {
+      "workload_id": "W02",
+      "band": null,
+      "label": "Extended strategic conversations",
+      "units_per_month": 9,
+      "cost_mean": 1.0725,
+      "cost_p25": 0.6773,
+      "cost_p90": 1.6851,
+      "tokens_median": 92709190.0
+     },
+     {
+      "workload_id": "W03",
+      "band": null,
+      "label": "Daily briefings (two daily jobs)",
+      "units_per_month": 63,
+      "cost_mean": 0.0227,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0584,
+      "tokens_median": 566724.0
+     },
+     {
+      "workload_id": "W04",
+      "band": null,
+      "label": "Scheduled monitoring runs",
+      "units_per_month": 156,
+      "cost_mean": 0.0052,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0106,
+      "tokens_median": 63956.0
+     },
+     {
+      "workload_id": "W05",
+      "band": null,
+      "label": "Memory / vault maintenance runs",
+      "units_per_month": 456,
+      "cost_mean": 0.0112,
+      "cost_p25": 0.0053,
+      "cost_p90": 0.0229,
+      "tokens_median": 213171.0
+     },
+     {
+      "workload_id": "W06",
+      "band": null,
+      "label": "Simple web research sessions",
+      "units_per_month": 42,
+      "cost_mean": 0.0205,
+      "cost_p25": 0.0008,
+      "cost_p90": 0.0564,
+      "tokens_median": 231696.0
+     },
+     {
+      "workload_id": "W07",
+      "band": null,
+      "label": "Deep research sessions",
+      "units_per_month": 4,
+      "cost_mean": 0.0427,
+      "cost_p25": 0.0172,
+      "cost_p90": 0.0798,
+      "tokens_median": 4599397.0
+     },
+     {
+      "workload_id": "W08",
+      "band": null,
+      "label": "Editorial pipeline runs",
+      "units_per_month": 84,
+      "cost_mean": 0.0118,
+      "cost_p25": 0.0,
+      "cost_p90": 0.0415,
+      "tokens_median": 172162.0
+     },
+     {
+      "workload_id": "W09",
+      "band": null,
+      "label": "Small coding tasks (cards)",
+      "units_per_month": 194.8,
+      "cost_mean": 0.09,
+      "cost_p25": 0.0486,
+      "cost_p90": 0.1753,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W10",
+      "band": null,
+      "label": "Medium engineering projects",
+      "units_per_month": 7.3,
+      "cost_mean": 1.6654,
+      "cost_p25": 1.0741,
+      "cost_p90": 2.77,
+      "tokens_median": null
+     },
+     {
+      "workload_id": "W11",
+      "band": null,
+      "label": "Long-running autonomous sprints",
+      "units_per_month": 1.3,
+      "cost_mean": 3.2418,
+      "cost_p25": 2.57,
+      "cost_p90": 4.4664,
+      "tokens_median": null
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "hosting_id": "CFG-02"
+   },
+   "expected": {
+    "llm_api_expected": 60.57,
+    "llm_api_low_p25": 34.01,
+    "llm_api_high_p90": 109.4,
+    "total_monthly_expected": 62.61,
+    "range_low": 36.05,
+    "range_high": 111.44
+   },
+   "flags": []
+  },
+  {
+   "name": "sprint_26h_sat_noon_pst",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W11",
+      "band": null,
+      "label": "sprint",
+      "units_per_month": 1,
+      "cost_mean": 3.2418,
+      "cost_p25": 2.57,
+      "cost_p90": 4.4664,
+      "tokens_median": null
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "peak": {
+     "mode": "schedule",
+     "start_utc": "2026-12-19T20:00:00Z",
+     "duration_h": 26
+    }
+   },
+   "expected": {
+    "llm_api_expected": 3.24,
+    "llm_api_low_p25": 2.57,
+    "llm_api_high_p90": 4.47,
+    "total_monthly_expected": 3.24,
+    "range_low": 2.57,
+    "range_high": 4.47
+   },
+   "flags": []
+  },
+  {
+   "name": "sprint_26h_thu_noon_pst",
+   "config": {
+    "activity_mix": [
+     {
+      "workload_id": "W11",
+      "band": null,
+      "label": "sprint",
+      "units_per_month": 1,
+      "cost_mean": 3.2418,
+      "cost_p25": 2.57,
+      "cost_p90": 4.4664,
+      "tokens_median": null
+     }
+    ],
+    "model_ref": {
+     "provider": "deepseek",
+     "model": "deepseek-flash",
+     "regime": "off_peak"
+    },
+    "peak": {
+     "mode": "schedule",
+     "start_utc": "2026-12-17T20:00:00Z",
+     "duration_h": 26
+    }
+   },
+   "expected": {
+    "llm_api_expected": 4.11,
+    "llm_api_low_p25": 3.26,
+    "llm_api_high_p90": 5.67,
+    "total_monthly_expected": 4.11,
+    "range_low": 3.26,
+    "range_high": 5.67
+   },
+   "flags": []
+  }
+ ]
+}
