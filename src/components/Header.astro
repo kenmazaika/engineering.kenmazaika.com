@@ -13,6 +13,11 @@ const tools = [
 		href: '/tools/deepseek-usage-windows/',
 		active: pathname.startsWith('/tools/deepseek-usage-windows'),
 	},
+	{
+		label: 'AI Harness Cost',
+		href: '/tools/ai-harness-cost-calculator/',
+		active: pathname.startsWith('/tools/ai-harness-cost-calculator'),
+	},
 ];
 ---
 
@@ -173,4 +178,13 @@ const tools = [
 		transform: translateY(-200%);
 	}
 	.skip-link:focus { transform: translateY(0); }
+
+	/* Three tools now share the inline row (Orbit, DeepSeek Pricing, AI Harness
+	   Cost). Tighten the desktop gaps so the title and "Start here" stay on one
+	   line at >= 1080px without touching the global header styles. */
+	@media (min-width: 1080px) {
+		.site-nav { gap: 1.05rem; }
+		.site-nav a { white-space: nowrap; }
+		.site-nav-tools-inline { gap: 1.05rem; padding-left: .95rem; }
+	}
 </style>

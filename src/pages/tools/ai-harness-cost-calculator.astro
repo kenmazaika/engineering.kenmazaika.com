@@ -1,0 +1,1195 @@
+---
+import BaseHead from '../../components/BaseHead.astro';
+import Footer from '../../components/Footer.astro';
+import Header from '../../components/Header.astro';
+import NewsletterSignup from '../../components/NewsletterSignup.astro';
+import '../../styles/ai-harness-cost-calculator.css';
+import {
+	INTENSITY_ASSUMPTION_COPY,
+	assumptionsTableHTML,
+	backgroundOptionsHTML,
+	breakdownHTML,
+	computeResults,
+	defaultState,
+	editorDeck,
+	editorFootHTML,
+	editorHeaderHTML,
+	editorRowsHTML,
+	effectiveBackground,
+	faqEntries,
+	faqHTML,
+	formatDateLabel,
+	formatUsd,
+	harnessHTML,
+	harnessNote,
+	hostingCardsHTML,
+	hostingSummaryText,
+	HOSTING_ORDER_MORE,
+	HOSTING_ORDER_PRIMARY,
+	intensityHTML,
+	planOptionsHTML,
+	planRowsHTML,
+	provenanceInfo,
+	profileAnchorRows,
+	profileAnchorsTableHTML,
+	profileChipsHTML,
+	profileSubtitle,
+	resolvedFrequenciesSummary,
+	resultsBodyHTML,
+	routePreviews,
+	routeReferenceTableHTML,
+	routeRowsHTML,
+	routeSummaryText,
+	scheduledCostLine,
+	BACKGROUND_DISPLAY,
+} from '../../lib/harness-cost-ui.js';
+import { HARNESS_COST_DATASET } from '../../lib/harness-cost-data.js';
+
+// ---------------------------------------------------------------------------
+// Build-time snapshot: the default scenario is rendered with the same pure
+// helpers the browser runs, so a no-JS visitor sees a real, labelled estimate
+// ($6.68 / $3.79 – $11.36) instead of blank numbers. The client script hydrates
+// the controls and recomputes from URL → localStorage → defaults.
+// ---------------------------------------------------------------------------
+const state = defaultState();
+const computed = computeResults(state);
+if (!computed.ok) throw new Error('Default harness-cost scenario failed to calculate');
+const result = computed.result;
+const previews = routePreviews(state);
+const routeSummary = routeSummaryText(state, result);
+const hostingSummary = hostingSummaryText(state, result);
+const scheduledLine = scheduledCostLine(state, result);
+const intensityHelp = resolvedFrequenciesSummary(result);
+const background = effectiveBackground(state);
+
+// Controls ship disabled so they are inert without JavaScript; the client
+// script enables them after it restores state. This string transform only
+// touches the server-rendered snapshots.
+const disable = (html) => String(html).replace(/<(input|select)\b/g, '<$1 disabled');
+
+const pageTitle = 'AI Harness Cost Calculator: OpenClaw & Hermes';
+const pageDescription =
+	'Estimate the monthly cost of running OpenClaw or Hermes: model API spend, subscriptions, hosting, electricity and search, from 90 days of measured usage.';
+const canonicalToolUrl = new URL('/tools/ai-harness-cost-calculator/', Astro.site).href;
+
+const webApplicationSchema = {
+	'@context': 'https://schema.org',
+	'@type': 'WebApplication',
+	name: pageTitle,
+	url: canonicalToolUrl,
+	description: pageDescription,
+	applicationCategory: 'UtilitiesApplication',
+	operatingSystem: 'Any',
+	browserRequirements:
+		'Requires JavaScript for interactive controls; the default scenario and reference tables render without it.',
+	offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+	isAccessibleForFree: true,
+};
+const faqSchema = {
+	'@context': 'https://schema.org',
+	'@type': 'FAQPage',
+	mainEntity: faqEntries().map((entry) => ({
+		'@type': 'Question',
+		name: entry.question,
+		acceptedAnswer: { '@type': 'Answer', text: entry.answer },
+	})),
+};
+
+const prov = provenanceInfo();
+const anchors = profileAnchorRows();
+const anchorByProfile = Object.fromEntries(anchors.map((row) => [row.profileId, row]));
+const hostingRows = ['CFG-01', 'CFG-02', 'CFG-03', 'CFG-04', 'CFG-05', 'CFG-07', 'CFG-06', 'CFG-08'];
+const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead
+			title={pageTitle}
+			description={pageDescription}
+			type="website"
+			image="/images/og/ai-harness-cost-calculator.jpg"
+			imageAlt="AI Harness Cost Calculator for OpenClaw and Hermes — monthly cost estimate"
+		/>
+		<script type="application/ld+json" set:html={JSON.stringify(webApplicationSchema)} />
+		<script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@400;500&display=swap"
+			rel="stylesheet"
+		/>
+	</head>
+	<body>
+		<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MF3D6HNN" height="0" width="0" style="display:none;visibility:hidden" aria-hidden="true"></iframe></noscript>
+		<Header />
+		<main id="main" class="hc-page">
+			<div class="hc-intro-band">
+				<div class="article-shell hc-intro-shell">
+					<header class="article-header hc-header">
+						<p class="hc-eyebrow">Tools / AI agent costs</p>
+						<h1>AI harness cost calculator: OpenClaw &amp; Hermes</h1>
+						<p class="article-deck hc-intro">
+							What does it actually cost to run OpenClaw or Hermes? Model spend, subscriptions, hosting, electricity and
+							search — estimated from 90 days of my measured usage.
+						</p>
+						<p class="hc-basis">
+							Based on 90 days of my OpenClaw and Hermes usage · 15.1B tokens · $146.16 at list prices · prices checked{' '}
+							<time datetime={prov.pricingVerifiedAt}>{formatDateLabel(prov.pricingVerifiedAt)}</time>
+						</p>
+					</header>
+				</div>
+			</div>
+
+			<div class="article-shell hc-tool-shell">
+				<div class="hc-tool" data-hc-root>
+					<p class="hc-notice" data-hc-notice hidden role="status"></p>
+
+					<noscript>
+						<p class="hc-fallback">
+							Interactive controls need JavaScript. This is the default scenario: Personal assistant, typical use,
+							DeepSeek V4.1 Flash API (off-peak), existing always-on computer. Every result, table and explanation
+							below is still readable.
+						</p>
+					</noscript>
+
+					<!-- ── Build your setup ─────────────────────────────────────── -->
+					<section class="hc-section hc-setup" id="build-your-setup" aria-labelledby="hc-setup-heading">
+						<h2 class="hc-h2" id="hc-setup-heading">Build your setup</h2>
+
+						<fieldset class="hc-fieldset">
+							<legend class="hc-legend">Which harness do you run?</legend>
+							<div class="hc-seg-group" data-hc-harness set:html={disable(harnessHTML(state))} />
+							<p class="hc-help" data-hc-harness-note>{harnessNote(state)}</p>
+						</fieldset>
+
+						<fieldset class="hc-fieldset">
+							<legend class="hc-legend">What do you use your agent for?</legend>
+							<div class="hc-chip-grid" data-hc-profile-chips set:html={disable(profileChipsHTML(state))} />
+							<p class="hc-help" data-hc-profile-help>{profileSubtitle(state.profile)}</p>
+							<p class="hc-help">Not sure? Personal assistant is the most common starting point.</p>
+						</fieldset>
+
+						<fieldset class="hc-fieldset">
+							<legend class="hc-legend">How heavily will you use it?</legend>
+							<div class="hc-seg-group hc-seg-group-3" data-hc-intensity set:html={disable(intensityHTML(state))} />
+							<p class="hc-help" data-hc-intensity-help>{intensityHelp}</p>
+							<p class="hc-fine" data-hc-intensity-note hidden>{INTENSITY_ASSUMPTION_COPY}</p>
+						</fieldset>
+
+						<div class="hc-field">
+							<label class="hc-legend" for="hc-background">When does it do background work?</label>
+							<select class="hc-select" id="hc-background" data-hc-field="background" disabled set:html={backgroundOptionsHTML(state)}></select>
+							<p class="hc-help">This is work it actually does, not just when it is online.</p>
+							<p class="hc-help hc-help-cost" data-hc-background-cost>{scheduledLine}</p>
+						</div>
+
+						<!-- Activities editor (inline, opens from the summary) -->
+						<details class="hc-panel" id="activities" data-hc-panel="activities">
+							<summary class="hc-summary-link"><span>Customize activities and frequencies ›</span></summary>
+							<div class="hc-panel-body">
+								<p class="hc-backline"><a href="#build-your-setup" data-hc-back>‹ Back to setup</a></p>
+								<h2 class="hc-h2" id="hc-activities-heading" tabindex="-1">What does your agent do?</h2>
+								<p class="hc-deck" data-hc-editor-deck>{editorDeck(state)}</p>
+								<div class="hc-editor-banner">
+									<span data-hc-editor-header>{editorHeaderHTML(state)}</span>
+									{state.profile !== 'custom' && (
+										<a href="#build-your-setup" class="hc-reset" data-hc-reset>Reset to preset</a>
+									)}
+								</div>
+								<div data-hc-editor-rows set:html={disable(editorRowsHTML(state, result))}></div>
+								<p class="hc-caption">Frequencies are assumptions you can edit. Each row shows the count it resolves to.</p>
+								<div data-hc-editor-foot set:html={editorFootHTML(state, result)}></div>
+							</div>
+						</details>
+
+						<!-- Route picker -->
+						<details class="hc-panel hc-pick" id="route" data-hc-panel="route">
+							<summary class="hc-pick-summary">
+								<span class="hc-pick-label">Who runs the model?</span>
+								<span class="hc-pick-value" data-hc-route-summary>
+									<span class="hc-pick-name">{routeSummary.label}</span>
+									<span class="hc-pick-sub">{routeSummary.subLine}</span>
+								</span>
+								<span class="hc-pick-meta" data-hc-route-meta>
+									{routeSummary.amount} · {routeSummary.range}
+								</span>
+							</summary>
+							<div class="hc-panel-body">
+								<p class="hc-backline"><a href="#build-your-setup" data-hc-back>‹ Back to setup</a></p>
+								<h2 class="hc-h2" id="hc-route-heading" tabindex="-1">Who runs the model?</h2>
+								<p class="hc-deck">Estimated monthly model costs for your typical usage. Your activities stay the same.</p>
+								<div class="hc-tabs" role="tablist" aria-label="Access type">
+									<button type="button" class="hc-tab is-active" role="tab" aria-selected="true" data-hc-tab="api">API models</button>
+									<button type="button" class="hc-tab" role="tab" aria-selected="false" data-hc-tab="plans">Subscriptions &amp; local</button>
+								</div>
+								<div class="hc-tabpanel" data-hc-tabpanel="api">
+									<fieldset class="hc-plain-fieldset">
+										<legend class="hc-sr">API models</legend>
+										<div data-hc-route-rows set:html={disable(routeRowsHTML(state, previews))}></div>
+									</fieldset>
+									<p class="hc-caption">
+										More providers &amp; models: Gemini, Grok, GLM and 49 more API routes — see the
+										<a href="#reference">price reference ›</a>
+									</p>
+								</div>
+								<div class="hc-tabpanel" data-hc-tabpanel="plans" hidden>
+									<fieldset class="hc-plain-fieldset">
+										<legend class="hc-sr">Subscriptions and local models</legend>
+										<div data-hc-plan-rows set:html={disable(planRowsHTML(state))}></div>
+									</fieldset>
+									<p class="hc-caption">
+										Plans are an access route, not a discount. Plans don’t publish token allowances, so plan-covered work
+										is priced at $0 “if covered” and carries an UNVERIFIED label.
+									</p>
+								</div>
+								<p class="hc-caption">
+									Model-only estimates and ranges. Alternatives hold token usage constant; actual costs may differ. Prices
+									checked {formatDateLabel(prov.pricingVerifiedAt)}.
+								</p>
+								<p><a class="hc-btn hc-btn-primary hc-btn-block" href="#build-your-setup" data-hc-back>Use selected model</a></p>
+							</div>
+						</details>
+
+						<!-- Hosting picker -->
+						<details class="hc-panel hc-pick" id="hosting" data-hc-panel="hosting">
+							<summary class="hc-pick-summary">
+								<span class="hc-pick-label">Where will it run?</span>
+								<span class="hc-pick-value" data-hc-hosting-summary>
+									<span class="hc-pick-name">{hostingSummary.label}</span>
+									<span class="hc-pick-sub">{hostingSummary.amountNote}</span>
+								</span>
+								<span class="hc-pick-meta" data-hc-hosting-meta>{hostingSummary.amount}</span>
+							</summary>
+							<div class="hc-panel-body">
+								<p class="hc-backline"><a href="#build-your-setup" data-hc-back>‹ Back to setup</a></p>
+								<h2 class="hc-h2" id="hc-hosting-heading" tabindex="-1">Where will it run?</h2>
+								<p class="hc-deck">
+									Your agent runs {BACKGROUND_DISPLAY[background] ?? 'on a schedule'}. It needs a computer that stays on
+									when work is due — but that doesn’t necessarily mean buying hardware.
+								</p>
+								<fieldset class="hc-plain-fieldset">
+									<legend class="hc-sr">Hosting options</legend>
+									<div data-hc-hosting-cards set:html={disable(hostingCardsHTML(state, HOSTING_ORDER_PRIMARY))}></div>
+								</fieldset>
+								<details class="hc-more-hosting">
+									<summary>More hosting options ›</summary>
+									<div data-hc-hosting-more set:html={disable(hostingCardsHTML(state, HOSTING_ORDER_MORE))}></div>
+								</details>
+								<div class="hc-check-row">
+									<input type="checkbox" id="hc-ownership" data-hc-field="ownership" disabled />
+									<label for="hc-ownership">Include the purchase price in the monthly total</label>
+								</div>
+								<p class="hc-help">
+									Off by default. If your Mac mini / GPU cost $899, that’s about $24.97 a month spread over 36 months.
+								</p>
+								<p class="hc-elec-line">
+									Electricity <strong>{formatUsd(result.cost_usd.electricity)}/mo</strong> — 15 W average at $0.1864/kWh
+									(EIA, Oct 2026). Edit in Advanced.
+								</p>
+								<p><a class="hc-btn hc-btn-primary hc-btn-block" href="#build-your-setup" data-hc-back>Use this host</a></p>
+							</div>
+						</details>
+
+						<!-- Subscription -->
+						<div class="hc-sub-block">
+							<div class="hc-switch-row">
+								<label class="hc-switch-label" for="hc-subscription">I already pay for an AI subscription</label>
+								<input type="checkbox" id="hc-subscription" class="hc-switch" role="switch" data-hc-field="subscription" disabled />
+							</div>
+							<div class="hc-plan-field" data-hc-plan-field hidden>
+								<label class="hc-label" for="hc-plan">Your plan</label>
+								<select class="hc-select" id="hc-plan" data-hc-field="plan" disabled set:html={planOptionsHTML(state)}></select>
+								<p class="hc-help">
+									Plans cover what you ask for interactively. Autonomous and background work usually stays on the API.
+									We only treat a plan as covering your conversations — “included if covered”, not guaranteed.
+								</p>
+								<div class="hc-switch-row hc-switch-row-inline">
+									<label class="hc-switch-label" for="hc-paid">I pay for this now</label>
+									<input type="checkbox" id="hc-paid" class="hc-switch" role="switch" data-hc-field="paid" checked disabled />
+								</div>
+							</div>
+							<div data-hc-sub-details></div>
+						</div>
+
+						<!-- CTA -->
+						<p class="hc-cta-wrap">
+							<a class="hc-btn hc-btn-primary hc-cta" href="#your-monthly-cost" data-hc-cta>See monthly cost</a>
+							<span class="hc-cta-note">No account or token knowledge needed.</span>
+						</p>
+					</section>
+
+					<!-- ── Results ──────────────────────────────────────────────── -->
+					<section class="hc-section hc-results-section" id="your-monthly-cost" aria-labelledby="hc-results-heading">
+						<h2 class="hc-h2" id="hc-results-heading" tabindex="-1">Your monthly cost</h2>
+						<div class="hc-results" data-hc-results set:html={resultsBodyHTML(state, result)}></div>
+						<p class="hc-result-links">
+							<a href="#bill-breakdown" data-hc-open="breakdown">What’s eating your bill? ›</a>
+							<button type="button" class="hc-linkbtn" data-hc-copy disabled>Copy scenario link</button>
+							<span class="hc-copy-status" data-hc-copy-status role="status" aria-live="polite"></span>
+						</p>
+					</section>
+
+					<!-- ── Breakdown ────────────────────────────────────────────── -->
+					<section class="hc-section" id="bill-breakdown" aria-labelledby="hc-breakdown-heading">
+						<h2 class="hc-h2" id="hc-breakdown-heading" tabindex="-1">What’s eating your bill?</h2>
+						<div data-hc-breakdown set:html={breakdownHTML(state, result)}></div>
+						<details class="hc-sub-details" data-hc-panel="assumptions">
+							<summary>Show exact workload assumptions ›</summary>
+							<div data-hc-assumptions set:html={assumptionsTableHTML(state)}></div>
+						</details>
+					</section>
+
+					<!-- ── Limits & limitations ─────────────────────────────────── -->
+					<section class="hc-section hc-limits" id="limitations" aria-labelledby="hc-limits-heading">
+						<h2 class="hc-h2" id="hc-limits-heading">Limits and what this estimate leaves out</h2>
+						<p class="hc-range-explain">
+							Low and high are how much a month can vary for this kind of work (25th–90th percentile of real runs), not
+							a confidence interval. Your frequency is the biggest uncertainty: a month can land outside this band.
+						</p>
+						<details class="hc-notmodelled">
+							<summary>Not modelled</summary>
+							<ul>
+								<li>Taxes.</li>
+								<li>Cache writes where the provider charges them (quoted figures are a lower bound there).</li>
+								<li>Long-context price cliffs unless your selected category crosses one.</li>
+								<li>Setup time and your own maintenance.</li>
+								<li>Quality differences beyond the capability verdict.</li>
+								<li>Provider price changes after the check date ({formatDateLabel(prov.pricingVerifiedAt)}).</li>
+								<li>Long-horizon sprints are priced from 4 observed sprints (low confidence).</li>
+							</ul>
+						</details>
+						<p class="hc-caption">
+							Every figure on this page is an ESTIMATE at dated list prices unless it is labelled MEASURED (from real
+							usage, invoices or ledgers) or HYPOTHETICAL (the same tokens priced at another model). None of it is a bill.
+						</p>
+					</section>
+
+					<!-- ── Editorial ────────────────────────────────────────────── -->
+					<section class="hc-section hc-editorial" id="what-it-costs" aria-labelledby="hc-what-costs-heading">
+						<h2 class="hc-h2" id="hc-what-costs-heading">What it costs to run a harness</h2>
+						<p>
+							The monthly bill is mostly two things: the model calls your agent makes, and the machine it runs on. For
+							almost everyone starting out, model spend on DeepSeek V4.1 Flash off-peak is a few dollars a month, and
+							electricity on a computer you already own is about <strong>$2.04</strong>. The table below is the same
+							calculation the tool runs, for five usage profiles.
+						</p>
+						<div set:html={profileAnchorsTableHTML()} />
+						<p class="hc-caption">
+							ESTIMATE at DeepSeek V4.1 Flash off-peak list prices · supporting services on free tiers · electricity
+							included at the profile's default host · not a bill.
+						</p>
+						<p>
+							Those numbers are small because the unit costs are small and the measured frequencies are modest. My own
+							combined Hermes + OpenClaw usage over 90 days was <strong>$146.16</strong> for 15.1B tokens — about
+							<strong>$48.72/month</strong> on average, with December 2026 running at roughly <strong>$131/month</strong>.
+							That range, $48 to $131, is the honest shape of “what it costs”: the same person, the same harness, a
+							different month.
+						</p>
+						<p class="hc-source">
+							Source: R04/R14 measured ledgers (Ken, Sep–Dec 2026) · R14-bundle-1.0.0, as of{' '}
+							{formatDateLabel(prov.asOf)} · {prov.sourceCount} source references.
+						</p>
+					</section>
+
+					<section class="hc-section hc-editorial" id="why-bills-differ" aria-labelledby="hc-why-differ-heading">
+						<h2 class="hc-h2" id="hc-why-differ-heading">Why two people running the same harness have different bills</h2>
+						<p>
+							Frequency and volume move the bill far more than the harness does. OpenClaw and Hermes cost the same
+							per token through the same routes; what changes between two people is how often they ask, how long the
+							runs are, and whether the work happens in the cheap pricing window.
+						</p>
+						<p>
+							In my own ledgers the same setup ran at <strong>0.56×</strong> the expected volume in November and{' '}
+							<strong>2.19×</strong> in December 2026. That is a four-fold swing without changing a single price. It is
+							why every total on this page carries a range and why the frequency controls are editable rather than a
+							guess hidden behind a preset.
+						</p>
+						<p>
+							The other levers, in order of size for agent work: cache-hit share, the model you route high-volume work
+							to, whether a plan covers your conversations, and hosting. Time-of-day pricing on DeepSeek is real but
+							small next to the first two — a uniform peak exposure is <strong>+20.8%</strong>.
+						</p>
+						<p class="hc-source">Source: R04 90-day usage ledgers (Ken); R14 observed months; see also the DeepSeek usage-window planner.</p>
+					</section>
+
+					<section class="hc-section hc-editorial" id="autonomous-work" aria-labelledby="hc-autonomous-heading">
+						<h2 class="hc-h2" id="hc-autonomous-heading">Why autonomous work changes the economics</h2>
+						<p>
+							An agent that is online all day is not an agent that is working all day. Runtime only turns into money
+							when the harness is actually churning through tasks: a queue with another card ready, a project board,
+							or a sprint that runs overnight. That is why the default experience asks what your agent does, not how
+							long it is switched on.
+						</p>
+						<p>
+							My clearest measured example: a <strong>26-hour</strong> autonomous engineering sprint on Hermes — 42
+							Kanban cards, 67 worker sessions, extensive clean-room acceptance testing — showed <strong>$7.59</strong>{' '}
+							on the API dashboard. The same window reconciles to <strong>$7.08</strong> at account scope and{' '}
+							<strong>$5.24</strong> for the Hermes-linked worker share alone. The number depends on scope, so I quote
+							all three and never present it as “the price of a 26-hour sprint”.
+						</p>
+						<p>
+							Two things that look like multipliers and are not: parallel workers and elapsed hours. Four workers
+							finishing a fixed amount of work do not cost four times as much; a 24-hour run does not imply 24 hours
+							of model calls. There is no universal hourly price for an agent — the work, the retries and the cache
+							hits decide it.
+						</p>
+						<p class="hc-source">Source: R04 Peach Garden ledger (26h15m, 42 cards, 67 runs); R12 scope reconciliation; low confidence (n=4 sprints).</p>
+					</section>
+
+					<section class="hc-section hc-editorial" id="caching" aria-labelledby="hc-caching-heading">
+						<h2 class="hc-h2" id="hc-caching-heading">How caching changes the bill</h2>
+						<p>
+							Long agent runs reread the same context every turn. On DeepSeek that repeated input bills as cache
+							hits at <strong>$0.003 per million</strong> tokens against <strong>$0.15</strong> for uncached input — a
+							50× difference. At the measured cache-hit shares for coding work, cache reads are the single largest
+							item in the bill, which is why a code-worker workload costs so much less than its raw token count
+							suggests.
+						</p>
+						<p>
+							Cache-hit share is also the biggest lever you can accidentally break. Dropping the measured 98.28% hit
+							share to 95% on the coding shape raises the bill by <strong>+117%</strong>. Compare that with peak
+							pricing exposure, at most <strong>+20.8%</strong>. If your bill jumps, look at what changed your context
+							before you look at the clock.
+						</p>
+						<p class="hc-source">Source: R04 token-shape measurement (98.28% cache reads on W09–W11); DeepSeek list prices checked {formatDateLabel(prov.pricingVerifiedAt)}.</p>
+					</section>
+
+					<section class="hc-section hc-editorial" id="api-vs-subscription" aria-labelledby="hc-api-sub-heading">
+						<h2 class="hc-h2" id="hc-api-sub-heading">APIs vs subscriptions: what you’re buying</h2>
+						<p>
+							A subscription is an access route, not a discount. Plans buy you a capped, interactive allowance in the
+							provider’s own app; they do not give your harness a cheaper per-token rate, and most don’t publish what
+							the allowance is in tokens at all. Only Z.ai’s GLM coding plan publishes credit windows; every other
+							plan is marked <em>allowance not published</em> here.
+						</p>
+						<p>
+							That is why the tool shows two numbers when you turn on a plan: the <strong>total operating cost</strong>{' '}
+							and the <strong>extra on top of plan</strong>. For a personal assistant on ChatGPT Plus ($20), the same
+							conversations cost about <strong>$65.22</strong> on premium API rates, so the plan pays for itself —
+							but the background briefings, monitoring and research still run on the API for a few dollars more.
+						</p>
+						<p>
+							What a plan doesn’t cover: unattended autonomous work. Long runs may pause between usage windows, which
+							is why every plan scenario carries the “limits may interrupt long runs” warning and an API fallback is
+							the safe configuration.
+						</p>
+						<p class="hc-source">Source: R14 access-route and plan records (verified 23–24 Dec 2026); never derive tokens from a plan price.</p>
+					</section>
+
+					<section class="hc-section hc-editorial" id="forgotten-costs" aria-labelledby="hc-forgotten-heading">
+						<h2 class="hc-h2" id="hc-forgotten-heading">Costs people forget</h2>
+						<p>
+							The model bill is the visible part. The rest: <strong>hosting</strong> (a $24/month VPS costs more than
+							the default personal-assistant bill of $6.68), <strong>electricity</strong> (about $2.04/month on a
+							desktop that stays on), <strong>hardware</strong> if you buy a machine ($899 upfront is roughly 37
+							months of a $24/month VPS, and it is left out of the monthly total unless you tick the box), and{' '}
+							<strong>supporting services</strong> — search APIs, page extraction, cloud browsers, embeddings.
+						</p>
+						<p>
+							Search has a cliff. Within the free tiers it is $0 — in 90 days I ran 1,994 searches and paid $0 cash.
+							One research-heavy shape with 1,500 searches and $8 of model spend comes out at <strong>$15.98</strong>:
+							search exceeds the model bill. The calculator shows the line either way so it can’t hide.
+						</p>
+						<p>
+							Disk is the other quiet cost. A busy agent produced <strong>43 GB</strong> of state in 6–9 months on a
+							desktop that was already 99% full. RAM and disk, not GPUs, are what the measured setup ran out of.
+						</p>
+						<p class="hc-source">Source: R11 supporting-service rules; R10 hosting anchors (EIA, Oct 2026); R04 desktop measurements.</p>
+					</section>
+
+					<section class="hc-section hc-editorial" id="suitability" aria-labelledby="hc-suitability-heading">
+						<h2 class="hc-h2" id="hc-suitability-heading">Is the model good enough for the job?</h2>
+						<p>
+							Price is only half the decision. A cheaper model that needs 15–25× more tokens, or retries, can cost
+							more per finished task. On Terminal-Bench 4.1 the price per solved task was <strong>$1.51</strong> on
+							DeepSeek against <strong>$2.95</strong> on Claude Sonnet 5.6 and <strong>$3.81</strong> on Claude Opus
+							5.6 — a pricing comparison on the same task set, not a quality leaderboard.
+						</p>
+						<p>
+							The useful break-even question: how many failed attempts does the cheap model have to miss before the
+							premium attempt wins? For everyday work the break-even failure cost is roughly $0.19–$1.00; for hard
+							engineering $0.86–$7.46. When a failed run is expensive, a stronger model is often cheaper per outcome.
+						</p>
+						<p>
+							This page does not build a numerical quality score. The research separates what is measured (cost per
+							token, token shapes), what is inferred (suitability per workload) and what is unknown (unvalidated
+							model/workload pairs). Where evidence is missing, the honest answer is to test the model on ten of your
+							own tasks before you route a long-running workflow to it.
+						</p>
+						<p class="hc-source">Source: R08/R09 capability matrix and Terminal-Bench 4.1 classes; five-class vocabulary (Well suited · Adequate · Suitable with limitations · Not recommended · Insufficient evidence).</p>
+					</section>
+
+					<section class="hc-section hc-editorial" id="reference" aria-labelledby="hc-reference-heading">
+						<h2 class="hc-h2" id="hc-reference-heading">Price reference</h2>
+						<p>
+							The curated routes the model picker offers, at their dated list prices per million tokens. Rates vary
+							by prompt length and cache behaviour; the picker computes your own workload against them.
+						</p>
+						<div set:html={routeReferenceTableHTML()} />
+						<p class="hc-caption">Prices checked {formatDateLabel(prov.pricingVerifiedAt)}. Unknown or unpublished fields are shown as “not published”, never as $0.</p>
+						<h3 class="hc-h3">Hosting options</h3>
+						<div class="hc-table-wrap">
+							<table class="hc-table">
+								<caption class="hc-sr">Hosting configurations, monthly recurring cost, electricity and upfront purchase price</caption>
+								<thead>
+									<tr><th scope="col">Option</th><th scope="col">Monthly recurring</th><th scope="col">Electricity</th><th scope="col">Upfront</th></tr>
+								</thead>
+								<tbody>
+									{hostingRows.map((id) => {
+										const row = HARNESS_COST_DATASET.hosting.rows.find((h) => h.id === id);
+										return (
+											<tr>
+												<th scope="row">{row.configuration}</th>
+												<td class="hc-num">{row.monthlyRecurringUsd.typical > 0 ? `${formatUsd(row.monthlyRecurringUsd.typical)}` : '$0'}</td>
+												<td class="hc-num">{row.electricityMonthlyUsd.typical > 0 ? `${formatUsd(row.electricityMonthlyUsd.typical)}/mo` : 'included'}</td>
+												<td class="hc-num">{row.upfrontCostUsd.typical > 0 ? formatUsd(row.upfrontCostUsd.typical) : '—'}</td>
+											</tr>
+										);
+									})}
+								</tbody>
+							</table>
+						</div>
+						<h3 class="hc-h3">Search and supporting services</h3>
+						<div class="hc-table-wrap">
+							<table class="hc-table">
+								<caption class="hc-sr">Supporting service unit prices and free allowances used by the calculator</caption>
+								<thead>
+									<tr><th scope="col">Service</th><th scope="col">Unit price</th><th scope="col">Free allowance</th></tr>
+								</thead>
+								<tbody>
+									<tr><th scope="row">Web search</th><td class="hc-num">${supportingPricing.web_search.pricePerThousandCalls} / 1,000 calls</td><td>First 1,000 calls / month</td></tr>
+									<tr><th scope="row">Page extraction</th><td class="hc-num">${supportingPricing.research_extraction.pricePerCall} / call</td><td>First 1,000 credits / month</td></tr>
+									<tr><th scope="row">Image generation</th><td class="hc-num">${supportingPricing.image_generation.pricePerImage} / image</td><td>None</td></tr>
+									<tr><th scope="row">Cloud browser</th><td class="hc-num">${supportingPricing.cloud_browser.pricePerHour} / hour</td><td>None (local browser is free)</td></tr>
+									<tr><th scope="row">Embeddings</th><td class="hc-num">${supportingPricing.embeddings.pricePer1mTokens} / 1M tokens</td><td>None</td></tr>
+								</tbody>
+							</table>
+						</div>
+						<p class="hc-caption">Default mode assumes you stay inside the free tiers; the calculator shows the $0 line so you can see the cliff.</p>
+					</section>
+
+					<section class="hc-section hc-editorial" id="how-built" aria-labelledby="hc-how-built-heading">
+						<h2 class="hc-h2" id="hc-how-built-heading">How these estimates were built</h2>
+						<ul class="hc-method-list">
+							<li><strong>Unit costs come from measured token shapes.</strong> Per-activity token buckets are taken from 90 days of real OpenClaw and Hermes ledgers, then valued at dated list prices.</li>
+							<li><strong>Frequencies are assumptions.</strong> Profile presets, the Light/Typical/Heavy multiplier, background-work levels and the queue mapping are labelled ASSUMPTION and editable.</li>
+							<li><strong>Nothing unknown becomes zero.</strong> A missing price, an unpublished allowance or an unpriced plan is refused or flagged, never silently priced at $0.</li>
+							<li><strong>Every estimate carries a range.</strong> Low and high are the 25th–90th percentile of real runs for that activity, not a confidence interval around the expected value.</li>
+							<li><strong>The calculation is deterministic and tested.</strong> The same inputs give the same output in the browser and in Node; the engine reproduces 37 reference cases and 24 derived cases to the cent.</li>
+							<li><strong>These are estimates, not bills.</strong> Measured anchors are labelled MEASURED, comparisons HYPOTHETICAL, and plan coverage UNVERIFIED.</li>
+						</ul>
+						<p>
+							Dataset <strong>{prov.bundleVersion}</strong>, as of <time datetime={prov.asOf}>{formatDateLabel(prov.asOf)}</time>,
+							with {prov.sourceCount} source references. DeepSeek peak/off-peak windows come from the shared DeepSeek
+							pricing module (version {prov.deepseekPricingVersion}; Chinese holiday coverage through{' '}
+							{formatDateLabel(prov.deepseekHolidaysVerifiedThrough)}). Prices were last verified {formatDateLabel(prov.pricingVerifiedAt)}.
+						</p>
+						<h3 class="hc-h3">What the research can and cannot establish</h3>
+						<p>
+							It <strong>can</strong> establish what the measured workloads actually consumed (tokens, cache shares,
+							retries), what providers charge at list, how usage varied month to month, and that a 2018 6-core /
+							16 GB desktop ran the power-user workload with RAM and disk as the real limits.
+						</p>
+						<p>
+							It <strong>cannot</strong> establish your own month, a provider's unpublished quotas, whether a plan
+							covers a given conversation, per-model quality rankings, or a universal hourly price. Those stay
+							labelled as estimates, assumptions or unknowns.
+						</p>
+						<p class="hc-source">{prov.notAffiliated} OpenClaw and Hermes are independent projects; prices belong to their providers.</p>
+					</section>
+
+					<section class="hc-section hc-editorial hc-faq-section" id="faq" aria-labelledby="hc-faq-heading">
+						<h2 class="hc-h2" id="hc-faq-heading">Questions people ask</h2>
+						<div class="hc-faq" set:html={faqHTML()} />
+					</section>
+
+					<!-- ── Orbit ────────────────────────────────────────────────── -->
+					<section class="hc-orbit" aria-labelledby="hc-orbit-heading">
+						<p class="hc-eyebrow">Orbit</p>
+						<h2 id="hc-orbit-heading">A home for your agent's work.</h2>
+						<p>
+							Your agent can find opportunities, research what matters to you, and work on your projects while you're
+							doing something else. Orbit gives you a place to see what it found, decide what matters, and work on
+							things together.
+						</p>
+						<p class="hc-orbit-note">Works with OpenClaw and Hermes. Your agent stays on your own machine.</p>
+						<div class="hc-orbit-actions">
+							<a
+								class="hc-orbit-primary"
+								href="https://orbit.notesfromtheloop.com/"
+								data-resource="orbit"
+								data-track-placement="cost_calculator">Explore Orbit →</a
+							>
+							<a
+								class="hc-orbit-secondary"
+								href="/tools/deepseek-usage-windows/"
+								data-resource="deepseek_windows_planner"
+								data-track-placement="cost_calculator">DeepSeek usage windows planner</a
+							>
+						</div>
+					</section>
+
+					<nav class="related-posts" aria-label="Related reading">
+						<h2>Related reading</h2>
+						<ul>
+							<li><a href="/tools/deepseek-usage-windows/">DeepSeek Usage Windows: peak and off-peak pricing</a></li>
+							<li><a href="/blog/cost-to-run-an-agent/">What Does It Cost to Run an OpenClaw Agent? About $50 a Month</a></li>
+							<li><a href="/blog/best-ai-model-for-agent-work/">Which AI Model Should You Run for Agent Work?</a></li>
+							<li><a href="/blog/my-175-ai-agent-rig/">My $175 AI agent rig</a></li>
+							<li><a href="/blog/how-do-you-throw-something-at-an-agent-for-nine-hours/">How do you throw something at an agent for nine hours?</a></li>
+						</ul>
+					</nav>
+				</div>
+			</div>
+
+			<div class="hc-newsletter">
+				<NewsletterSignup
+					placement="ai_harness_cost_calculator"
+					variant="endnote"
+					label="Newsletter"
+					heading="Get the next walkthrough."
+					body="Practical OpenClaw and Hermes workflows, configuration, and measured costs — one email when there is something worth sending."
+					cta="Subscribe"
+				/>
+			</div>
+		</main>
+		<Footer />
+	</body>
+</html>
+
+<script>
+	import {
+		computeResults,
+		decodeState,
+		defaultState,
+		editorDeck,
+		editorFootHTML,
+		editorHeaderHTML,
+		editorRowsHTML,
+		effectiveBackground,
+		encodeState,
+		harnessHTML,
+		harnessNote,
+		hostingCardsHTML,
+		hostingSummaryText,
+		HOSTING_ORDER_MORE,
+		HOSTING_ORDER_PRIMARY,
+		intensityHTML,
+		normalizeState,
+		planRowsHTML,
+		profileChipsHTML,
+		profileSubtitle,
+		resolvedFrequenciesSummary,
+		resultsBodyHTML,
+		routeRowsHTML,
+		routeSummaryText,
+		routePreviews,
+		scheduledCostLine,
+		assumptionsTableHTML,
+		breakdownHTML,
+		INTENSITY_ASSUMPTION_COPY,
+		routeByKey,
+		subscriptionDetailsHTML,
+		effectiveActivities,
+		baseActivities,
+		unitsForFrequencyBand,
+	} from '../../lib/harness-cost-ui.js';
+
+	const STORAGE_KEY = 'nfdl.harness.state.v1';
+	const root = document.querySelector('[data-hc-root]');
+	if (root) initHarnessCalculator(root);
+
+	function initHarnessCalculator(scope) {
+		const q = (sel) => scope.querySelector(sel);
+		const regions = {
+			harness: q('[data-hc-harness]'),
+			harnessNote: q('[data-hc-harness-note]'),
+			profileChips: q('[data-hc-profile-chips]'),
+			profileHelp: q('[data-hc-profile-help]'),
+			intensity: q('[data-hc-intensity]'),
+			intensityHelp: q('[data-hc-intensity-help]'),
+			intensityNote: q('[data-hc-intensity-note]'),
+			background: q('#hc-background'),
+			backgroundCost: q('[data-hc-background-cost]'),
+			editorDeck: q('[data-hc-editor-deck]'),
+			editorHeader: q('[data-hc-editor-header]'),
+			editorRows: q('[data-hc-editor-rows]'),
+			editorFoot: q('[data-hc-editor-foot]'),
+			routeSummary: q('[data-hc-route-summary]'),
+			routeMeta: q('[data-hc-route-meta]'),
+			routeRows: q('[data-hc-route-rows]'),
+			planRows: q('[data-hc-plan-rows]'),
+			hostingSummary: q('[data-hc-hosting-summary]'),
+			hostingMeta: q('[data-hc-hosting-meta]'),
+			hostingCards: q('[data-hc-hosting-cards]'),
+			hostingMore: q('[data-hc-hosting-more]'),
+			planField: q('[data-hc-plan-field]'),
+			subDetails: q('[data-hc-sub-details]'),
+			results: q('[data-hc-results]'),
+			breakdown: q('[data-hc-breakdown]'),
+			assumptions: q('[data-hc-assumptions]'),
+			notice: q('[data-hc-notice]'),
+			copyStatus: q('[data-hc-copy-status]'),
+			subscription: q('#hc-subscription'),
+			plan: q('#hc-plan'),
+			paid: q('#hc-paid'),
+			ownership: q('#hc-ownership'),
+			copy: q('[data-hc-copy]'),
+		};
+
+		let state = loadInitialState();
+		let computed = computeResults(state, { referenceMs: Date.now() });
+		let previews = [];
+		let firstRender = true;
+
+		// Enable every control now that the script is running.
+		scope.querySelectorAll('input, select, button').forEach((el) => {
+			if (el.hasAttribute('disabled') && el.type !== 'submit') el.disabled = false;
+		});
+		if (regions.copy) regions.copy.disabled = false;
+
+		// ---- Render -------------------------------------------------------
+		function render() {
+			computed = computeResults(state, { referenceMs: Date.now() });
+			const result = computed.result;
+			previews = result ? routePreviews(state) : [];
+
+			const focusSnap = captureFocus();
+			const activePanel = document.activeElement?.closest?.('[data-hc-panel]')?.id ?? null;
+
+			if (regions.harness) setHTML(regions.harness, harnessHTML(state));
+			if (regions.harnessNote) regions.harnessNote.textContent = harnessNote(state);
+			if (regions.profileChips) setHTML(regions.profileChips, profileChipsHTML(state));
+			if (regions.profileHelp) regions.profileHelp.textContent = profileSubtitle(state.profile);
+			if (regions.intensity) setHTML(regions.intensity, intensityHTML(state));
+			if (regions.intensityHelp) regions.intensityHelp.textContent = result ? resolvedFrequenciesSummary(result) : '';
+			if (regions.intensityNote) regions.intensityNote.hidden = state.intensity === 'typical';
+			if (regions.background) regions.background.value = effectiveBackground(state);
+			if (regions.backgroundCost) regions.backgroundCost.textContent = result ? scheduledCostLine(state, result) : '';
+
+			if (regions.editorDeck) regions.editorDeck.textContent = editorDeck(state);
+			if (regions.editorHeader) regions.editorHeader.textContent = editorHeaderHTML(state);
+			if (regions.editorRows) setHTML(regions.editorRows, editorRowsHTML(state, result));
+			if (regions.editorFoot) setHTML(regions.editorFoot, editorFootHTML(state, result));
+
+			const rSummary = routeSummaryText(state, result);
+			if (regions.routeSummary) {
+				setHTML(regions.routeSummary, `<span class="hc-pick-name">${escapeHTML(rSummary.label)}</span><span class="hc-pick-sub">${escapeHTML(rSummary.subLine)}</span>`);
+			}
+			if (regions.routeMeta) regions.routeMeta.textContent = [rSummary.amount, rSummary.range].filter(Boolean).join(' · ');
+			if (regions.routeRows) setHTML(regions.routeRows, routeRowsHTML(state, previews));
+			if (regions.planRows) setHTML(regions.planRows, planRowsHTML(state));
+
+			const hSummary = hostingSummaryText(state, result);
+			if (regions.hostingSummary) {
+				setHTML(regions.hostingSummary, `<span class="hc-pick-name">${escapeHTML(hSummary.label)}</span><span class="hc-pick-sub">${escapeHTML(hSummary.amountNote)}</span>`);
+			}
+			if (regions.hostingMeta) regions.hostingMeta.textContent = hSummary.amount;
+			if (regions.hostingCards) setHTML(regions.hostingCards, hostingCardsHTML(state, HOSTING_ORDER_PRIMARY));
+			if (regions.hostingMore) setHTML(regions.hostingMore, hostingCardsHTML(state, HOSTING_ORDER_MORE));
+			if (regions.planField) regions.planField.hidden = !state.subscription.enabled;
+			if (regions.subscription) regions.subscription.checked = state.subscription.enabled;
+			if (regions.paid) regions.paid.checked = state.subscription.alreadyPaid;
+			if (regions.plan) regions.plan.value = state.subscription.planId ?? '';
+			if (regions.ownership) regions.ownership.checked = state.hosting.ownershipOptIn;
+
+			if (regions.subDetails) {
+				regions.subDetails.innerHTML = result ? subscriptionDetailsHTML(state, result) : '';
+			}
+			if (regions.results) {
+				const html = result ? resultsBodyHTML(state, result) : errorMarkup(computed.errors);
+				// Keep the first client render silent for screen readers: only
+				// replace when the markup actually differs from the static HTML.
+				if (!firstRender || regions.results.innerHTML.trim() !== html.trim()) setHTML(regions.results, html);
+			}
+			if (regions.breakdown) setHTML(regions.breakdown, result ? breakdownHTML(state, result) : '');
+			if (regions.assumptions) setHTML(regions.assumptions, assumptionsTableHTML(state));
+
+			const notices = [...new Set([...(state.notices ?? []), ...(computed.ok ? [] : ['We couldn’t calculate that combination — showing the last valid setup.'])])];
+			if (regions.notice) {
+				regions.notice.hidden = notices.length === 0;
+				regions.notice.textContent = notices.join(' ');
+			}
+			restoreFocus(focusSnap);
+			if (activePanel && focusSnap && !document.activeElement?.closest?.('[data-hc-panel]')) {
+				const panel = scope.querySelector(`[data-hc-panel="${activePanel}"]`);
+				if (panel) panel.open = true;
+			}
+
+			firstRender = false;
+			syncUrl();
+			persist();
+		}
+
+		function errorMarkup(errors) {
+			const message = errors?.[0]?.message ?? 'We couldn’t calculate that combination.';
+			return `<p class="hc-callout hc-callout-amber" role="alert">${escapeHTML(message)}</p>`;
+		}
+
+		// ---- State loading ------------------------------------------------
+		function loadInitialState() {
+			const search = window.location.search;
+			if (search && search.length > 1) {
+				const fromUrl = decodeState(search);
+				return fromUrl;
+			}
+			try {
+				const stored = window.localStorage.getItem(STORAGE_KEY);
+				if (stored) {
+					const parsed = JSON.parse(stored);
+					if (parsed && typeof parsed === 'object') return normalizeState(parsed);
+				}
+			} catch {
+				/* storage unavailable or corrupt: fall back to defaults */
+			}
+			return defaultState();
+		}
+
+		function syncUrl() {
+			try {
+				const qs = encodeState(state);
+				const url = `${window.location.pathname}${qs}${window.location.hash}`;
+				window.history.replaceState(null, '', url);
+			} catch {
+				/* history blocked: state still works for this page view */
+			}
+		}
+
+		let persistTimer = null;
+		function persist() {
+			window.clearTimeout(persistTimer);
+			persistTimer = window.setTimeout(() => {
+				try {
+					window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stripNotices(state)));
+				} catch {
+					/* private mode: state holds for this page view */
+				}
+			}, 250);
+		}
+
+		function stripNotices(current) {
+			const { notices, ...rest } = current;
+			return rest;
+		}
+
+		// ---- Focus helpers -------------------------------------------------
+		function captureFocus() {
+			const el = document.activeElement;
+			if (!el || !scope.contains(el)) return null;
+			return {
+				id: el.id || null,
+				name: el.getAttribute?.('name') ?? null,
+				value: el.getAttribute?.('value') ?? null,
+				focusKey: el.getAttribute?.('data-focus-key') ?? null,
+			};
+		}
+
+		function restoreFocus(snap) {
+			if (!snap) return;
+			const esc = (v) => String(v).replace(/"/g, '\\"');
+			let el = null;
+			if (snap.focusKey) el = scope.querySelector(`[data-focus-key="${esc(snap.focusKey)}"]`);
+			if (!el && snap.id) el = scope.querySelector(`[id="${esc(snap.id)}"]`);
+			if (!el && snap.name && snap.value != null) el = scope.querySelector(`[name="${esc(snap.name)}"][value="${esc(snap.value)}"]`);
+			if (el && typeof el.focus === 'function') el.focus({ preventScroll: true });
+		}
+
+		function setHTML(el, html) {
+			el.innerHTML = html;
+		}
+
+		function escapeHTML(value) {
+			return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+		}
+
+		// ---- Change handling -----------------------------------------------
+		function onFieldChange(target) {
+			const field = target.getAttribute('data-hc-field');
+			if (!field) return false;
+			const value = target.type === 'checkbox' ? target.checked : target.value;
+
+			if (field === 'harness') {
+				state = { ...state, harness: value };
+				analytics('harness_cost_change', 'harness', value);
+			} else if (field === 'profile') {
+				applyProfile(value);
+				analytics('harness_cost_change', 'profile', value);
+			} else if (field === 'intensity') {
+				state = { ...state, intensity: value };
+				analytics('harness_cost_change', 'intensity', value);
+			} else if (field === 'background') {
+				state = { ...state, background: value };
+				analytics('harness_cost_change', 'background', value);
+			} else if (field === 'route') {
+				const curated = routeByKey(value);
+				if (curated) {
+					state = { ...state, route: { provider: curated.provider, model: curated.model, regime: curated.regime, routeKey: curated.routeKey } };
+					analytics('harness_cost_route_change', 'route', value);
+				}
+			} else if (field === 'plan-row') {
+				state = { ...state, subscription: { ...state.subscription, enabled: true, planId: value, alreadyPaid: true } };
+				analytics('harness_cost_change', 'plan', value);
+			} else if (field === 'plan') {
+				state = { ...state, subscription: { ...state.subscription, enabled: true, planId: value } };
+				analytics('harness_cost_change', 'plan', value);
+			} else if (field === 'subscription') {
+				const enabled = Boolean(value);
+				state = {
+					...state,
+					subscription: { ...state.subscription, enabled, planId: enabled ? state.subscription.planId ?? 'openai-plus-plan' : state.subscription.planId },
+				};
+				analytics('harness_cost_change', 'subscription', enabled ? 'on' : 'off');
+			} else if (field === 'paid') {
+				state = { ...state, subscription: { ...state.subscription, alreadyPaid: Boolean(value) } };
+				analytics('harness_cost_change', 'paid', value ? 'on' : 'off');
+			} else if (field === 'hosting') {
+				state = { ...state, hosting: { ...state.hosting, id: value, touched: true } };
+				analytics('harness_cost_change', 'hosting', value);
+			} else if (field === 'ownership') {
+				state = { ...state, hosting: { ...state.hosting, ownershipOptIn: Boolean(value) } };
+				analytics('harness_cost_change', 'ownership', value ? 'on' : 'off');
+			} else {
+				return false;
+			}
+			return true;
+		}
+
+		function applyProfile(profileId) {
+			if (profileId === state.profile) return;
+			let activities = [];
+			if (profileId === 'custom') {
+				// Start from what the user currently has, then let them edit rows.
+				activities = effectiveActivities(state).map((row) => ({ ...row, source: 'edit', edited: true }));
+			}
+			state = {
+				...state,
+				profile: profileId,
+				intensity: 'typical',
+				background: null,
+				activities,
+			};
+		}
+
+		function applyActivityChange(workloadId, band, raw, custom) {
+			const rows = state.activities && state.activities.length ? [...state.activities] : baseActivities(state);
+			const existing = rows.find((r) => r.workload_id === workloadId && (r.band ?? null) === (band || null));
+			const input = scope.querySelector(`[data-hc-activity-custom="${workloadId}"][data-hc-band="${band ?? ''}"]`);
+			let value;
+			if (custom) {
+				value = Number(raw);
+				if (raw === '' || !Number.isFinite(value) || value < 0 || value > 10000) {
+					if (input) input.setAttribute('aria-invalid', 'true');
+					if (regions.notice) {
+						regions.notice.hidden = false;
+						regions.notice.textContent = 'Enter a number between 0 and 10,000.';
+					}
+					return false;
+				}
+				if (input) input.removeAttribute('aria-invalid');
+			} else {
+				const bandUnits = unitsForFrequencyBand(raw);
+				if (bandUnits == null) return false;
+				value = bandUnits;
+			}
+			if (existing) {
+				existing.units_per_month = value;
+				existing.source = 'edit';
+				existing.edited = true;
+			}
+			state = { ...state, activities: rows };
+			analytics('harness_cost_change', 'activity', workloadId);
+			return true;
+		}
+
+		function resetProfile() {
+			if (state.profile === 'custom') {
+				state = { ...state, intensity: 'typical', background: null };
+			} else {
+				state = { ...state, intensity: 'typical', background: null, activities: [] };
+			}
+			analytics('harness_cost_change', 'reset', state.profile);
+			render();
+		}
+
+		// ---- Events ---------------------------------------------------------
+		scope.addEventListener('change', (event) => {
+			const target = event.target;
+			if (!(target instanceof HTMLElement)) return;
+			if (target.getAttribute('data-hc-field')) {
+				if (onFieldChange(target)) render();
+				return;
+			}
+			if (target.hasAttribute('data-hc-activity')) {
+				const wid = target.getAttribute('data-hc-activity');
+				const band = target.getAttribute('data-hc-band') || '';
+				const value = target.value;
+				if (value === 'custom') {
+					const customRow = target.closest('.hc-act-row')?.querySelector('.hc-act-custom');
+					if (customRow) {
+						customRow.hidden = false;
+						customRow.querySelector('input')?.focus();
+					}
+					return;
+				}
+				if (applyActivityChange(wid, band, value, false)) render();
+			}
+		});
+
+		let inputTimer = null;
+		scope.addEventListener('input', (event) => {
+			const target = event.target;
+			if (!(target instanceof HTMLElement) || !target.hasAttribute('data-hc-activity-custom')) return;
+			window.clearTimeout(inputTimer);
+			inputTimer = window.setTimeout(() => {
+				const wid = target.getAttribute('data-hc-activity-custom');
+				const band = target.getAttribute('data-hc-band') || '';
+				if (applyActivityChange(wid, band, target.value, true)) render();
+			}, 150);
+		});
+
+		scope.addEventListener('click', (event) => {
+			const target = event.target;
+			if (!(target instanceof HTMLElement)) return;
+			const tab = target.closest('[data-hc-tab]');
+			if (tab) {
+				const name = tab.getAttribute('data-hc-tab');
+				scope.querySelectorAll('[data-hc-tab]').forEach((el) => {
+					const on = el.getAttribute('data-hc-tab') === name;
+					el.classList.toggle('is-active', on);
+					el.setAttribute('aria-selected', on ? 'true' : 'false');
+				});
+				scope.querySelectorAll('[data-hc-tabpanel]').forEach((panel) => {
+					panel.hidden = panel.getAttribute('data-hc-tabpanel') !== name;
+				});
+				return;
+			}
+			const back = target.closest('[data-hc-back]');
+			if (back) {
+				const panel = back.closest('details');
+				if (panel) {
+					event.preventDefault();
+					panel.open = false;
+					const summary = panel.querySelector('summary');
+					if (summary) summary.focus();
+				}
+				return;
+			}
+			const reset = target.closest('[data-hc-reset]');
+			if (reset) {
+				event.preventDefault();
+				resetProfile();
+				return;
+			}
+			const opener = target.closest('[data-hc-open]');
+			if (opener) {
+				const id = opener.getAttribute('href')?.slice(1);
+				const targetEl = id ? document.getElementById(id) : null;
+				if (targetEl && targetEl.tagName === 'DETAILS') {
+					event.preventDefault();
+					targetEl.open = true;
+					targetEl.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+					const heading = targetEl.querySelector('h2');
+					if (heading) {
+						heading.focus({ preventScroll: true });
+					}
+				}
+				analytics('harness_cost_section_open', 'section', opener.getAttribute('data-hc-open'));
+				return;
+			}
+			const cta = target.closest('[data-hc-cta]');
+			if (cta) {
+				event.preventDefault();
+				const heading = document.getElementById('hc-results-heading');
+				if (heading) {
+					heading.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+					heading.focus({ preventScroll: true });
+				}
+				return;
+			}
+			const copy = target.closest('[data-hc-copy]');
+			if (copy) {
+				event.preventDefault();
+				copyScenarioLink();
+			}
+		});
+
+		// Esc closes an open panel and returns focus to its summary.
+		scope.addEventListener('keydown', (event) => {
+			if (event.key !== 'Escape') return;
+			const panel = event.target instanceof HTMLElement ? event.target.closest('details[data-hc-panel]') : null;
+			if (panel && panel.open) {
+				panel.open = false;
+				panel.querySelector('summary')?.focus();
+				event.stopPropagation();
+			}
+		});
+
+		async function copyScenarioLink() {
+			const url = window.location.href;
+			let ok = false;
+			try {
+				await navigator.clipboard.writeText(url);
+				ok = true;
+			} catch {
+				try {
+					const field = document.createElement('textarea');
+					field.value = url;
+					field.setAttribute('readonly', '');
+					field.style.position = 'absolute';
+					field.style.left = '-9999px';
+					document.body.appendChild(field);
+					field.select();
+					ok = document.execCommand('copy');
+					document.body.removeChild(field);
+				} catch {
+					ok = false;
+				}
+			}
+			if (regions.copyStatus) regions.copyStatus.textContent = ok ? 'Link copied' : 'Copy failed — copy the address bar instead';
+			analytics('harness_cost_copy_link', 'result', ok ? 'ok' : 'fail');
+		}
+
+		function prefersReducedMotion() {
+			try {
+				return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			} catch {
+				return true;
+			}
+		}
+
+		// ---- Analytics (§9.5) ------------------------------------------------
+		const seenEvents = new Set();
+		let analyticsTimer = null;
+		function track(event, params) {
+			if (typeof window.ntflTrack !== 'function') return;
+			try {
+				window.ntflTrack(event, { tool: 'ai-harness-cost-calculator', page_path: window.location.pathname, ...params });
+			} catch {
+				/* analytics must never break the calculator */
+			}
+		}
+		function analytics(event, field, value) {
+			const key = `${field}:${value}`;
+			if (seenEvents.has(key)) return;
+			seenEvents.add(key);
+			if (event === 'harness_cost_change') {
+				window.clearTimeout(analyticsTimer);
+				analyticsTimer = window.setTimeout(() => {
+					track('harness_cost_change', { field, value: String(value) });
+				}, 600);
+				return;
+			}
+			track(event, { [field]: String(value) });
+		}
+
+		// ---- Init ------------------------------------------------------------
+		track('harness_cost_view', {
+			profile: state.profile,
+			harness: state.harness,
+			power_mode: state.power?.explicit ? 'on' : 'off',
+		});
+		render();
+	}
+</script>
