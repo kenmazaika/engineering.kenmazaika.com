@@ -39,6 +39,28 @@
   border-bottom: 1px solid var(--color-border);
 }
 
+/* Masthead art: same full-bleed treatment as the DeepSeek tool hero, stacked
+   above the title block so the intro band keeps its identity. */
+.hc-masthead-art {
+  margin: 0;
+}
+
+.hc-masthead-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Desktop: a full 16:9 hero would push the tool itself below the fold, so the
+   art keeps its full-bleed width but is height-capped like a banner. */
+@media (min-width: 761px) {
+  .hc-masthead-img {
+    max-height: 58vh;
+    object-fit: cover;
+    object-position: center;
+  }
+}
+
 .hc-page .hc-intro-shell {
   padding-top: clamp(1.6rem, 3.5vw, 3rem);
   padding-bottom: clamp(1.2rem, 2vw, 1.7rem);

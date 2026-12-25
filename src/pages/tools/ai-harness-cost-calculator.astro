@@ -3,6 +3,8 @@ import BaseHead from '../../components/BaseHead.astro';
 import Footer from '../../components/Footer.astro';
 import Header from '../../components/Header.astro';
 import NewsletterSignup from '../../components/NewsletterSignup.astro';
+import { Picture } from 'astro:assets';
+import mastheadArt from '../../assets/headers/ai-harness-cost-calculator.jpg';
 import '../../styles/ai-harness-cost-calculator.css';
 import {
 	INTENSITY_ASSUMPTION_COPY,
@@ -135,6 +137,19 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 		<Header />
 		<main id="main" class="hc-page">
 			<div class="hc-intro-band">
+				<figure class="hc-masthead-art">
+					<Picture
+						src={mastheadArt}
+						formats={['avif', 'webp']}
+						widths={[640, 960, 1280]}
+						sizes="100vw"
+						alt="A deep-purple lobster in a winged helmet holds a mint coin above faint coral and sage arcs on ivory paper, printed like a 1960s scientific illustration"
+						loading="eager"
+						decoding="async"
+						fetchpriority="high"
+						class="hc-masthead-img"
+					/>
+				</figure>
 				<div class="article-shell hc-intro-shell">
 					<header class="article-header hc-header">
 						<p class="hc-eyebrow">Tools / AI agent costs</p>
