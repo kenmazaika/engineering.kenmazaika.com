@@ -525,7 +525,7 @@ Model pay block: `Estimated model cost per sprint` / `$3.24` / `$2.57–$4.47 ra
 
 **6.5.5 Frequency bands** — §5.5.1 table (single copy in `HARNESS_FREQUENCY_BANDS`).
 
-**6.6 DeepSeek pricing windows (V3, DeepSeek routes only).**
+### 6.6 DeepSeek pricing windows (V3, DeepSeek routes only)
 
 `power.priceWindow` selects:
 
@@ -545,13 +545,13 @@ Model pay block: `Estimated model cost per sprint` / `$3.24` / `$2.57–$4.47 ra
 - DeepSeek peak row selected in the picker ⇒ `priceWindow` shows `Peak reference`; choosing any other window switches the route row back to the off-peak row (one source of truth, §3).
 - Where a bundle time rule already carries `q`, use it and assert the adapter agrees within tolerance (BLOG-ARCHITECTURE §4.4; fixtures T16/T17, W11 26 h → $4.11, 8 h 06:00Z → $4.86).
 
-**6.7 Subscription capacity + fallback share.**
+### 6.7 Subscription capacity + fallback share
 
 - **Fallback** (power mode on, or plan active): `If the plan hits its limit, what share of work falls back to the API?` options `Nothing — it pauses and resumes` (0, default) · `About 1%` · `About 5%` · `About 10%` · `Custom…` (0–100%). Fallback model: default = the plan provider's premium API route (OpenAI → GPT-6.2 Sol; Anthropic → Claude Sonnet 5.6; Google → its flagship API row; Z.ai → GLM; Nous/Ollama → their API row if priced, else disabled with `No published API fallback price`). Copy: `A small fallback share is expensive: 5% of tokens on a 20× priced model nearly doubles an autonomous engineering bill.` Engine config `fallback{share, model}`; flags `fallback_blend`. Verified: developer + 5% Sonnet = $23.79 (+104.5%); 1% $14.06; 10% $35.95; 100% $254.78 (ceiling sentence shown when share = 0: `If every token fell back to GPT-6.2 Sol, this workload would cost about $255/month.`).
 - **Interruption verdict** (Capacity card): derived from the plan's window shape + the longest run (`power.sprint.durationHours` when power on) — e.g. `May pause between usage windows` with sentence `Usage comes in 5-hour and weekly windows; a 36-hour run will likely be interrupted and should pause and resume, or fall back to an API key.` Only vocabulary from §8.5 is allowed.
 - Plan copy and the allowance caveat are mandatory on every screen where the plan appears (D10).
 
-**6.8 Advanced settings (V3 only, `<details>` "Advanced assumptions").**
+### 6.8 Advanced settings (V3 only, `<details>` "Advanced assumptions")
 
 Collapsed; every field has its own reset and shows `changed` when touched. Nothing in this group affects the config unless `advanced.enabled` and the individual field is touched.
 
