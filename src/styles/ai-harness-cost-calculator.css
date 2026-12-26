@@ -1062,6 +1062,9 @@
   border: 0;
   background: none;
   padding: 0.25rem 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
   color: var(--color-accent);
   font: inherit;
   font-size: 0.86rem;
@@ -1165,7 +1168,7 @@
   cursor: pointer;
   font-weight: 600;
   color: var(--hc-muted);
-  min-height: 32px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
 }
@@ -2347,6 +2350,17 @@
 .hc-setup-more a,
 .hc-setup-models-link a {
   font-weight: 600;
+}
+
+/* Phone: standalone setup links get a full 44px row so they are easy to tap. */
+@media (max-width: 760px) {
+  .hc-setup-more a,
+  .hc-setup-models-link a,
+  .hc-detail-assump a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 .hc-results-aside {
