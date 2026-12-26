@@ -70,10 +70,14 @@ describe('built calculator page (static content)', { skip: built ? false : 'dist
 	});
 
 	it('ships the default scenario numbers without JavaScript', () => {
-		for (const needle of ['$6.68', '$3.79 – $11.36', '$4.64', '$2.04', 'Prices checked Dec 24, 2026', 'Personal assistant', 'DeepSeek V4.1 Flash (off-peak)']) {
+		for (const needle of ['$6.68', '$4.64', '$2.04', 'Prices checked Dec 24, 2026', 'Personal assistant', 'DeepSeek V4.1 Flash (off-peak)']) {
 			assert.ok(visibleText.includes(needle), `static HTML contains ${needle}`);
 		}
-		assert.match(visibleText, /Typical monthly total · estimate/);
+		// A03: the primary surface is whole dollars; exact cents live in "See the numbers".
+		for (const needle of ['$6–$200', '$49', '$131', '$7 / month', '$4 – $11']) {
+			assert.ok(visibleText.includes(needle), `static HTML contains ${needle}`);
+		}
+		assert.match(visibleText, /Estimated monthly cost/);
 		assert.match(visibleText, /ESTIMATE/);
 		assert.match(visibleText, /not a guaranteed bill/);
 	});

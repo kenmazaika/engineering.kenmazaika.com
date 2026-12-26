@@ -15,6 +15,7 @@ import {
 	capacityPanelHTML,
 	compareHTML,
 	computeResults,
+	costDriverSentence,
 	defaultState,
 	dimensionCardsHTML,
 	editorDeck,
@@ -26,13 +27,19 @@ import {
 	faqHTML,
 	formatDateLabel,
 	formatUsd,
+	formatUsdWhole,
 	harnessHTML,
 	harnessNote,
 	hostingCardsHTML,
+	hostingCustomNote,
 	hostingSummaryText,
+	hostingTilesHTML,
 	HOSTING_ORDER_MORE,
 	HOSTING_ORDER_PRIMARY,
+	includedHTML,
 	intensityHTML,
+	measuredSpending,
+	modelChipsHTML,
 	planOptionsHTML,
 	planRowsHTML,
 	powerSwitchHTML,
@@ -48,8 +55,10 @@ import {
 	routePreviews,
 	routeReferenceTableHTML,
 	routeRowsHTML,
+	routeShortLabel,
 	routeSummaryText,
 	scheduledCostLine,
+	usageTilesHTML,
 	v3WorkHTML,
 	BACKGROUND_DISPLAY,
 } from '../../lib/harness-cost-ui.js';
@@ -106,6 +115,7 @@ const faqSchema = {
 };
 
 const prov = provenanceInfo();
+const spending = measuredSpending();
 const anchors = profileAnchorRows();
 const anchorByProfile = Object.fromEntries(anchors.map((row) => [row.profileId, row]));
 const hostingRows = ['CFG-01', 'CFG-02', 'CFG-03', 'CFG-04', 'CFG-05', 'CFG-07', 'CFG-06', 'CFG-08'];
@@ -158,10 +168,6 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 							What does it actually cost to run OpenClaw or Hermes? Model spend, subscriptions, hosting, electricity and
 							search — estimated from 90 days of my measured usage.
 						</p>
-						<p class="hc-basis">
-							Based on 90 days of my OpenClaw and Hermes usage · 15.1B tokens · $146.16 at list prices · prices checked{' '}
-							<time datetime={prov.pricingVerifiedAt}>{formatDateLabel(prov.pricingVerifiedAt)}</time>
-						</p>
 					</header>
 				</div>
 			</div>
@@ -170,212 +176,98 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 				<div class="hc-tool" data-hc-root>
 					<p class="hc-notice" id="hc-notice" data-hc-notice hidden role="status"></p>
 
+					<!-- ── The answer (A03): lead with the cost, no interaction needed ── -->
+					<section class="hc-section hc-answer" id="the-answer" aria-labelledby="hc-answer-heading">
+						<h2 class="hc-answer-headline" id="hc-answer-heading">
+							Running OpenClaw or Hermes with DeepSeek costs roughly $6–$200 a month.
+						</h2>
+						<p class="hc-answer-sub">
+							It depends on how much work you hand it. Premium models cost considerably more for the same work, very
+							light use can cost a few dollars, and the heaviest workloads can cost more.
+						</p>
+						<div class="hc-measured">
+							<p class="hc-eyebrow">My own measured spending</p>
+							<p class="hc-measured-line">
+								{spending.ninetyDayDisplay} a month averaged over 90 days — {spending.decemberDisplay} a month at the December
+								2026 run rate (first 23 days).
+							</p>
+							<p class="hc-measured-note">
+								Measured model spending, reconstructed from my local Hermes and OpenClaw ledgers at dated list prices. It
+								excludes subscriptions, hosting, hardware and other extras, and it is not a complete operating cost.
+							</p>
+						</div>
+						<p class="hc-answer-actions">
+							<a class="hc-btn hc-btn-primary" href="#build-your-setup">Estimate your own setup ↓</a>
+						</p>
+						<p class="hc-answer-foot">
+							Based on 90 days of my OpenClaw and Hermes usage · {spending.tokensLabel} tokens · {spending.ninetyDayTotalDisplay} at
+							list prices · prices checked <time datetime={prov.pricingVerifiedAt}>{formatDateLabel(prov.pricingVerifiedAt)}</time> · <a
+								href="#how-built" data-hc-open="how-built">How these numbers were built ›</a
+							>
+						</p>
+					</section>
+
 					<noscript>
 						<p class="hc-fallback">
-							Interactive controls need JavaScript. This is the default scenario: Personal assistant, typical use,
-							DeepSeek V4.1 Flash API (off-peak), existing always-on computer. Every result, table and explanation
-							below is still readable.
+							Interactive controls need JavaScript. This is the default setup: everyday personal assistant, DeepSeek
+							V4.1 Flash (off-peak), your existing computer. Every number, comparison and explanation below is still
+							readable.
 						</p>
 					</noscript>
 
-					<!-- ── Build your setup ─────────────────────────────────────── -->
+					<!-- ── Primary estimator (A03): three controls, live result beside/below ── -->
 					<section class="hc-section hc-setup" id="build-your-setup" aria-labelledby="hc-setup-heading">
-						<h2 class="hc-h2" id="hc-setup-heading">Build your setup</h2>
-
-						<fieldset class="hc-fieldset">
-							<legend class="hc-legend">Which harness do you run?</legend>
-							<div class="hc-seg-group" data-hc-harness set:html={disable(harnessHTML(state))} />
-							<p class="hc-help" data-hc-harness-note>{harnessNote(state)}</p>
-						</fieldset>
-
-						<fieldset class="hc-fieldset">
-							<legend class="hc-legend">What do you use your agent for?</legend>
-							<div class="hc-chip-grid" data-hc-profile-chips set:html={disable(profileChipsHTML(state))} />
-							<p class="hc-help" data-hc-profile-help>{profileSubtitle(state.profile)}</p>
-							<p class="hc-help">Not sure? Personal assistant is the most common starting point.</p>
-						</fieldset>
-
-						<fieldset class="hc-fieldset">
-							<legend class="hc-legend">How heavily will you use it?</legend>
-							<div class="hc-seg-group hc-seg-group-3" data-hc-intensity set:html={disable(intensityHTML(state))} />
-							<p class="hc-help" data-hc-intensity-help>{intensityHelp}</p>
-							<p class="hc-fine" data-hc-intensity-note hidden>{INTENSITY_ASSUMPTION_COPY}</p>
-						</fieldset>
-
-						<div class="hc-field">
-							<label class="hc-legend" for="hc-background">When does it do background work?</label>
-							<select class="hc-select" id="hc-background" data-hc-field="background" disabled set:html={backgroundOptionsHTML(state)}></select>
-							<p class="hc-help">This is work it actually does, not just when it is online.</p>
-							<p class="hc-help hc-help-cost" data-hc-background-cost>{scheduledLine}</p>
-						</div>
-
-						<!-- Activities editor (inline, opens from the summary) -->
-						<details class="hc-panel" id="activities" data-hc-panel="activities">
-							<summary class="hc-summary-link"><span>Customize activities and frequencies ›</span></summary>
-							<div class="hc-panel-body">
-								<p class="hc-backline"><a href="#build-your-setup" data-hc-back>‹ Back to setup</a></p>
-								<h2 class="hc-h2" id="hc-activities-heading" tabindex="-1">What does your agent do?</h2>
-								<p class="hc-deck" data-hc-editor-deck>{editorDeck(state)}</p>
-								<div class="hc-editor-banner">
-									<span data-hc-editor-header>{editorHeaderHTML(state)}</span>
-									{state.profile !== 'custom' && (
-										<a href="#build-your-setup" class="hc-reset" data-hc-reset>Reset to preset</a>
-									)}
-								</div>
-								<div data-hc-editor-rows set:html={disable(editorRowsHTML(state, result))}></div>
-								<p class="hc-caption">Frequencies are assumptions you can edit. Each row shows the count it resolves to.</p>
-								<div data-hc-editor-foot set:html={editorFootHTML(state, result)}></div>
-							</div>
-						</details>
-
-						<!-- Route picker -->
-						<details class="hc-panel hc-pick" id="route" data-hc-panel="route">
-							<summary class="hc-pick-summary">
-								<span class="hc-pick-label">Who runs the model?</span>
-								<span class="hc-pick-value" data-hc-route-summary>
-									<span class="hc-pick-name">{routeSummary.label}</span>
-									<span class="hc-pick-sub">{routeSummary.subLine}</span>
-								</span>
-								<span class="hc-pick-meta" data-hc-route-meta>
-									{routeSummary.amount} · {routeSummary.range}
-								</span>
-							</summary>
-							<div class="hc-panel-body">
-								<p class="hc-backline"><a href="#build-your-setup" data-hc-back>‹ Back to setup</a></p>
-								<h2 class="hc-h2" id="hc-route-heading" tabindex="-1">Who runs the model?</h2>
-								<p class="hc-deck">Estimated monthly model costs for your typical usage. Your activities stay the same.</p>
-								<div class="hc-tabs" role="tablist" aria-label="Access type">
-									<button type="button" class="hc-tab is-active" role="tab" id="hc-tab-api" aria-selected="true" aria-controls="hc-tabpanel-api" tabindex="0" data-hc-tab="api">API models</button>
-									<button type="button" class="hc-tab" role="tab" id="hc-tab-plans" aria-selected="false" aria-controls="hc-tabpanel-plans" tabindex="-1" data-hc-tab="plans">Subscriptions &amp; local</button>
-								</div>
-								<div class="hc-tabpanel" id="hc-tabpanel-api" role="tabpanel" aria-labelledby="hc-tab-api" tabindex="0" data-hc-tabpanel="api">
-									<fieldset class="hc-plain-fieldset">
-										<legend class="hc-sr">API models</legend>
-										<div data-hc-route-rows set:html={disable(routeRowsHTML(state, previews))}></div>
-									</fieldset>
-									<p class="hc-caption">
-										More providers &amp; models: Gemini, Grok, GLM and 49 more API routes — see the
-										<a href="#reference">price reference ›</a>
+						<h2 class="hc-h2" id="hc-setup-heading">Estimate your monthly cost</h2>
+						<p class="hc-deck hc-setup-lead">Three choices. The estimate updates as you change them.</p>
+						<div class="hc-estimator-grid">
+							<div class="hc-controls" data-hc-controls>
+								<fieldset class="hc-fieldset" data-hc-usage>
+									<legend class="hc-legend">How do you use your agent?</legend>
+									<div class="hc-tile-group" data-hc-usage-tiles set:html={disable(usageTilesHTML(state))}></div>
+									<p class="hc-help" data-hc-usage-help hidden>
+										Your setup is customized. Choosing an option above resets the activities to that option’s preset.
 									</p>
-								</div>
-								<div class="hc-tabpanel" id="hc-tabpanel-plans" role="tabpanel" aria-labelledby="hc-tab-plans" tabindex="0" data-hc-tabpanel="plans" hidden>
-									<fieldset class="hc-plain-fieldset">
-										<legend class="hc-sr">Subscriptions and local models</legend>
-										<div data-hc-plan-rows set:html={disable(planRowsHTML(state))}></div>
-									</fieldset>
-									<p class="hc-caption">
-										Plans are an access route, not a discount. Plans don’t publish token allowances, so plan-covered work
-										is priced at $0 “if covered” and carries an UNVERIFIED label.
-									</p>
-								</div>
-								<p class="hc-caption">
-									Model-only estimates and ranges. Alternatives hold token usage constant; actual costs may differ. Prices
-									checked {formatDateLabel(prov.pricingVerifiedAt)}.
-								</p>
-								<p><a class="hc-btn hc-btn-primary hc-btn-block" href="#build-your-setup" data-hc-back>Use selected model</a></p>
-							</div>
-						</details>
-
-						<!-- Hosting picker -->
-						<details class="hc-panel hc-pick" id="hosting" data-hc-panel="hosting">
-							<summary class="hc-pick-summary">
-								<span class="hc-pick-label">Where will it run?</span>
-								<span class="hc-pick-value" data-hc-hosting-summary>
-									<span class="hc-pick-name">{hostingSummary.label}</span>
-									<span class="hc-pick-sub">{hostingSummary.amountNote}</span>
-								</span>
-								<span class="hc-pick-meta" data-hc-hosting-meta>{hostingSummary.amount}</span>
-							</summary>
-							<div class="hc-panel-body">
-								<p class="hc-backline"><a href="#build-your-setup" data-hc-back>‹ Back to setup</a></p>
-								<h2 class="hc-h2" id="hc-hosting-heading" tabindex="-1">Where will it run?</h2>
-								<p class="hc-deck">
-									Your agent runs {BACKGROUND_DISPLAY[background] ?? 'on a schedule'}. It needs a computer that stays on
-									when work is due — but that doesn’t necessarily mean buying hardware.
-								</p>
-								<fieldset class="hc-plain-fieldset">
-									<legend class="hc-sr">Hosting options</legend>
-									<div data-hc-hosting-cards set:html={disable(hostingCardsHTML(state, HOSTING_ORDER_PRIMARY))}></div>
 								</fieldset>
-								<details class="hc-more-hosting">
-									<summary>More hosting options ›</summary>
-									<div data-hc-hosting-more set:html={disable(hostingCardsHTML(state, HOSTING_ORDER_MORE))}></div>
+
+								<fieldset class="hc-fieldset" data-hc-model>
+									<legend class="hc-legend">Which model?</legend>
+									<div class="hc-model-rows" data-hc-model-chips set:html={disable(modelChipsHTML(state))}></div>
+									<p class="hc-help">Changing the model keeps your workload exactly the same.</p>
+									<p class="hc-help hc-setup-models-link">
+										<a href="#customize" data-hc-open="models">All models and payment options ›</a>
+									</p>
+								</fieldset>
+
+								<fieldset class="hc-fieldset" data-hc-hosting-quick>
+									<legend class="hc-legend">Where will it run?</legend>
+									<div class="hc-tile-group" data-hc-hosting-tiles set:html={disable(hostingTilesHTML(state, result))}></div>
+									<p class="hc-help" data-hc-hosting-custom hidden>{hostingCustomNote(state, result)}</p>
+									<p class="hc-help">
+										More options — a Mac mini, a GPU rig, managed hosting, a bigger VPS — are under Customize my setup.
+									</p>
+								</fieldset>
+
+								<p class="hc-setup-more"><a href="#customize" data-hc-open="customize">Customize my setup ↓</a></p>
+							</div>
+
+							<aside class="hc-results hc-results-aside" id="your-monthly-cost" aria-labelledby="hc-results-heading">
+								<h2 class="hc-h2" id="hc-results-heading" tabindex="-1">Your monthly cost</h2>
+								<div class="hc-live" data-hc-live aria-live="polite" aria-atomic="true" set:html={resultsLiveHTML(state, result)}></div>
+								<div class="hc-included" data-hc-included set:html={includedHTML(state, result)}></div>
+								<p class="hc-driver" data-hc-driver>{costDriverSentence(result)}</p>
+								<p class="hc-result-links">
+									<button type="button" class="hc-linkbtn" data-hc-copy disabled>Copy scenario link</button>
+									<span class="hc-copy-status" data-hc-copy-status role="status" aria-live="polite"></span>
+								</p>
+								<details class="hc-sub-details" id="bill-breakdown">
+									<summary>See the numbers ›</summary>
+									<div data-hc-results-detail set:html={resultsDetailHTML(state, result)}></div>
+									<div data-hc-breakdown set:html={breakdownHTML(state, result)}></div>
 								</details>
-								<div class="hc-check-row">
-									<input type="checkbox" id="hc-ownership" data-hc-field="ownership" disabled />
-									<label for="hc-ownership">Include the purchase price in the monthly total</label>
-								</div>
-								<p class="hc-help">
-									Off by default. If your Mac mini / GPU cost $899, that’s about $24.97 a month spread over 36 months.
-								</p>
-								<p class="hc-elec-line">
-									Electricity <strong>{formatUsd(result.cost_usd.electricity)}/mo</strong> — 15 W average at $0.1864/kWh
-									(EIA, Oct 2026). Edit in Advanced.
-								</p>
-								<p><a class="hc-btn hc-btn-primary hc-btn-block" href="#build-your-setup" data-hc-back>Use this host</a></p>
-							</div>
-						</details>
-
-						<!-- Subscription -->
-						<div class="hc-sub-block">
-							<div class="hc-switch-row">
-								<label class="hc-switch-label" for="hc-subscription">I already pay for an AI subscription</label>
-								<input type="checkbox" id="hc-subscription" class="hc-switch" role="switch" data-hc-field="subscription" disabled />
-							</div>
-							<div class="hc-plan-field" data-hc-plan-field hidden>
-								<label class="hc-label" for="hc-plan">Your plan</label>
-								<select class="hc-select" id="hc-plan" data-hc-field="plan" disabled set:html={planOptionsHTML(state)}></select>
-								<p class="hc-help">
-									Plans cover what you ask for interactively. Autonomous and background work usually stays on the API.
-									We only treat a plan as covering your conversations — “included if covered”, not guaranteed.
-								</p>
-								<div class="hc-switch-row hc-switch-row-inline">
-									<label class="hc-switch-label" for="hc-paid">I pay for this now</label>
-									<input type="checkbox" id="hc-paid" class="hc-switch" role="switch" data-hc-field="paid" checked disabled />
-								</div>
-							</div>
-							<div data-hc-sub-details></div>
+							</aside>
 						</div>
-
-						<!-- Power-user switch (V3 trigger) -->
-						<div class="hc-power-block" data-hc-power-switch>
-							<span set:html={disable(powerSwitchHTML(state))} />
-						</div>
-
-						<!-- CTA -->
-						<p class="hc-cta-wrap">
-							<a class="hc-btn hc-btn-primary hc-cta" href="#your-monthly-cost" data-hc-cta>See monthly cost</a>
-							<span class="hc-cta-note">No account or token knowledge needed.</span>
-						</p>
 					</section>
 
-					<!-- ── Results ──────────────────────────────────────────────── -->
-					<section class="hc-section hc-results-section" id="your-monthly-cost" aria-labelledby="hc-results-heading">
-						<h2 class="hc-h2" id="hc-results-heading" tabindex="-1">Your monthly cost</h2>
-						<div class="hc-results" data-hc-results>
-							<div class="hc-live" data-hc-live aria-live="polite" aria-atomic="true" set:html={resultsLiveHTML(state, result)}></div>
-							<div data-hc-results-detail set:html={resultsDetailHTML(state, result)}></div>
-						</div>
-						<p class="hc-result-links">
-							<a href="#bill-breakdown" data-hc-open="breakdown">What’s eating your bill? ›</a>
-							<button type="button" class="hc-linkbtn" data-hc-copy disabled>Copy scenario link</button>
-							<span class="hc-copy-status" data-hc-copy-status role="status" aria-live="polite"></span>
-						</p>
-					</section>
-
-					<!-- ── Breakdown ────────────────────────────────────────────── -->
-					<section class="hc-section" id="bill-breakdown" aria-labelledby="hc-breakdown-heading">
-						<h2 class="hc-h2" id="hc-breakdown-heading" tabindex="-1">What’s eating your bill?</h2>
-						<div data-hc-breakdown set:html={breakdownHTML(state, result)}></div>
-						<details class="hc-sub-details" data-hc-panel="assumptions">
-							<summary>Show exact workload assumptions ›</summary>
-							<div data-hc-assumptions set:html={assumptionsTableHTML(state)}></div>
-						</details>
-					</section>
-
-					<!-- ── V3 power-user sections (rendered only in power mode) ─── -->
-					<div data-hc-v3="work"></div>
-					<div data-hc-v3="busy"></div>
 
 					<!-- ── Compare configurations / model routes ────────────────── -->
 					<section class="hc-section" id="compare" aria-labelledby="hc-compare-heading">
@@ -384,7 +276,182 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 						<div data-hc-compare set:html={compareHTML(state, result)}></div>
 					</section>
 
-					<div data-hc-v3="capacity"></div>
+					<!-- ── Everything else lives under Customize my setup (A05 restructures this) ── -->
+					<details class="hc-section hc-customize" id="customize" data-hc-panel="customize">
+						<summary class="hc-customize-summary"><span class="hc-customize-title">Customize my setup</span></summary>
+						<div class="hc-customize-body">
+							<p class="hc-deck">
+								Activities, subscriptions, models, autonomous workers, hosting, services and assumptions.
+							</p>
+							<p class="hc-deck">
+								Everything here is optional. The estimate above already includes realistic defaults for the usage you
+								picked.
+							</p>
+
+							<fieldset class="hc-fieldset">
+								<legend class="hc-legend">Which harness do you run?</legend>
+								<div class="hc-seg-group" data-hc-harness set:html={disable(harnessHTML(state))} />
+								<p class="hc-help" data-hc-harness-note>{harnessNote(state)}</p>
+							</fieldset>
+
+							<fieldset class="hc-fieldset">
+								<legend class="hc-legend">What do you use your agent for?</legend>
+								<div class="hc-chip-grid" data-hc-profile-chips set:html={disable(profileChipsHTML(state))} />
+								<p class="hc-help" data-hc-profile-help>{profileSubtitle(state.profile)}</p>
+								<p class="hc-help">Not sure? Personal assistant is the most common starting point.</p>
+							</fieldset>
+
+							<fieldset class="hc-fieldset">
+								<legend class="hc-legend">How heavily will you use it?</legend>
+								<div class="hc-seg-group hc-seg-group-3" data-hc-intensity set:html={disable(intensityHTML(state))} />
+								<p class="hc-help" data-hc-intensity-help>{intensityHelp}</p>
+								<p class="hc-fine" data-hc-intensity-note hidden>{INTENSITY_ASSUMPTION_COPY}</p>
+							</fieldset>
+
+							<div class="hc-field">
+								<label class="hc-legend" for="hc-background">When does it do background work?</label>
+								<select class="hc-select" id="hc-background" data-hc-field="background" disabled set:html={backgroundOptionsHTML(state)}></select>
+								<p class="hc-help">This is work it actually does, not just when it is online.</p>
+								<p class="hc-help hc-help-cost" data-hc-background-cost>{scheduledLine}</p>
+							</div>
+
+							<!-- Activities editor (inline, opens from the summary) -->
+							<details class="hc-panel" id="activities" data-hc-panel="activities">
+								<summary class="hc-summary-link"><span>Customize activities and frequencies ›</span></summary>
+								<div class="hc-panel-body">
+									<h2 class="hc-h2" id="hc-activities-heading" tabindex="-1">What does your agent do?</h2>
+									<p class="hc-deck" data-hc-editor-deck>{editorDeck(state)}</p>
+									<div class="hc-editor-banner">
+										<span data-hc-editor-header>{editorHeaderHTML(state)}</span>
+										{state.profile !== 'custom' && (
+											<a href="#customize" class="hc-reset" data-hc-reset>Reset to preset</a>
+										)}
+									</div>
+									<div data-hc-editor-rows set:html={disable(editorRowsHTML(state, result))}></div>
+									<p class="hc-caption">Frequencies are assumptions you can edit. Each row shows the count it resolves to.</p>
+									<div data-hc-editor-foot set:html={editorFootHTML(state, result)}></div>
+								</div>
+							</details>
+
+							<!-- Route picker -->
+							<details class="hc-panel hc-pick" id="route" data-hc-panel="route">
+								<summary class="hc-pick-summary">
+									<span class="hc-pick-label">All models and payment options</span>
+									<span class="hc-pick-value" data-hc-route-summary>
+										<span class="hc-pick-name">{routeSummary.label}</span>
+										<span class="hc-pick-sub">{routeSummary.subLine}</span>
+									</span>
+									<span class="hc-pick-meta" data-hc-route-meta>
+										{routeSummary.amount} · {routeSummary.range}
+									</span>
+								</summary>
+								<div class="hc-panel-body">
+									<h2 class="hc-h2" id="hc-route-heading" tabindex="-1">All models and payment options</h2>
+									<div class="hc-tabs" role="tablist" aria-label="Access type">
+										<button type="button" class="hc-tab is-active" role="tab" id="hc-tab-api" aria-selected="true" aria-controls="hc-tabpanel-api" tabindex="0" data-hc-tab="api">API models</button>
+										<button type="button" class="hc-tab" role="tab" id="hc-tab-plans" aria-selected="false" aria-controls="hc-tabpanel-plans" tabindex="-1" data-hc-tab="plans">Subscriptions &amp; local</button>
+									</div>
+									<div class="hc-tabpanel" id="hc-tabpanel-api" role="tabpanel" aria-labelledby="hc-tab-api" tabindex="0" data-hc-tabpanel="api">
+										<fieldset class="hc-plain-fieldset">
+											<legend class="hc-sr">API models</legend>
+											<div data-hc-route-rows set:html={disable(routeRowsHTML(state, previews))}></div>
+										</fieldset>
+										<p class="hc-caption">
+											More providers &amp; models: Gemini, Grok, GLM and 49 more API routes — see the
+											<a href="#reference">price reference ›</a>
+										</p>
+									</div>
+									<div class="hc-tabpanel" id="hc-tabpanel-plans" role="tabpanel" aria-labelledby="hc-tab-plans" tabindex="0" data-hc-tabpanel="plans" hidden>
+										<fieldset class="hc-plain-fieldset">
+											<legend class="hc-sr">Subscriptions and local models</legend>
+											<div data-hc-plan-rows set:html={disable(planRowsHTML(state))}></div>
+										</fieldset>
+									</div>
+									<p class="hc-caption">
+										Model-only estimates and ranges. Alternatives hold token usage constant; actual costs may differ. Prices
+										checked {formatDateLabel(prov.pricingVerifiedAt)}.
+									</p>
+									<p><a class="hc-btn hc-btn-primary hc-btn-block" href="#build-your-setup" data-hc-back>Use selected model</a></p>
+								</div>
+							</details>
+
+							<!-- Hosting picker -->
+							<details class="hc-panel hc-pick" id="hosting" data-hc-panel="hosting">
+								<summary class="hc-pick-summary">
+									<span class="hc-pick-label">Where it runs</span>
+									<span class="hc-pick-value" data-hc-hosting-summary>
+										<span class="hc-pick-name">{hostingSummary.label}</span>
+										<span class="hc-pick-sub">{hostingSummary.amountNote}</span>
+									</span>
+									<span class="hc-pick-meta" data-hc-hosting-meta>{hostingSummary.amount}</span>
+								</summary>
+								<div class="hc-panel-body">
+									<h2 class="hc-h2" id="hc-hosting-heading" tabindex="-1">Where will it run?</h2>
+									<p class="hc-deck">
+										Your agent runs {BACKGROUND_DISPLAY[background] ?? 'on a schedule'}. It needs a computer that stays on
+										when work is due — but that doesn’t necessarily mean buying hardware.
+									</p>
+									<fieldset class="hc-plain-fieldset">
+										<legend class="hc-sr">Hosting options</legend>
+										<div data-hc-hosting-cards set:html={disable(hostingCardsHTML(state, HOSTING_ORDER_PRIMARY))}></div>
+									</fieldset>
+									<details class="hc-more-hosting">
+										<summary>More hosting options ›</summary>
+										<div data-hc-hosting-more set:html={disable(hostingCardsHTML(state, HOSTING_ORDER_MORE))}></div>
+									</details>
+									<div class="hc-check-row">
+										<input type="checkbox" id="hc-ownership" data-hc-field="ownership" disabled />
+										<label for="hc-ownership">Include the purchase price in the monthly total</label>
+									</div>
+									<p class="hc-help">
+										Off by default. If your Mac mini / GPU cost $899, that’s about $24.97 a month spread over 36 months.
+									</p>
+									<p class="hc-elec-line">
+										Electricity <strong>{formatUsd(result.cost_usd.electricity)}/mo</strong> — 15 W average at $0.1864/kWh
+										(EIA, Oct 2026). Edit in Advanced.
+									</p>
+									<p><a class="hc-btn hc-btn-primary hc-btn-block" href="#build-your-setup" data-hc-back>Use this host</a></p>
+								</div>
+							</details>
+
+							<!-- Subscription -->
+							<div class="hc-sub-block">
+								<div class="hc-switch-row">
+									<label class="hc-switch-label" for="hc-subscription">I already pay for an AI subscription</label>
+									<input type="checkbox" id="hc-subscription" class="hc-switch" role="switch" data-hc-field="subscription" disabled />
+								</div>
+								<div class="hc-plan-field" data-hc-plan-field hidden>
+									<label class="hc-label" for="hc-plan">Your plan</label>
+									<select class="hc-select" id="hc-plan" data-hc-field="plan" disabled set:html={planOptionsHTML(state)}></select>
+									<p class="hc-help">
+										Plans cover what you ask for interactively. We count a plan as covering conversations only — never
+										autonomous work — and plans don’t publish token allowances, so that coverage stays UNVERIFIED.
+									</p>
+									<div class="hc-switch-row hc-switch-row-inline">
+										<label class="hc-switch-label" for="hc-paid">I pay for this now</label>
+										<input type="checkbox" id="hc-paid" class="hc-switch" role="switch" data-hc-field="paid" checked disabled />
+									</div>
+								</div>
+								<div data-hc-sub-details></div>
+							</div>
+
+							<!-- Power-user switch (V3 trigger) -->
+							<div class="hc-power-block" data-hc-power-switch>
+								<span set:html={disable(powerSwitchHTML(state))} />
+							</div>
+
+							<!-- V3 power-user sections (rendered only in power mode) -->
+							<div data-hc-v3="work"></div>
+							<div data-hc-v3="busy"></div>
+
+							<div data-hc-v3="capacity"></div>
+
+							<details class="hc-sub-details" data-hc-panel="assumptions">
+								<summary>Show exact workload assumptions ›</summary>
+								<div data-hc-assumptions set:html={assumptionsTableHTML(state)}></div>
+							</details>
+						</div>
+					</details>
 
 					<!-- ── Limits & limitations ─────────────────────────────────── -->
 					<section class="hc-section hc-limits" id="limitations" aria-labelledby="hc-limits-heading">
@@ -738,6 +805,14 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 		routePreviews,
 		scheduledCostLine,
 		assumptionsTableHTML,
+		applyUsageOption,
+		costDriverSentence,
+		hostingCustomNote,
+		hostingTilesHTML,
+		includedHTML,
+		modelChipsHTML,
+		usageTilesHTML,
+		usageOptionFor,
 		breakdownHTML,
 		busyMonthHTML,
 		capacityPanelHTML,
@@ -765,6 +840,13 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 	function initHarnessCalculator(scope) {
 		const q = (sel) => scope.querySelector(sel);
 		const regions = {
+			usageTiles: q('[data-hc-usage-tiles]'),
+			usageHelp: q('[data-hc-usage-help]'),
+			modelChips: q('[data-hc-model-chips]'),
+			hostingTiles: q('[data-hc-hosting-tiles]'),
+			hostingCustom: q('[data-hc-hosting-custom]'),
+			included: q('[data-hc-included]'),
+			driver: q('[data-hc-driver]'),
 			harness: q('[data-hc-harness]'),
 			harnessNote: q('[data-hc-harness-note]'),
 			profileChips: q('[data-hc-profile-chips]'),
@@ -831,6 +913,18 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			const scheduleOpen = scope.querySelector('[data-hc-schedule-details]')?.open === true;
 			const advOpen = scope.querySelector('#advanced-assumptions')?.open === true;
 
+			if (regions.usageTiles) setHTML(regions.usageTiles, usageTilesHTML(state));
+			if (regions.usageHelp) regions.usageHelp.hidden = usageOptionFor(state) !== null;
+			if (regions.modelChips) setHTML(regions.modelChips, modelChipsHTML(state));
+			if (regions.hostingTiles) setHTML(regions.hostingTiles, hostingTilesHTML(state, result));
+			if (regions.hostingCustom) {
+				const hostNote = result ? hostingCustomNote(state, result) : '';
+				regions.hostingCustom.textContent = hostNote;
+				regions.hostingCustom.hidden = hostNote === '';
+			}
+			if (regions.included) setHTML(regions.included, includedHTML(state, result));
+			if (regions.driver) regions.driver.textContent = result ? costDriverSentence(result) : '';
+
 			if (regions.harness) setHTML(regions.harness, harnessHTML(state));
 			if (regions.harnessNote) regions.harnessNote.textContent = harnessNote(state);
 			if (regions.profileChips) setHTML(regions.profileChips, profileChipsHTML(state));
@@ -873,7 +967,9 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			if (regions.resultsLive) {
 				// Keep ONE live-region node alive and change only what is inside it:
 				// replacing the node itself means screen readers announce nothing.
-				const liveHtml = result ? resultsLiveHTML(state, result) : '';
+				const liveHtml = result
+					? resultsLiveHTML(state, result)
+					: '<p class="hc-callout hc-callout-amber" role="alert">We can’t price this setup yet — see the note above.</p>';
 				if (!firstRender || regions.resultsLive.innerHTML.trim() !== liveHtml.trim()) {
 					regions.resultsLive.innerHTML = liveHtml;
 				}
@@ -1015,6 +1111,11 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			if (field === 'harness') {
 				state = { ...state, harness: value };
 				analytics('harness_cost_change', 'harness', value);
+			} else if (field === 'usage') {
+				// Control 1 (A03): an option is exactly a profile preset, so this is
+				// the same transition the profile chips made, plus intensity/background.
+				state = applyUsageOption(state, value);
+				analytics('harness_cost_change', 'usage', value);
 			} else if (field === 'profile') {
 				applyProfile(value);
 				analytics('harness_cost_change', 'profile', value);
@@ -1028,8 +1129,16 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 				const curated = routeByKey(value);
 				if (curated) {
 					state = { ...state, route: { provider: curated.provider, model: curated.model, regime: curated.regime, routeKey: curated.routeKey } };
+					// A DeepSeek route chip and the pricing window always agree: picking
+					// the peak chip must not keep paying off-peak rates (and vice versa).
+					if (curated.provider === 'deepseek' && (curated.regime === 'peak' || curated.regime === 'off_peak')) {
+						state = { ...state, power: { ...state.power, priceWindow: curated.regime === 'peak' ? 'peak' : 'off_peak' } };
+					}
 					analytics('harness_cost_route_change', 'route', value);
 				}
+			} else if (field === 'hosting-quick') {
+				state = { ...state, hosting: { ...state.hosting, id: value, touched: true } };
+				analytics('harness_cost_change', 'hosting', value);
 			} else if (field === 'plan-row') {
 				state = { ...state, subscription: { ...state.subscription, enabled: true, planId: value, alreadyPaid: true } };
 				analytics('harness_cost_change', 'plan', value);

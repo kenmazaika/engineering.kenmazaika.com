@@ -393,14 +393,16 @@ describe('HTML builders', () => {
 		assert.match(costLinesHTML(excluded, exResult), /Hardware \(\$4,500 ÷ 36 mo\)[\s\S]*not in the monthly total[\s\S]*\+\$125/);
 	});
 
-	it('renders the subscription pair: total, incremental and pay-back callout', () => {
+	it('renders the subscription pair: whole-dollar total, incremental extra in cents, and the pay-back callout', () => {
 		const subState = decodeState('?s=1&plan=openai-plus-plan');
 		const subResult = computeResults(subState).result;
 		const html = resultsBodyHTML(subState, subResult);
-		assert.match(html, /Total operating cost · estimate/);
-		assert.match(html, /\$23\.42/);
-		assert.match(html, /Extra on top of plan/);
-		assert.match(html, /\$3\.42/);
+		// A03: the primary total is whole dollars ($23); the plan extra keeps cents
+		// ($3.42) so it compares with the plan price; exact $23.42 is in See the numbers.
+		assert.match(html, /Monthly estimates assuming the plan covers conversations/);
+		assert.match(html, /data-hc-total>\$23</);
+		assert.match(html, /Extra on top of plan[\s\S]*\$3\.42/);
+		assert.match(html, /Total monthly cost of ownership[\s\S]*\$23/);
 		assert.match(html, /Limits may interrupt long runs\. ChatGPT Plus does not publish a fixed token allowance/);
 		const details = subscriptionDetailsHTML(subState, subResult);
 		assert.match(details, /The same conversations would cost an estimated \$65\.22/);

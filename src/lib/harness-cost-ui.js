@@ -206,6 +206,77 @@ export function formatUsdRange(low, high) {
   return `${formatUsd(a)} – ${formatUsd(b)}`;
 }
 
+/**
+ * Whole-dollar formatting for the primary experience (addendum redesign, A03).
+ * Everywhere a visitor meets a headline, range, included row or comparison the
+ * figure is a whole dollar: < $1,000 rounds to the nearest dollar with
+ * thousands separators, ≥ $1,000 keeps two significant figures (the same rule
+ * `formatUsd` uses). Exact cents stay inside `See the numbers`.
+ */
+export function formatUsdWhole(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '$0';
+  const sign = n < 0 ? '-' : '';
+  const a = Math.abs(n);
+  if (a >= 1000) {
+    const magnitude = Math.pow(10, Math.floor(Math.log10(a)) - 1);
+    const rounded = Math.round(a / magnitude) * magnitude;
+    return `${sign}$${rounded.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+  }
+  return `${sign}$${Math.round(a).toLocaleString('en-US')}`;
+}
+
+/** Both endpoints whole dollars; if they render equal, widen to floor/ceil. */
+export function formatUsdRangeWhole(low, high) {
+  const a = Number(low);
+  const b = Number(high);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return `${formatUsdWhole(a)} – ${formatUsdWhole(b)}`;
+  let lowText = formatUsdWhole(a);
+  let highText = formatUsdWhole(b);
+  if (lowText === highText) {
+    lowText = formatUsdWhole(Math.floor(a));
+    highText = formatUsdWhole(Math.ceil(b));
+  }
+  return `${lowText} – ${highText}`;
+}
+
+/**
+ * Allocate a rounded total across parts by largest remainder (ties in fixed
+ * order) so the displayed whole-dollar rows always sum to the displayed total.
+ * Returns integers in the same order as `parts`.
+ */
+export function wholeDollarParts(parts, total) {
+  const values = (Array.isArray(parts) ? parts : []).map((p) => {
+    const n = Number(p);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  });
+  const target = Number.isFinite(Number(total)) ? Math.max(0, Math.round(Number(total))) : Math.round(values.reduce((s, v) => s + v, 0));
+  const floors = values.map((v) => Math.floor(v));
+  let remainder = target - floors.reduce((s, v) => s + v, 0);
+  const order = values
+    .map((v, i) => ({ i, frac: v - Math.floor(v) }))
+    .sort((a, b) => (b.frac - a.frac) || (a.i - b.i));
+  let cursor = 0;
+  let guard = 0;
+  while (remainder > 0 && order.length > 0 && guard < 1000) {
+    floors[order[cursor % order.length].i] += 1;
+    remainder -= 1;
+    cursor += 1;
+    guard += 1;
+  }
+  while (remainder < 0) {
+    // Never go below zero: take one back from the largest positive row.
+    let largest = -1;
+    for (let i = 0; i < floors.length; i += 1) {
+      if (floors[i] > 0 && (largest === -1 || floors[i] > floors[largest])) largest = i;
+    }
+    if (largest === -1) break;
+    floors[largest] -= 1;
+    remainder += 1;
+  }
+  return floors;
+}
+
 /** Percentages are whole numbers; below 1% (but above 0) print `<1%`. */
 export function formatPct(fraction) {
   const n = Number(fraction);
@@ -3759,6 +3830,372 @@ ${rows}
 }
 
 /* -------------------------------------------------------------------------- */
+/* Redesigned primary experience (addendum A03)                                */
+/*   - six usage options → existing engine presets                             */
+/*   - model chips (7 curated routes) + hosting tiles                          */
+/*   - whole-dollar live result, included breakdown, cost driver               */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The six usage options the primary estimator offers. Each one is exactly a
+ * profile preset plus an intensity/background setting, so no new workload maths
+ * exists here: `applyUsageOption` only writes the four state fields the preset
+ * already used.
+ */
+export const USAGE_OPTIONS = Object.freeze([
+  Object.freeze({
+    id: 'occasional',
+    label: 'Occasional use',
+    description: 'A few questions a week. Nothing runs in the background.',
+    profile: 'casual_assistant',
+    intensity: 'light',
+    background: 'ask',
+  }),
+  Object.freeze({
+    id: 'everyday',
+    label: 'Everyday personal assistant',
+    description: 'Daily briefings, reminders, a few longer conversations and light research.',
+    profile: 'personal_assistant',
+    intensity: 'typical',
+    background: null,
+  }),
+  Object.freeze({
+    id: 'research',
+    label: 'Regular research and creative work',
+    description: 'Research, drafting and an editorial pipeline most weeks.',
+    profile: 'solo_creator_researcher',
+    intensity: 'typical',
+    background: null,
+  }),
+  Object.freeze({
+    id: 'autonomous',
+    label: 'Autonomous coding and project work',
+    description: 'An agent working through coding tasks on a board, with a project or two and the odd long sprint.',
+    profile: 'autonomous_developer',
+    intensity: 'typical',
+    background: null,
+  }),
+  Object.freeze({
+    id: 'power',
+    label: 'Power user',
+    description: 'Parallel workers, multi-hour projects and long autonomous runs — the workload I actually ran.',
+    profile: 'power_user',
+    intensity: 'typical',
+    background: null,
+  }),
+  Object.freeze({
+    id: 'heavy',
+    label: 'Heavy power user',
+    description: 'Workers running for hours at a time, on several projects in parallel.',
+    profile: 'power_user',
+    intensity: 'heavy',
+    background: null,
+  }),
+]);
+
+export function usageOptionLabel(optionId) {
+  return USAGE_OPTIONS.find((o) => o.id === optionId)?.label ?? 'Customized usage';
+}
+
+/**
+ * Which usage option the current state matches, or null when the setup has been
+ * customised (different profile/intensity/background, or edited activity rows).
+ */
+export function usageOptionFor(state) {
+  if (!state) return null;
+  const edited = (state.activities ?? []).some((row) => row?.edited === true);
+  if (edited) return null;
+  const profileDefault = defaultBackgroundFor(state.profile);
+  const bg = state.background ?? null;
+  for (const option of USAGE_OPTIONS) {
+    if (state.profile !== option.profile) continue;
+    if ((state.intensity ?? 'typical') !== option.intensity) continue;
+    if (bg === null || bg === option.background || bg === profileDefault) return option.id;
+  }
+  return null;
+}
+
+/** Pure U1 transition: apply a usage option (profile preset + intensity + background). */
+export function applyUsageOption(state, optionId) {
+  const option = USAGE_OPTIONS.find((o) => o.id === optionId);
+  if (!option) return state;
+  return {
+    ...state,
+    profile: option.profile,
+    intensity: option.intensity,
+    background: option.background,
+    activities: [],
+  };
+}
+
+/** The seven model chips: budget row first, then premium. */
+export const MODEL_CHIPS = Object.freeze([
+  Object.freeze({ value: 'deepseek-flash', label: 'DeepSeek V4.1 Flash · off-peak', group: 'budget' }),
+  Object.freeze({ value: 'deepseek-flash-peak', label: 'DeepSeek V4.1 Flash · peak hours', group: 'budget' }),
+  Object.freeze({ value: 'gpt-6-luna', label: 'GPT-6 Luna · OpenAI', group: 'budget' }),
+  Object.freeze({ value: 'glm-5-3-flash', label: 'GLM-5.3 Flash · Z.ai', group: 'budget' }),
+  Object.freeze({ value: 'gemini-3-8-flash', label: 'Gemini 3.8 Flash · Google', group: 'premium' }),
+  Object.freeze({ value: 'gpt-6-2-sol', label: 'GPT-6.2 Sol · OpenAI', group: 'premium' }),
+  Object.freeze({ value: 'claude-sonnet-5-6', label: 'Claude Sonnet 5.6 · Anthropic', group: 'premium' }),
+]);
+
+export const MODEL_GROUPS = Object.freeze([
+  Object.freeze({ key: 'budget', label: 'Budget' }),
+  Object.freeze({ key: 'premium', label: 'Premium' }),
+]);
+
+function routeMatchesChip(route, chipKey) {
+  const curated = routeByKey(chipKey);
+  if (!curated || !route) return false;
+  if (route.routeKey && route.routeKey === chipKey) return true;
+  return route.provider === curated.provider && route.model === curated.model && route.regime === curated.regime;
+}
+
+/** Control 1 · radio tiles for the six usage options. */
+export function usageTilesHTML(state) {
+  const selected = usageOptionFor(state);
+  return USAGE_OPTIONS.map((option) => {
+    const isOn = option.id === selected;
+    return `<label class="hc-tile${isOn ? ' is-selected' : ''}">
+  <input type="radio" name="usage" id="hc-usage-${esc(option.id)}" value="${esc(option.id)}" data-hc-field="usage"${checked(isOn)} />
+  <span class="hc-tile-main">
+    <span class="hc-tile-name">${esc(option.label)}</span>
+    <span class="hc-tile-desc">${esc(option.description)}</span>
+  </span>
+</label>`;
+  }).join('\n');
+}
+
+/** Control 2 · radio chips in a Budget row and a Premium row. */
+export function modelChipsHTML(state) {
+  const groups = MODEL_GROUPS.map((group) => {
+    const chips = MODEL_CHIPS.filter((chip) => chip.group === group.key)
+      .map((chip) => {
+        const isOn = routeMatchesChip(state.route, chip.value);
+        return `<label class="hc-model-chip${isOn ? ' is-selected' : ''}">
+  <input type="radio" name="model" value="${esc(chip.value)}" data-hc-field="route"${checked(isOn)} />
+  <span class="hc-chip-label">${esc(chip.label)}</span>
+</label>`;
+      })
+      .join('\n');
+    return `<div class="hc-model-group" data-hc-model-group="${esc(group.key)}">
+  <p class="hc-model-group-label">${esc(group.label)}</p>
+  <div class="hc-model-group-chips">
+${chips}
+  </div>
+</div>`;
+  }).join('\n');
+  return `${groups}
+<p class="hc-help hc-model-current" data-hc-model-current>Currently: ${esc(routeShortLabel(state.route, state))}</p>`;
+}
+
+/** Control 3 · the two primary hosting tiles. Amounts come from the dataset/result. */
+export function hostingTilesHTML(state, result) {
+  const current = result?.hosting_detail?.hosting_id ?? resolvedHostingId(state);
+  const electricity = Number(result?.cost_usd?.electricity ?? hostingRow('CFG-02')?.electricityMonthlyUsd?.typical ?? 0);
+  const vps = hostingRow('CFG-04');
+  const vpsMonthly = Number(vps?.monthlyRecurringUsd?.typical ?? 0);
+  const tiles = [
+    {
+      id: 'CFG-02',
+      label: 'My existing computer',
+      desc: `Stays on when work is due. About ${formatUsdWhole(electricity)}/month of electricity.`,
+    },
+    {
+      id: 'CFG-04',
+      label: 'A cloud VPS',
+      desc: `2 vCPU / 4 GB, ${formatUsdWhole(vpsMonthly)}/month, electricity included.`,
+    },
+  ];
+  return tiles
+    .map((tile) => {
+      const isOn = current === tile.id || (tile.id === 'CFG-02' && current === 'CFG-01');
+      return `<label class="hc-tile${isOn ? ' is-selected' : ''}">
+  <input type="radio" name="hosting" value="${esc(tile.id)}" data-hc-field="hosting-quick"${checked(isOn)} />
+  <span class="hc-tile-main">
+    <span class="hc-tile-name">${esc(tile.label)}</span>
+    <span class="hc-tile-desc">${esc(tile.desc)}</span>
+  </span>
+</label>`;
+    })
+    .join('\n');
+}
+
+/** Note shown under the hosting tiles when a host outside the two primary ones is active. */
+export function hostingCustomNote(state, result) {
+  const current = result?.hosting_detail?.hosting_id ?? resolvedHostingId(state);
+  if (['CFG-01', 'CFG-02', 'CFG-04'].includes(current)) return '';
+  return `Customized host: ${hostingLabel(current)} — change it under Customize my setup.`;
+}
+
+const INCLUDED_ROWS = Object.freeze([
+  { key: 'model', label: 'Model usage' },
+  { key: 'subscriptions', label: 'Subscriptions' },
+  { key: 'hosting', label: 'Hosting & electricity' },
+  { key: 'services', label: 'Additional services' },
+]);
+
+/**
+ * The four included categories. Exact values reconcile to the cent with the
+ * engine total; `whole` values come from `wholeDollarParts`, so the displayed
+ * rows always sum to the displayed total.
+ */
+export function includedBreakdown(state, result) {
+  if (!result) return [];
+  const c = result.cost_usd;
+  const hd = result.hosting_detail ?? {};
+  const exact = {
+    model: Number(c.llm_api_expected || 0) + Number(c.reliability_added || 0),
+    subscriptions: Number(c.fixed_subscription || 0),
+    hosting: Number(hd.total_monthly_usd || 0),
+    services: Number(c.supporting_services || 0),
+  };
+  const whole = wholeDollarParts(
+    [exact.model, exact.subscriptions, exact.hosting, exact.services],
+    Number(c.total_monthly_expected || 0),
+  );
+  const plan = state?.subscription?.enabled ? planById(state.subscription.planId) : null;
+  const hostRecurring = Number(hd.monthly_recurring_usd ?? 0);
+  const hostElectricity = Number(hd.electricity_usd ?? 0);
+  const hostCaption = hostRecurring > 0
+    ? (hostElectricity === 0 ? 'electricity included' : '')
+    : (hostElectricity > 0 ? 'electricity only' : '');
+  const captions = {
+    subscriptions: plan ? planLabel(plan) : 'none',
+    hosting: hostCaption,
+    services: exact.services > 0 ? 'paid usage' : 'free tiers',
+    model: '',
+  };
+  return INCLUDED_ROWS.map((row, i) => ({
+    key: row.key,
+    label: row.label,
+    exact: exact[row.key],
+    whole: whole[i],
+    display: formatUsdWhole(whole[i]),
+    caption: captions[row.key],
+  }));
+}
+
+export function includedHTML(state, result) {
+  const rows = includedBreakdown(state, result);
+  if (!rows.length) return '';
+  const body = rows
+    .map((row) => {
+      const showAmountOnly = !['subscriptions', 'services'].includes(row.key) || row.whole > 0;
+      const amount = showAmountOnly ? `<span class="hc-included-amount">${esc(row.display)}</span>` : `<span class="hc-included-amount hc-included-none">${esc(row.caption)}</span>`;
+      const caption = row.caption && showAmountOnly ? `<span class="hc-included-cap">${esc(row.caption)}</span>` : '';
+      return `<div class="hc-included-row" data-hc-included-row="${esc(row.key)}">
+  <dt>${esc(row.label)}${caption}</dt>
+  <dd>${amount}</dd>
+</div>`;
+    })
+    .join('\n');
+  return `<h3 class="hc-included-heading">What’s included</h3>
+<dl class="hc-included-list">
+${body}
+</dl>
+<p class="hc-caption">Rounded to whole dollars. Exact figures are under “See the numbers”.</p>`;
+}
+
+/**
+ * The single biggest group of the model bill (same four groups the V3
+ * breakdown uses). Returns null when nothing has been selected to run.
+ */
+export function costDriver(result) {
+  if (!result) return null;
+  const bill = Number(result.cost_usd?.llm_api_expected || 0);
+  const rows = result.breakdown ?? [];
+  let best = null;
+  for (const group of V3_GROUPS) {
+    const amount = rows
+      .filter((r) => group.workloads.includes(r.workload_id))
+      .reduce((sum, r) => sum + (Number(r.subtotal_expected_usd) || 0), 0);
+    if (amount <= 0) continue;
+    if (!best || amount > best.amount) best = { groupKey: group.key, amount, share: bill > 0 ? amount / bill : 0 };
+  }
+  if (!best || bill <= 0) return null;
+  return best;
+}
+
+const DRIVER_PHRASES = Object.freeze({
+  autonomous: Object.freeze({ phrase: 'Autonomous work', verb: 'is' }),
+  conversations: Object.freeze({ phrase: 'Conversations and everyday questions', verb: 'make up' }),
+  scheduled: Object.freeze({ phrase: 'Scheduled work and memory', verb: 'make up' }),
+  research: Object.freeze({ phrase: 'Research and editorial work', verb: 'makes up' }),
+});
+
+export function costDriverSentence(result) {
+  const driver = costDriver(result);
+  if (!driver) return 'No work selected yet. Add an activity under Customize my setup.';
+  const phrasing = DRIVER_PHRASES[driver.groupKey] ?? { phrase: 'Your activity', verb: 'makes up' };
+  return `${phrasing.phrase} ${phrasing.verb} ${formatPct(driver.share)} of your estimated model bill.`;
+}
+
+const EVIDENCE_LEGEND = `<details class="hc-what"><summary>What does this mean?</summary><div class="hc-what-body"><p><strong>ESTIMATE</strong> — estimated from measured activity costs and dated list prices; not a bill.</p><p><strong>MEASURED</strong> — measured from real usage, invoices or ledgers.</p><p><strong>HYPOTHETICAL</strong> — the same token usage priced at another model; not a benchmark.</p><p><strong>CONDITIONAL</strong> — assumes a plan covers conversation work; plans don’t publish token allowances (UNVERIFIED).</p><p><strong>UNVERIFIED</strong> — the research could not confirm this.</p></div></details>`;
+
+/**
+ * Primary live-result block: one large whole-dollar monthly total, one useful
+ * range, the scenario context and the evidence chips. Short enough to be
+ * announced by the polite live region on every change.
+ */
+export function resultLiveHTML(state, result) {
+  if (!result) return '';
+  const c = result.cost_usd;
+  const range = result.range_usd;
+  const usageId = usageOptionFor(state);
+  const usageLabel = usageId ? usageOptionLabel(usageId) : 'Customized usage';
+  const hostId = result.hosting_detail?.hosting_id ?? resolvedHostingId(state);
+  const context = `${usageLabel} · ${routeShortLabel(state.route, state)} · ${hostingShortLabel(hostId)}`;
+  const plan = state.subscription?.enabled ? planById(state.subscription.planId) : null;
+  const eyebrow = plan
+    ? (state.subscription.alreadyPaid ? 'Monthly estimates assuming the plan covers conversations' : `If you subscribed to ${esc(planLabel(plan))}`)
+    : 'Estimated monthly cost';
+  const extra = plan && state.subscription.alreadyPaid
+    ? `\n  <p class="hc-range hc-extra">Extra on top of plan <span data-hc-extra>${esc(formatUsdExact(c.incremental_monthly_expected))}</span> a month</p>`
+    : '';
+  return `<div class="hc-headline" role="group" aria-label="Estimated monthly cost">
+  <p class="hc-eyebrow">${eyebrow}</p>
+  <p class="hc-total"><span data-hc-total>${esc(formatUsdWhole(c.total_monthly_expected))}</span> <span class="hc-total-unit">/ month</span></p>
+  <p class="hc-range">Estimated range <span data-hc-range>${esc(formatUsdRangeWhole(range.low, range.high))}</span> a month</p>${extra}
+  <p class="hc-headline-context">${esc(context)}</p>
+  <p class="hc-chips"><span class="hc-chip hc-chip-solid">ESTIMATE</span><span class="hc-chip hc-chip-quiet">Prices checked ${esc(formatDateLabel(provenanceInfo().pricingVerifiedAt))}</span>${EVIDENCE_LEGEND}</p>
+</div>
+<p class="hc-note">Calculated from measured activity costs and assumed frequencies; not a guaranteed bill.</p>`;
+}
+
+/**
+ * Measured spending from the dataset ledgers (CD-2.4). The daily rate is rounded
+ * to cents first, then scaled to a 30-day month: $146.16 / 90 days = $1.62/day →
+ * $49; $100.83 / 23 days = $4.38/day → $131. That reproduces the addendum's
+ * "~$49" and "~$131" exactly, where rounding the raw monthly equivalent would
+ * give $132.
+ */
+export function measuredSpending() {
+  const rows = DATASET.observedActuals?.monthlyLedgerEstimates ?? [];
+  const sum = rows.reduce((s, r) => s + (Number(r.ken_total_est_cost_usd) || 0), 0);
+  const tokens = rows.reduce((s, r) => s + (Number(r.ken_total_tokens) || 0), 0);
+  const december = rows.find((r) => r.month_utc === '2026-12');
+  const dec = Number(december?.ken_total_est_cost_usd ?? 0);
+  const decDays = 23;
+  const dailyCents = (value, days) => Math.round((value / days) * 100) / 100;
+  const ninetyDay = Math.round(dailyCents(sum, 90) * 30);
+  const decemberRunRate = Math.round(dailyCents(dec, decDays) * 30);
+  return {
+    ninetyDayTotal: sum,
+    decemberTotal: dec,
+    ninetyDay,
+    decemberRunRate,
+    rawNinetyDay: (sum / 90) * 30,
+    rawDecember: (dec / decDays) * 30,
+    tokens,
+    tokensLabel: `${(tokens / 1e9).toFixed(1)}B`,
+    ninetyDayDisplay: `About ${formatUsdWhole(ninetyDay)}`,
+    decemberDisplay: `${formatUsdWhole(decemberRunRate)}`,
+    ninetyDayTotalDisplay: formatUsdExact(sum),
+  };
+}
+
+/* -------------------------------------------------------------------------- */
 /* Composite result blocks                                                     */
 /* -------------------------------------------------------------------------- */
 
@@ -3780,7 +4217,7 @@ export function scheduledCostLine(state, result) {
 /** Headline only — lives inside the persistent polite live region. */
 export function resultsLiveHTML(state, result) {
   if (!result) return '';
-  return headlineHTML(state, result);
+  return resultLiveHTML(state, result);
 }
 
 /** Everything after the live region: cost lines, warnings, usage, fit, provenance. */

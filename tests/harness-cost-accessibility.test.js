@@ -46,7 +46,7 @@ const idsIn = (source) => {
 /* ========================================================================== */
 
 describe('accessibility source review — controls and ARIA', () => {
-  it('radio groups are fieldsets with a legend (harness, profile, intensity, route, hosting, window, workers)', () => {
+  it('radio groups are fieldsets with a legend (usage, model, hosting, plus the Customize controls)', () => {
     const fieldsets = pageSource.match(/<fieldset\b/g) ?? [];
     const legends = pageSource.match(/<legend\b/g) ?? [];
     const uiLegends = uiSource.match(/<legend\b/g) ?? [];
@@ -54,6 +54,11 @@ describe('accessibility source review — controls and ARIA', () => {
     assert.ok(fieldsets.length >= 5, `page fieldsets: ${fieldsets.length}`);
     assert.equal(fieldsets.length, legends.length, 'every page fieldset carries a legend');
     assert.ok(uiFieldsets.length >= 1 && uiLegends.length >= 1, 'UI-built panels keep fieldset/legend pairs');
+    // Primary estimator (A03): three controls, each a fieldset with its legend.
+    assert.match(pageSource, /<legend class="hc-legend">How do you use your agent\?<\/legend>/);
+    assert.match(pageSource, /<legend class="hc-legend">Which model\?<\/legend>/);
+    assert.match(pageSource, /<legend class="hc-legend">Where will it run\?<\/legend>/);
+    // The Customize panel keeps the detailed controls and their labels.
     assert.match(pageSource, /<legend class="hc-legend">Which harness do you run\?<\/legend>/);
     assert.match(pageSource, /<legend class="hc-legend">What do you use your agent for\?<\/legend>/);
     assert.match(pageSource, /<fieldset class="hc-plain-fieldset">\s*\n\s*<legend class="hc-sr">Hosting options<\/legend>/);
@@ -194,8 +199,8 @@ describe('responsive static CSS review — mobile, tablet, desktop', () => {
     }
     // 760–1080 (tablet/laptop) keeps the desktop layout: the global shell caps at 840px.
     assert.match(css, /\.hc-page \.article-shell \{[\s\S]{0,120}?width: min\(100% - 2\.5rem, 840px\)/);
-    assert.match(css, /\.hc-tool \{\s*\n\s*max-width: 720px/);
-    assert.match(css, /\.hc-intro \{[\s\S]{0,60}?max-width: 640px/);
+    assert.match(css, /\.hc-tool \{\s*\n\s*max-width: 840px/);
+    assert.match(css, /\.hc-intro \{[\s\S]{0,60}?max-width: 720px/);
   });
 
   it('no fixed element widths that would overflow a 360 px viewport', () => {

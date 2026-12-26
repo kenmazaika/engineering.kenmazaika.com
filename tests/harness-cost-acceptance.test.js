@@ -823,7 +823,7 @@ describe('§21 — estimated ranges are calculated and described correctly', () 
 
     // The range is described in the results: the words and the ESTIMATE label.
     const body = resultsBodyHTML(state, res);
-    assert.match(body, /estimated range/);
+    assert.match(body, /estimated range/i);
     assert.match(body, /ESTIMATE/);
     const html = headlineHTML(state, res);
     assert.match(html, /estimated range/);

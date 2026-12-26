@@ -61,9 +61,17 @@
   }
 }
 
+/* Desktop: cap the hero hard so the immediate answer lands in the first
+   viewport (addendum §2, A02 §1.2). The art keeps full-bleed width. */
+@media (min-width: 1024px) {
+  .hc-masthead-img {
+    max-height: min(26vh, 288px);
+  }
+}
+
 .hc-page .hc-intro-shell {
-  padding-top: clamp(1.6rem, 3.5vw, 3rem);
-  padding-bottom: clamp(1.2rem, 2vw, 1.7rem);
+  padding-top: clamp(1rem, 1.6vw, 1.5rem);
+  padding-bottom: clamp(0.8rem, 1.2vw, 1.1rem);
 }
 
 .hc-header {
@@ -72,9 +80,9 @@
 }
 
 .hc-header h1 {
-  max-width: 20ch;
-  margin: 0.35rem 0 0.9rem;
-  font-size: clamp(2.15rem, 4.6vw, 3.4rem);
+  max-width: 26ch;
+  margin: 0.3rem 0 0.6rem;
+  font-size: clamp(1.9rem, 3.1vw, 2.5rem);
   font-weight: 500;
   line-height: 1.02;
   letter-spacing: -0.03em;
@@ -89,8 +97,8 @@
 }
 
 .hc-intro {
-  margin: 0 0 0.9rem;
-  max-width: 640px;
+  margin: 0;
+  max-width: 720px;
 }
 
 .hc-basis {
@@ -101,11 +109,11 @@
 }
 
 .hc-page .hc-tool-shell {
-  padding-top: 1.6rem;
+  padding-top: 1.1rem;
 }
 
 .hc-tool {
-  max-width: 720px;
+  max-width: 840px;
   margin: 0 auto;
 }
 
@@ -1950,18 +1958,348 @@
   text-align: right;
 }
 
+/* ── Immediate answer (A03) ─────────────────────────────────────────────── */
+
+.hc-answer {
+  padding-bottom: 1.9rem;
+}
+
+.hc-answer-headline {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-heading);
+  font-size: clamp(1.45rem, 2.6vw, 1.85rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  max-width: 34ch;
+}
+
+.hc-answer-sub {
+  margin: 0 0 0.5rem;
+  max-width: 78ch;
+  color: var(--hc-muted);
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+.hc-measured {
+  padding: 0.45rem 0.8rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--hc-accent);
+  border-radius: 8px;
+  background: var(--color-bg-secondary);
+}
+
+.hc-measured-line {
+  margin: 0.15rem 0 0.3rem;
+  font-size: 0.93rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.hc-measured-note {
+  margin: 0;
+  color: var(--hc-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.hc-answer-actions {
+  margin: 0.75rem 0 0.5rem;
+}
+
+.hc-answer-foot {
+  margin: 0;
+  color: var(--hc-muted);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+/* ── Primary estimator + live result (A03) ──────────────────────────────── */
+
+.hc-setup-lead {
+  margin-top: -0.2rem;
+}
+
+.hc-estimator-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.3rem;
+  align-items: start;
+}
+
+.hc-controls {
+  min-width: 0;
+}
+
+.hc-tile-group,
+.hc-model-group-chips {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+}
+
+.hc-tile {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  min-height: 52px;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+  cursor: pointer;
+}
+
+.hc-tile input {
+  margin-top: 0.2rem;
+  flex: 0 0 auto;
+  accent-color: var(--color-accent);
+}
+
+.hc-tile-main {
+  display: block;
+  min-width: 0;
+}
+
+.hc-tile-name {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.hc-tile-desc {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--hc-muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.hc-tile.is-selected {
+  border-color: var(--color-accent);
+  background: var(--color-bg-secondary);
+}
+
+.hc-tile:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.hc-model-rows {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.hc-model-group {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.hc-model-group-label {
+  margin: 0;
+  color: var(--hc-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.hc-model-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.hc-model-chip input {
+  flex: 0 0 auto;
+  accent-color: var(--color-accent);
+}
+
+.hc-model-chip.is-selected {
+  border-color: var(--color-accent);
+  background: var(--color-bg-secondary);
+  font-weight: 600;
+}
+
+.hc-model-chip:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.hc-model-current {
+  font-weight: 600;
+}
+
+.hc-setup-more {
+  margin: 1rem 0 0;
+}
+
+.hc-setup-more a,
+.hc-setup-models-link a {
+  font-weight: 600;
+}
+
+.hc-results-aside {
+  min-width: 0;
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg-secondary);
+}
+
+.hc-results-aside .hc-h2 {
+  font-size: 1.15rem;
+  margin-bottom: 0.4rem;
+}
+
+.hc-results-aside .hc-headline {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.hc-included {
+  margin-top: 1rem;
+}
+
+.hc-included-heading {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--hc-muted);
+}
+
+.hc-included-list {
+  margin: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.hc-included-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.92rem;
+}
+
+.hc-included-row dt {
+  min-width: 0;
+}
+
+.hc-included-row dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.hc-included-cap {
+  display: block;
+  color: var(--hc-muted);
+  font-size: 0.76rem;
+  font-weight: 400;
+}
+
+.hc-included-none {
+  color: var(--hc-muted);
+  font-weight: 500;
+}
+
+.hc-driver {
+  margin: 0.85rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.hc-extra {
+  font-weight: 600;
+}
+
+.hc-results-aside .hc-result-links {
+  margin-top: 0.75rem;
+}
+
+.hc-results-aside .hc-sub-details {
+  margin-top: 0.6rem;
+}
+
+.hc-customize-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.hc-customize-summary::-webkit-details-marker {
+  display: none;
+}
+
+.hc-customize-summary::after {
+  content: '▸';
+  color: var(--hc-muted);
+}
+
+.hc-customize[open] .hc-customize-summary::after {
+  content: '▾';
+}
+
+.hc-customize-summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.hc-customize-title {
+  font-family: var(--font-heading);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.hc-customize-body {
+  margin-top: 1rem;
+}
+
+/* Desktop: controls left, result right. Sticky applies only inside this grid
+   and unpins at the end of the section — nothing sticks on a phone. */
+@media (min-width: 1100px) {
+  .hc-estimator-grid {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 1.6rem;
+  }
+
+  .hc-results-aside {
+    position: sticky;
+    top: 76px;
+  }
+}
+
 @media (max-width: 760px) {
   .hc-page .hc-intro-shell {
     width: 100%;
-    padding: 1.8rem 1.4rem 2rem;
+    padding: 1.3rem 1.4rem 1.4rem;
   }
 
   .hc-header h1 {
-    font-size: clamp(2rem, 9vw, 2.5rem);
+    font-size: clamp(1.75rem, 7.6vw, 2.1rem);
   }
 
   .hc-intro {
-    max-width: 36ch;
+    max-width: none;
   }
 }
 
@@ -2007,6 +2345,26 @@
 
   .hc-total {
     font-size: 2.7rem;
+  }
+
+  .hc-answer-headline {
+    font-size: 1.34rem;
+  }
+
+  .hc-answer-sub {
+    font-size: 0.88rem;
+  }
+
+  .hc-measured-note {
+    font-size: 0.74rem;
+  }
+
+  .hc-page .hc-tool-shell {
+    padding-top: 0.75rem;
+  }
+
+  .hc-header h1 {
+    max-width: 22ch;
   }
 
   .hc-pick-summary {
