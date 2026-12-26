@@ -799,7 +799,7 @@ export function encodeState(input) {
   } else if (state.power?.priceWindow && state.power.priceWindow !== 'off_peak') {
     params.set('win', state.power.priceWindow);
   }
-  if (state.advanced?.enabled === true && powerEnabled(state)) {
+  if (state.advanced?.enabled === true) {
     const adv = state.advanced;
     const parts = ['on'];
     if (adv.touched?.reliability && adv.reliability !== 'off') parts.push(`rel=${adv.reliability === 'engineering_15' ? '1' : '0'}`);
@@ -1277,10 +1277,11 @@ export function resolvedHostingId(state) {
 /** Full state handed to `buildEngineConfig`, with derived values filled in. */
 export function effectiveState(state) {
   const powerOn = powerEnabled(state);
-  // The Advanced panel lives inside the V3 power-user sections, so its
-  // settings only count while power mode is on (PROMPT §7: hidden or inactive
-  // power-user inputs must never inflate the simple-mode calculation).
-  const advancedOn = powerOn && state.advanced?.enabled === true;
+  // A05 / REDESIGN-SPEC §0.2: the Advanced assumptions switch is the one gate
+  // for advanced overrides (electricity/watts/rate, supporting services) now
+  // that they live in Customize for every profile. With advanced.enabled false
+  // (the default) every override stays inert, so default totals are unchanged.
+  const advancedOn = state.advanced?.enabled === true;
   const hosting = { ...state.hosting, id: resolvedHostingId(state) };
   const supporting = { ...state.supporting };
   const advanced = { ...state.advanced, enabled: advancedOn };
@@ -2837,16 +2838,17 @@ export function capacityPanelHTML(state, result, options = {}) {
 </section>`;
 }
 
-/* ---- Advanced assumptions (V3 only) ------------------------------------- */
+/* ---- Advanced assumptions (A05: always inside Customize) ---------------- */
 
-export function advancedHTML(state, result, options = {}) {
+/**
+ * Search and supporting services controls (A05: their own Customize group).
+ * Active only while the Advanced assumptions switch is on; when it is off the
+ * fields are inert and the group says so.
+ */
+export function supportingPanelHTML(state, result, options = {}) {
   const adv = state.advanced ?? defaultAdvanced();
   const on = adv.enabled === true;
-  const hosting = state.hosting ?? {};
   const supporting = state.supporting ?? {};
-  const watts = hosting.wattsOverride;
-  const elecOverride = hosting.electricityOverrideUsd;
-  const elecComputed = watts != null ? electricityFromWatts({ watts, rateUsdPerKwh: hosting.kwhRate }, DATASET) : null;
   const vol = supporting.volumes ?? {};
   const defaultVolumes = DATASET.supporting.defaults.find((d) => d.profile_id === state.profile) ?? DATASET.supporting.defaults[0] ?? {};
   const volumeDefaults = {
@@ -2856,21 +2858,55 @@ export function advancedHTML(state, result, options = {}) {
     browser_hours: defaultVolumes.cloud_browser_hours_per_month ?? 0,
     embedding_tokens: defaultVolumes.embedding_tokens_per_month ?? 0,
   };
-  const pct = adv.cacheShareOverride != null ? Math.round(adv.cacheShareOverride * 1000) / 10 : null;
   const volumeRow = (key, label) =>
     `<div class="hc-field">
   <label class="hc-label" for="hc-adv-vol-${key}">${esc(label)}</label>
   <input class="hc-input" id="hc-adv-vol-${key}" type="number" inputmode="decimal" min="0" step="1" value="${esc(vol[key] ?? volumeDefaults[key])}" data-hc-field="adv-vol-${key}"${on ? '' : ' disabled'} />
 </div>`;
 
-  return `<details class="hc-sub-details hc-advanced" id="advanced-assumptions" data-hc-panel="advanced">
-  <summary>Advanced assumptions ›</summary>
-  <div class="hc-adv-body">
+  return `<p class="hc-help" data-hc-supporting-note${on ? ' hidden' : ''}>Turn on “Use advanced assumptions” to change these.</p>
+  <div class="hc-field">
+    <label class="hc-label" for="hc-adv-sup">How should supporting services be priced?</label>
+    <select class="hc-select" id="hc-adv-sup" data-hc-field="adv-supporting"${on ? '' : ' disabled'}>
+      <option value="default_free_tier"${supporting.mode === 'default_free_tier' ? ' selected' : ''}>Profile volumes, free allowances applied</option>
+      <option value="list_price"${supporting.mode === 'list_price' ? ' selected' : ''}>Profile volumes at list price (no free tier)</option>
+      <option value="explicit"${supporting.mode === 'explicit' ? ' selected' : ''}>Enter my own usage volumes</option>
+      <option value="none"${supporting.mode === 'none' ? ' selected' : ''}>No supporting services</option>
+    </select>
+  </div>
+  <div class="hc-v3-grid" data-hc-sup-volumes${supporting.mode === 'explicit' ? '' : ' hidden'}>
+    ${volumeRow('search_calls', 'Web searches / month')}
+    ${volumeRow('extract_calls', 'Page extracts / month')}
+    ${volumeRow('images', 'Images generated / month')}
+    ${volumeRow('browser_hours', 'Cloud browser hours / month')}
+    ${volumeRow('embedding_tokens', 'Embedding tokens / month')}
+  </div>
+  <div class="hc-check-row" data-hc-sup-allow${supporting.mode === 'explicit' ? '' : ' hidden'}>
+    <input type="checkbox" id="hc-adv-allow" data-hc-field="adv-allow"${supporting.includeFreeAllowances !== false ? ' checked' : ''}${on ? '' : ' disabled'} />
+    <label for="hc-adv-allow">Apply free-tier allowances (first 1,000 searches / extracts)</label>
+  </div>
+  <p class="hc-caption">Default mode assumes you stay inside the free tiers; the $0 line is shown so the cliff is visible. Free-tier allowances: first 1,000 searches / extracts each month.</p>`;
+}
+
+/**
+ * Advanced assumptions body (A05: rendered inside the Customize group, no
+ * wrapper <details>). Master switch plus model, hosting and fallback overrides.
+ */
+export function advancedPanelHTML(state, result, options = {}) {
+  const adv = state.advanced ?? defaultAdvanced();
+  const on = adv.enabled === true;
+  const hosting = state.hosting ?? {};
+  const watts = hosting.wattsOverride;
+  const elecOverride = hosting.electricityOverrideUsd;
+  const elecComputed = watts != null ? electricityFromWatts({ watts, rateUsdPerKwh: hosting.kwhRate }, DATASET) : null;
+  const pct = adv.cacheShareOverride != null ? Math.round(adv.cacheShareOverride * 1000) / 10 : null;
+
+  return `<div class="hc-adv-body">
     <div class="hc-check-row">
       <input type="checkbox" id="hc-adv-on" data-hc-field="adv-on"${on ? ' checked' : ''} />
-      <label for="hc-adv-on">Use custom advanced assumptions</label>
-    </div>
-    <p class="hc-help">Off by default. Nothing here changes the total until this is on and you edit a field.</p>
+      <label for="hc-adv-on">Use advanced assumptions</label>
+      </div>
+      <p class="hc-help">Off by default. When it’s off, nothing in the other advanced fields affects the estimate.</p>
     <h3 class="hc-h3">Model usage</h3>
     <div class="hc-v3-grid">
       <div class="hc-field">
@@ -2916,27 +2952,6 @@ export function advancedHTML(state, result, options = {}) {
         <p class="hc-caption">Amortised over 36 months.</p>
       </div>
     </div>
-    <h3 class="hc-h3">Supporting services (search &amp; tools)</h3>
-    <div class="hc-field">
-      <label class="hc-label" for="hc-adv-sup">How should supporting services be priced?</label>
-      <select class="hc-select" id="hc-adv-sup" data-hc-field="adv-supporting"${on ? '' : ' disabled'}>
-        <option value="default_free_tier"${supporting.mode === 'default_free_tier' ? ' selected' : ''}>Profile volumes, free allowances applied</option>
-        <option value="list_price"${supporting.mode === 'list_price' ? ' selected' : ''}>Profile volumes at list price (no free tier)</option>
-        <option value="explicit"${supporting.mode === 'explicit' ? ' selected' : ''}>Enter my own usage volumes</option>
-        <option value="none"${supporting.mode === 'none' ? ' selected' : ''}>No supporting services</option>
-      </select>
-    </div>
-    <div class="hc-v3-grid" data-hc-sup-volumes${supporting.mode === 'explicit' ? '' : ' hidden'}>
-      ${volumeRow('search_calls', 'Web searches / month')}
-      ${volumeRow('extract_calls', 'Page extracts / month')}
-      ${volumeRow('images', 'Images generated / month')}
-      ${volumeRow('browser_hours', 'Cloud browser hours / month')}
-      ${volumeRow('embedding_tokens', 'Embedding tokens / month')}
-    </div>
-    <div class="hc-check-row" data-hc-sup-allow${supporting.mode === 'explicit' ? '' : ' hidden'}>
-      <input type="checkbox" id="hc-adv-allow" data-hc-field="adv-allow"${supporting.includeFreeAllowances !== false ? ' checked' : ''}${on ? '' : ' disabled'} />
-      <label for="hc-adv-allow">Apply free-tier allowances (first 1,000 searches / extracts)</label>
-    </div>
     <h3 class="hc-h3">Subscription API fallback</h3>
     <div class="hc-v3-grid">
       <div class="hc-field">
@@ -2965,16 +2980,22 @@ export function advancedHTML(state, result, options = {}) {
       </div>
     </div>
     <p class="hc-caption">A small fallback share is expensive: 5% of tokens on a 20× priced model nearly doubles an autonomous engineering bill. Pause-and-resume is usually cheaper than fallback.</p>
-  </div>
-</details>`;
+  </div>`;
 }
 
-/** Everything the V3 work container shows (sections 9, 10 and the Advanced drawer). */
+/** Backwards-compatible name for the Advanced assumptions body. */
+export function advancedHTML(state, result, options = {}) {
+  return advancedPanelHTML(state, result, options);
+}
+
+/**
+ * Everything the V3 work container shows: the power-user continuous-work
+ * controls. The DeepSeek pricing window and the Advanced assumptions panel are
+ * separate Customize groups now (A05), rendered whether or not power mode is on.
+ */
 export function v3WorkHTML(state, result, options = {}) {
   if (!powerEnabled(state)) return '';
-  return `${powerSetupHTML(state, result, options)}
-${windowPanelHTML(state, result, options)}
-${advancedHTML(state, result, options)}`;
+  return powerSetupHTML(state, result, options);
 }
 
 /* ---- Breakdown grouped by work type (V3) -------------------------------- */
@@ -4166,6 +4187,61 @@ export function applyUsageOption(state, optionId) {
     intensity: option.intensity,
     background: option.background,
     activities: [],
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* A05 · Customize my setup: summary status and per-group values               */
+/* -------------------------------------------------------------------------- */
+
+export const CUSTOMIZE_GROUP_ORDER = Object.freeze([
+  'activities',
+  'subscriptions',
+  'models',
+  'windows',
+  'autonomous',
+  'hosting',
+  'services',
+  'advanced',
+  'assumptions',
+]);
+
+const SUPPORTING_MODE_LABELS = Object.freeze({
+  default_free_tier: 'Free tiers',
+  list_price: 'List price',
+  explicit: 'Exact volumes',
+  none: 'None',
+});
+
+/** CD-6.2 summary line: `{usage option} · {route display} · {host short}`. */
+export function customizeStatus(state, result = null) {
+  const usage = usageOptionFor(state);
+  const usageLabel = usage ? usageOptionLabel(usage) : 'Customized · open to review';
+  const routeDisplay = routeShortLabel(state.route, state);
+  const hostShort = hostingShortLabel(result?.hosting_detail?.hosting_id ?? resolvedHostingId(state));
+  return { usageLabel, routeDisplay, hostShort, line: `${usageLabel} · ${routeDisplay} · ${hostShort}` };
+}
+
+/** CD-6.10 … CD-6.90: the one-line status shown beside each group summary. */
+export function customizeGroupValues(state, result = null) {
+  const count = effectiveActivities(state).filter((r) => Number(r.units_per_month) > 0).length;
+  const plan = state.subscription?.enabled && state.subscription.planId ? planById(state.subscription.planId) : null;
+  const windowKey = state.power?.priceWindow ?? 'off_peak';
+  const windowLabel =
+    (state.route?.provider ?? '') === 'deepseek'
+      ? DATASET.peakModes.find((m) => m.key === windowKey)?.label ?? 'Off-peak reference'
+      : 'DeepSeek routes only';
+  const supportingMode = state.supporting?.mode ?? 'default_free_tier';
+  return {
+    activities: `${count} ${count === 1 ? 'activity' : 'activities'} · ${intensityLabel(state.intensity)}`,
+    subscriptions: plan ? planLabel(plan) : 'none',
+    models: routeShortLabel(state.route, state),
+    windows: windowLabel,
+    autonomous: powerEnabled(state) ? workersLabel(powerWorkers(state)) : 'off',
+    hosting: hostingShortLabel(result?.hosting_detail?.hosting_id ?? resolvedHostingId(state)),
+    services: SUPPORTING_MODE_LABELS[supportingMode] ?? 'Free tiers',
+    advanced: state.advanced?.enabled === true ? 'on' : 'off',
+    assumptions: '—',
   };
 }
 

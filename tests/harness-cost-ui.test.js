@@ -48,6 +48,7 @@ import {
 	warningsFor,
 	// M06 additions
 	advancedHTML,
+	advancedPanelHTML,
 	applyWhatIfState,
 	autonomousModelPreviews,
 	breakdownHTML as breakdownHTMLM06,
@@ -71,9 +72,11 @@ import {
 	scheduleCoverageInfo,
 	sprintAssignment,
 	sprintWorkloadIdForSize,
+	supportingPanelHTML,
 	v3WorkHTML,
 	whatIfs,
 	whatIfHTML,
+	windowPanelHTML,
 	windowPreviews,
 } from '../src/lib/harness-cost-ui.js';
 
@@ -497,14 +500,19 @@ describe('HTML builders', () => {
 });
 
 describe('M06 · V3 trigger, visibility and hidden-input isolation', () => {
-	it('shows the V3 sections only when power mode is on (default state renders none)', () => {
+	it('shows the V3 work container only when power mode is on, while windows and advanced groups always render', () => {
 		const def = computeResults(defaultState());
 		assert.equal(v3WorkHTML(def.state, def.result), '');
 		const power = computeResults(decodeState('?p=power_user'));
 		const html = v3WorkHTML(power.state, power.result);
 		assert.match(html, /Power-user setup: continuous work/);
-		assert.match(html, /When will your workers run\?/);
-		assert.match(html, /Advanced assumptions/);
+		assert.match(html, /How much of a typical day is your harness actively working/);
+		assert.match(v3WorkHTML(power.state, power.result), /data-hc-field="pq-hours"/);
+		// A05: the DeepSeek window panel and Advanced assumptions are separate
+		// Customize groups rendered whether or not power mode is on.
+		assert.match(windowPanelHTML(def.state, def.result), /When will your workers run\?/);
+		assert.match(advancedPanelHTML(def.state, def.result), /Advanced assumptions|Use advanced assumptions/);
+		assert.match(supportingPanelHTML(def.state, def.result), /How should supporting services be priced\?/);
 		const dev = computeResults(decodeState('?p=autonomous_developer&pw=1'));
 		assert.match(v3WorkHTML(dev.state, dev.result), /Power-user setup: continuous work/);
 	});
@@ -591,11 +599,15 @@ describe('M06 · V3 trigger, visibility and hidden-input isolation', () => {
 		assert.equal(rel.cost_usd.total_monthly_expected, 15.22);
 		const support = totalFor('?p=solo_creator_researcher&pw=1&adv=on,sup=list_price');
 		assert.equal(support.cost_usd.supporting_services, 2.96);
-		// M10/M2: with power mode off the Advanced panel is not rendered, so the
-		// same adv=... link must leave the simple-mode total untouched.
-		const inert = totalFor('?p=personal_assistant&adv=on,sup=list_price');
-		assert.equal(inert.cost_usd.supporting_services, 0);
-		assert.equal(inert.cost_usd.total_monthly_expected, 6.68);
+		// A05 (§0.2): the Advanced switch is the gate now. With its switch on the
+		// same link applies supporting services without power mode; with it off
+		// the default stays $6.68.
+		const advancedOn = totalFor('?p=personal_assistant&adv=on,sup=list_price');
+		assert.equal(advancedOn.cost_usd.supporting_services, 0.99);
+		assert.equal(advancedOn.cost_usd.total_monthly_expected, 7.67);
+		const defaultOff = totalFor('?p=personal_assistant');
+		assert.equal(defaultOff.cost_usd.supporting_services, 0);
+		assert.equal(defaultOff.cost_usd.total_monthly_expected, 6.68);
 	});
 
 	it('round-trips every V3 URL field and keeps hidden V3 params inert on a V2 link', () => {
@@ -738,7 +750,7 @@ describe('M06 · subscriptions, fallback share, DeepSeek windows', () => {
 
 	function windowPanelHTMLFor(state, referenceMs) {
 		const computed = computeResults(state, { referenceMs });
-		return v3WorkHTML(computed.state, computed.result, { referenceMs });
+		return windowPanelHTML(computed.state, computed.result, { referenceMs });
 	}
 });
 
@@ -872,9 +884,12 @@ describe('M06 · comparisons, what-ifs, dimension cards, grouped breakdown', () 
 		assert.match(cap, /DeepSeek publishes 2,500 concurrent requests/);
 		assert.doesNotMatch(cap, /likely sufficient/i);
 		const adv = advancedHTML(computed.state, computed.result);
-		assert.match(adv, /Use custom advanced assumptions/);
+		assert.match(adv, /Use advanced assumptions/);
 		assert.match(adv, /Cache-hit rate/);
-		assert.match(adv, /Supporting services/);
+		assert.match(adv, /Off by default/);
+		const sup = supportingPanelHTML(computed.state, computed.result);
+		assert.match(sup, /Search|How should supporting services be priced\?/);
+		assert.match(sup, /Web searches \/ month/);
 	});
 });
 

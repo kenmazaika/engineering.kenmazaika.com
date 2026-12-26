@@ -131,41 +131,57 @@ describe('M10/M1 — power_user W02 rows are distinct in the editor', () => {
 /* M2 · Advanced settings must not leak into V2                               */
 /* -------------------------------------------------------------------------- */
 
-describe('M10/M2 — Advanced settings only apply while power mode is on', () => {
-	it('a direct adv=on link on a V2 profile leaves the simple-mode total untouched', () => {
+describe('M10/M2 — Advanced assumptions are their own switch; power mode is separate (A05)', () => {
+	it('with advanced off (the default) every advanced override stays inert on a V2 profile', () => {
 		const plain = computeResults(decodeState('?p=personal_assistant'));
-		const leaked = computeResults(decodeState('?p=personal_assistant&adv=on,sup=list_price'));
+		const polluted = defaultState({ profile: 'personal_assistant' });
+		polluted.advanced = {
+			...polluted.advanced,
+			enabled: false,
+			reliability: 'engineering_15',
+			cacheShareOverride: 0.95,
+			tokenMultiplier: 2,
+			touched: { reliability: true, cacheShare: true, supporting: true, electricity: true },
+		};
+		polluted.hosting = { ...polluted.hosting, electricityOverrideUsd: 50, wattsOverride: 300 };
+		polluted.supporting = { mode: 'list_price', volumes: null };
+		const leaked = computeResults(polluted);
 		assert.equal(leaked.result.cost_usd.supporting_services, 0);
+		assert.equal(leaked.result.cost_usd.electricity, 2.04);
+		assert.equal(leaked.result.cost_usd.total_monthly_expected, plain.result.cost_usd.total_monthly_expected);
 		assert.equal(leaked.result.cost_usd.total_monthly_expected, 6.68);
-		assert.equal(
-			leaked.result.cost_usd.total_monthly_expected,
-			plain.result.cost_usd.total_monthly_expected,
-		);
-
-		const cache = computeResults(decodeState('?p=personal_assistant&adv=on,cache=0.95'));
-		assert.equal(cache.result.cost_usd.total_monthly_expected, 6.68);
-		const watts = computeResults(decodeState('?p=personal_assistant&adv=on,elec=50'));
-		assert.equal(watts.result.cost_usd.electricity, 2.04);
 	});
 
-	it('turning power off drops adv from the URL and returns the V2 total, then restores on', () => {
+	it('an explicit adv=on link applies supporting services and electricity without power mode (§0.2)', () => {
+		const state = decodeState('?p=personal_assistant&adv=on,sup=list_price');
+		const res = computeResults(state);
+		assert.equal(res.effective.power.enabled, false, 'power mode stays off');
+		assert.ok(res.result.cost_usd.supporting_services > 0, 'advanced applies while its switch is on');
+		assert.equal(Math.round(res.result.cost_usd.total_monthly_expected * 100) / 100, 7.67);
+		assert.match(decodeURIComponent(encodeState(state)), /adv=on,sup=list_price/);
+
+		const watts = computeResults(decodeState('?p=personal_assistant&adv=on,elec=50'));
+		assert.equal(watts.result.cost_usd.electricity, 50);
+	});
+
+	it('turning power off keeps the advanced override and its URL parameter (advanced is independent)', () => {
 		const onState = decodeState('?p=autonomous_developer&pw=1&adv=on,sup=list_price');
 		const on = computeResults(onState);
-		assert.ok(on.result.cost_usd.supporting_services > 0, 'advanced applies while power is on');
-		assert.notEqual(on.result.cost_usd.total_monthly_expected, 14);
+		assert.ok(on.result.cost_usd.supporting_services > 0, 'advanced applies');
 
 		const offState = { ...onState, power: { ...onState.power, explicit: false } };
 		const off = computeResults(offState);
-		assert.equal(off.result.cost_usd.supporting_services, 0);
-		assert.equal(off.result.cost_usd.total_monthly_expected, 13.67);
-		assert.doesNotMatch(encodeState(offState), /adv=/);
-		assert.ok(onState.advanced.enabled, 'advanced preference is preserved in state');
+		assert.equal(off.effective.power.enabled, false, 'power mode off');
+		assert.ok(off.result.cost_usd.supporting_services > 0, 'supporting still applies');
+		assert.match(decodeURIComponent(encodeState(offState)), /adv=on,sup=list_price/);
 
-		// Toggling back on restores the same total the user had.
-		const backState = { ...offState, power: { ...offState.power, explicit: true } };
-		const back = computeResults(backState);
-		assert.equal(back.result.cost_usd.total_monthly_expected, on.result.cost_usd.total_monthly_expected);
-		assert.match(decodeURIComponent(encodeState(backState)), /adv=on,sup=list_price/);
+		// An equivalent state with advanced off returns the plain V2 total.
+		const advOff = { ...offState, advanced: { ...offState.advanced, enabled: false } };
+		const plain = computeResults(decodeState('?p=autonomous_developer'));
+		assert.equal(
+			computeResults(advOff).result.cost_usd.total_monthly_expected,
+			plain.result.cost_usd.total_monthly_expected,
+		);
 	});
 
 	it('power_user keeps its advanced settings (power mode is locked on)', () => {
@@ -175,12 +191,16 @@ describe('M10/M2 — Advanced settings only apply while power mode is on', () =>
 		assert.match(decodeURIComponent(encodeState(state)), /adv=on,sup=list_price/);
 	});
 
-	it('effectiveState forces advanced.enabled false while power is off', () => {
-		const state = defaultState();
-		state.advanced.enabled = true;
-		const computed = computeResults(state);
-		assert.equal(computed.effective.advanced.enabled, false);
-		assert.equal(computed.result.cost_usd.total_monthly_expected, 6.68);
+	it('effectiveState follows advanced.enabled alone, not power mode', () => {
+		const off = defaultState();
+		assert.equal(computeResults(off).effective.advanced.enabled, false);
+
+		const on = defaultState();
+		on.advanced.enabled = true;
+		const computed = computeResults(on);
+		assert.equal(computed.effective.power.enabled, false, 'power mode off');
+		assert.equal(computed.effective.advanced.enabled, true, 'advanced gate follows its own switch');
+		assert.equal(computed.result.cost_usd.total_monthly_expected, 6.68, 'advanced on with untouched fields changes nothing');
 	});
 });
 

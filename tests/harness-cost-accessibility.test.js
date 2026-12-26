@@ -59,8 +59,10 @@ describe('accessibility source review — controls and ARIA', () => {
     assert.match(pageSource, /<legend class="hc-legend">Which model\?<\/legend>/);
     assert.match(pageSource, /<legend class="hc-legend">Where will it run\?<\/legend>/);
     // The Customize panel keeps the detailed controls and their labels.
-    assert.match(pageSource, /<legend class="hc-legend">Which harness do you run\?<\/legend>/);
-    assert.match(pageSource, /<legend class="hc-legend">What do you use your agent for\?<\/legend>/);
+    // A05: the harness question is removed; the Customize groups carry their own legends.
+    assert.ok(!pageSource.includes('Which harness do you run?'), 'harness legend removed');
+    assert.match(pageSource, /<legend class="hc-label">Preset<\/legend>/);
+    assert.match(pageSource, /<legend class="hc-label">How often\?<\/legend>/);
     assert.match(pageSource, /<fieldset class="hc-plain-fieldset">\s*\n\s*<legend class="hc-sr">Hosting options<\/legend>/);
   });
 
@@ -70,7 +72,7 @@ describe('accessibility source review — controls and ARIA', () => {
     for (const match of pageSource.matchAll(/<label[^>]*\sfor="([^"]+)"/g)) {
       assert.ok(pageIds.has(match[1]), `label target #${match[1]} must exist on the page`);
     }
-    assert.match(pageSource, /<label class="hc-legend" for="hc-background">/);
+    assert.match(pageSource, /<label class="hc-label" for="hc-background">/);
     assert.match(pageSource, /<label for="hc-ownership">/);
     assert.match(pageSource, /<label class="hc-label" for="hc-plan">/);
     assert.match(pageSource, /<label class="hc-switch-label" for="hc-subscription">/);
@@ -102,15 +104,15 @@ describe('accessibility source review — controls and ARIA', () => {
   });
 
   it('panels open with Enter/Space (native details), close with Esc and return focus to the summary', () => {
-    assert.match(pageSource, /<details class="hc-panel hc-pick" id="route" data-hc-panel="route">/);
-    assert.match(pageSource, /<details class="hc-panel hc-pick" id="hosting" data-hc-panel="hosting">/);
+    assert.match(pageSource, /<details class="hc-panel hc-customize-group hc-pick" id="models" data-hc-panel="models">/);
+    assert.match(pageSource, /<details class="hc-panel hc-customize-group hc-pick" id="hosting" data-hc-panel="hosting">/);
     assert.match(pageSource, /if \(event\.key !== 'Escape'\) return;/);
     assert.match(pageSource, /panel\.open = false;/);
     assert.match(pageSource, /panel\.querySelector\('summary'\)\?\.focus\(\)/);
     // Editor and picker headings are programmatically focusable (focus moves to them).
-    assert.match(pageSource, /<h2 class="hc-h2" id="hc-activities-heading" tabindex="-1">/);
-    assert.match(pageSource, /<h2 class="hc-h2" id="hc-route-heading" tabindex="-1">/);
-    assert.match(pageSource, /<h2 class="hc-h2" id="hc-hosting-heading" tabindex="-1">/);
+    assert.match(pageSource, /<h3 class="hc-sr" id="hc-activities-heading" tabindex="-1">/);
+    assert.match(pageSource, /<h3 class="hc-sr" id="hc-route-heading" tabindex="-1">/);
+    assert.match(pageSource, /<h3 class="hc-sr" id="hc-hosting-heading" tabindex="-1">/);
   });
 
   it('validation errors set aria-invalid + aria-describedby and announce via role="alert"', () => {
