@@ -403,7 +403,8 @@ describe('HTML builders', () => {
 		const html = resultsBodyHTML(subState, subResult);
 		// A03: the primary total is whole dollars ($23); the plan extra keeps cents
 		// ($3.42) so it compares with the plan price; exact $23.42 is in See the numbers.
-		assert.match(html, /Monthly estimates assuming the plan covers conversations/);
+		// A10 (m4): shortened so the result + compare area does not restate plan coverage.
+		assert.match(html, /<p class="hc-eyebrow">Assuming your plan covers conversations<\/p>/);
 		assert.match(html, /data-hc-total>\$23</);
 		assert.match(html, /Extra on top of plan[\s\S]*\$3\.42/);
 		assert.match(html, /Total monthly cost of ownership[\s\S]*\$23/);

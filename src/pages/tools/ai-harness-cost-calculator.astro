@@ -41,6 +41,7 @@ import {
 	intensityHTML,
 	measuredCardHTML,
 	measuredSpending,
+	miniLiveHTML,
 	modelChipsHTML,
 	planOptionsHTML,
 	planRowsHTML,
@@ -211,7 +212,7 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 							<a class="hc-btn hc-btn-primary" href="#build-your-setup">Estimate your own setup ↓</a>
 						</p>
 						<p class="hc-answer-foot">
-							Based on 90 days of my OpenClaw and Hermes usage · {spending.tokensLabel} tokens · {spending.ninetyDayTotalDisplay} at
+							Based on 90 days of my OpenClaw and Hermes usage · {spending.ninetyDayTotalDisplay} at
 							list prices · prices checked <time datetime={prov.pricingVerifiedAt}>{formatDateLabel(prov.pricingVerifiedAt)}</time> · <a
 								href="#how-built" data-hc-open="how-built">How these numbers were built ›</a
 							>
@@ -279,6 +280,11 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 								</details>
 							</aside>
 						</div>
+
+						<!-- A10 · narrow-viewport live echo of the total (M1). CSS hides it at
+						     >=1100px (the desktop aside is sticky beside the controls) and the
+						     client script hides it whenever the real total is on screen. -->
+						<div class="hc-mini" data-hc-mini hidden set:html={miniLiveHTML(state, result)}></div>
 					</section>
 
 
@@ -869,6 +875,7 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 		resultsBodyHTML,
 		resultsDetailHTML,
 		resultsLiveHTML,
+		miniLiveHTML,
 		routeRowsHTML,
 		routeSummaryText,
 		routePreviews,
@@ -953,6 +960,7 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			subDetails: q('[data-hc-sub-details]'),
 			results: q('[data-hc-results]'),
 			resultsLive: q('[data-hc-live]'),
+			mini: q('[data-hc-mini]'),
 			resultsDetail: q('[data-hc-results-detail]'),
 			breakdown: q('[data-hc-breakdown]'),
 			assumptions: q('[data-hc-assumptions]'),
@@ -1071,6 +1079,11 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			if (regions.resultsDetail) {
 				regions.resultsDetail.innerHTML = result ? resultsDetailHTML(state, result) : errorMarkup(computed.errors);
 			}
+			// A10 · narrow-viewport live echo of the total (M1). Rebuilt with the
+			// same state as the result card; whether it is shown is decided by
+			// updateMiniBar() below, which runs on scroll/resize too.
+			if (regions.mini) setHTML(regions.mini, result ? miniLiveHTML(state, result) : '');
+			scheduleMiniBar();
 			if (regions.results && !regions.resultsDetail && !regions.resultsLive) {
 				const html = result ? resultsBodyHTML(state, result) : errorMarkup(computed.errors);
 				// Keep the first client render silent for screen readers: only
@@ -1194,6 +1207,41 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 
 		function escapeHTML(value) {
 			return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+		}
+
+		// ---- Narrow-viewport live echo (A10 · M1) ---------------------------
+		// Below 1100px the result card is below all three controls, so a tap on
+		// usage/model/hosting changed the total off screen. The `.hc-mini` bar
+		// repeats the total and range at the bottom of the viewport while the
+		// visitor is inside the estimator (or an open Customize panel) and the
+		// real total is not on screen. CSS keeps it hidden at >=1100px.
+		const narrowQuery = window.matchMedia('(max-width: 1099px)');
+		let miniFrame = 0;
+		function updateMiniBar() {
+			miniFrame = 0;
+			const mini = regions.mini;
+			if (!mini) return;
+			let show = false;
+			if (narrowQuery.matches && computed.result) {
+				const inView = (el) => {
+					if (!el) return false;
+					const r = el.getBoundingClientRect();
+					return r.width > 0 && r.height > 0 && r.top < window.innerHeight && r.bottom > 0;
+				};
+				const total = scope.querySelector('[data-hc-total]');
+				let totalOnScreen = false;
+				if (total) {
+					const r = total.getBoundingClientRect();
+					totalOnScreen = r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight;
+				}
+				const customize = document.getElementById('customize');
+				show = !totalOnScreen && (inView(document.getElementById('build-your-setup')) || (customize?.open === true && inView(customize)));
+			}
+			mini.hidden = !show;
+		}
+		function scheduleMiniBar() {
+			if (miniFrame) return;
+			miniFrame = window.requestAnimationFrame(updateMiniBar);
 		}
 
 		// ---- Change handling -----------------------------------------------
@@ -1918,6 +1966,13 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			);
 			io.observe(regions.compare);
 		}
+		// A10 · narrow-viewport live echo (M1): keep it in sync with scrolling,
+		// resizing, crossing the 1100px breakpoint and opening/closing Customize.
+		window.addEventListener('scroll', scheduleMiniBar, { passive: true });
+		window.addEventListener('resize', scheduleMiniBar);
+		if (typeof narrowQuery.addEventListener === 'function') narrowQuery.addEventListener('change', scheduleMiniBar);
+		document.addEventListener('toggle', scheduleMiniBar, true);
+
 		render();
 	}
 </script>

@@ -169,8 +169,11 @@ describe('A06 · recommendations', () => {
 		const items = recommendations(state, result);
 		assert.equal(items[0].key, 'autonomous_cheapest');
 		// 2399.71 / 114.79 = 20.9 → "21×" (same tokens on GPT-6.2 Sol off this state).
-		assert.match(items[0].text, /Autonomous work is 59% of your model bill\./);
-		assert.match(items[0].text, /DeepSeek V4\.1 Flash is the cheapest route here — about 21× less than GPT-6\.2 Sol for the same tokens\./);
+		// A10 (m2): the driver sentence above the takeaways already says "Autonomous
+		// work is 59% of your estimated model bill.", so the takeaway no longer
+		// repeats the share.
+		assert.doesNotMatch(items[0].text, /59% of your model bill/, 'share is not stated twice');
+		assert.match(items[0].text, /^DeepSeek V4\.1 Flash is the cheapest route here — about 21× less than GPT-6\.2 Sol for the same tokens\.$/);
 		assert.match(items[1].text, /Your existing computer is enough for this workload: hosting adds only \$2 a month of electricity\./);
 	});
 
@@ -179,7 +182,9 @@ describe('A06 · recommendations', () => {
 		const items = recommendations(state, result);
 		assert.deepEqual(items.map((i) => i.key), ['premium_route', 'autonomous_generic']);
 		assert.match(items[0].text, /You picked a premium model: about 21× what the same work costs on DeepSeek V4\.1 Flash off-peak\./);
-		assert.match(items[1].text, /Autonomous work is 62% of your model bill — the part where the model choice matters most\./);
+		// A10 (m2): the share is already in the driver sentence; the takeaway keeps the point.
+		assert.equal(items[1].text, 'Autonomous work is the part where the model choice matters most.');
+		assert.doesNotMatch(items[1].text, /62%/);
 		for (const item of items) {
 			assert.doesNotMatch(item.text, /\b(quality|reliable|reliability|guarantee|best)\b/i, 'no unsupported quality/coverage/reliability claim');
 		}
@@ -196,8 +201,13 @@ describe('A06 · recommendations', () => {
 		const { state, result } = computedFor('?p=personal_assistant&s=1&plan=openai-plus-plan');
 		const items = recommendations(state, result);
 		assert.deepEqual(items.map((i) => i.key), ['subscription_plus_api', 'existing_computer']);
-		assert.match(items[0].text, /A plan can cover your conversations; autonomous work stays on the API\./);
-		assert.match(items[0].text, /This estimate is \$23 a month, of which \$3 is on top of the plan\./);
+		// A10 (m4): the headline eyebrow says "Assuming your plan covers
+		// conversations", so the takeaway only adds the part it leaves out.
+		assert.equal(
+			items[0].text,
+			'Autonomous work stays on the API. This estimate is $23 a month, of which $3 is on top of the plan.',
+		);
+		assert.doesNotMatch(items[0].text, /can cover your conversations/);
 	});
 
 	it('peak-hour DeepSeek pricing gets the off-peak saving takeaway', () => {

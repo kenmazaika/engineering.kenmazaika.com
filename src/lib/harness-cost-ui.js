@@ -4565,6 +4565,10 @@ export function recommendations(state, result) {
   const window = isDeepSeek ? deepseekWindowFor(state) : null;
   const hostId = result.hosting_detail?.hosting_id ?? resolvedHostingId(state);
   const share = autonomousBillShare(result);
+  // A10 (m2): the driver sentence under the total already names autonomous work
+  // and its share, so a takeaway that repeats "Autonomous work is 59% of your
+  // model bill" said the same thing twice. Drop the clause when it is the driver.
+  const driverIsAutonomous = costDriver(result)?.groupKey === 'autonomous';
 
   /* 1 · premium route vs DeepSeek off-peak for the same tokens */
   if (routeIsPremium(route)) {
@@ -4585,14 +4589,19 @@ export function recommendations(state, result) {
       cheapestFired = true;
       push(
         'autonomous_cheapest',
-        `Autonomous work is ${formatPct(share)} of your model bill. DeepSeek V4.1 Flash is the cheapest route here — about ${comparisonRatioText(sol.total / total)}× less than GPT-6.2 Sol for the same tokens.`,
+        `${driverIsAutonomous ? '' : `Autonomous work is ${formatPct(share)} of your model bill. `}DeepSeek V4.1 Flash is the cheapest route here — about ${comparisonRatioText(sol.total / total)}× less than GPT-6.2 Sol for the same tokens.`,
       );
     }
   }
 
   /* 3 · autonomous-heavy workload anywhere else */
   if (share >= 0.4 && !cheapestFired) {
-    push('autonomous_generic', `Autonomous work is ${formatPct(share)} of your model bill — the part where the model choice matters most.`);
+    push(
+      'autonomous_generic',
+      driverIsAutonomous
+        ? 'Autonomous work is the part where the model choice matters most.'
+        : `Autonomous work is ${formatPct(share)} of your model bill — the part where the model choice matters most.`,
+    );
   }
 
   /* 4 · DeepSeek priced at peak hours */
@@ -4609,9 +4618,14 @@ export function recommendations(state, result) {
   if (state.subscription?.enabled && extra > 0) {
     const extraWhole = Math.round(extra);
     const extraText = extraWhole > 0 ? formatUsdWhole(extraWhole) : 'under $1';
+    // A10 (m4): when the headline already says "Assuming your plan covers
+    // conversations", the takeaway only needs the part the headline leaves out.
+    const lead = state.subscription.alreadyPaid
+      ? 'Autonomous work stays on the API.'
+      : 'A plan can cover your conversations; autonomous work stays on the API.';
     push(
       'subscription_plus_api',
-      `A plan can cover your conversations; autonomous work stays on the API. This estimate is ${formatUsdWhole(total)} a month, of which ${extraText} is on top of the plan.`,
+      `${lead} This estimate is ${formatUsdWhole(total)} a month, of which ${extraText} is on top of the plan.`,
     );
   }
 
@@ -4659,14 +4673,18 @@ export function resultLiveHTML(state, result) {
   const hostId = result.hosting_detail?.hosting_id ?? resolvedHostingId(state);
   const context = `${usageLabel} · ${routeShortLabel(state.route, state)} · ${hostingShortLabel(hostId)}`;
   const plan = state.subscription?.enabled ? planById(state.subscription.planId) : null;
-  const eyebrow = plan
-    ? (state.subscription.alreadyPaid ? 'Monthly estimates assuming the plan covers conversations' : `If you subscribed to ${esc(planLabel(plan))}`)
-    : 'Estimated monthly cost';
+  // A10 (m1/m4): the section heading already says "Your monthly cost", so the
+  // eyebrow was a third "monthly cost" label that added nothing when no plan is
+  // on. Keep it only when it carries the plan qualification, and keep that
+  // qualification short — the takeaway and the comparison row say the rest.
+  const eyebrowText = plan
+    ? (state.subscription.alreadyPaid ? 'Assuming your plan covers conversations' : `If you subscribed to ${planLabel(plan)}`)
+    : '';
+  const eyebrow = eyebrowText ? `\n  <p class="hc-eyebrow">${esc(eyebrowText)}</p>` : '';
   const extra = plan && state.subscription.alreadyPaid
     ? `\n  <p class="hc-range hc-extra">Extra on top of plan <span data-hc-extra>${esc(formatUsdExact(c.incremental_monthly_expected))}</span> a month</p>`
     : '';
-  return `<div class="hc-headline" role="group" aria-label="Estimated monthly cost">
-  <p class="hc-eyebrow">${eyebrow}</p>
+  return `<div class="hc-headline" role="group" aria-label="Estimated monthly cost">${eyebrow}
   <p class="hc-total"><span data-hc-total>${esc(formatUsdWhole(c.total_monthly_expected))}</span> <span class="hc-total-unit">/ month</span></p>
   <p class="hc-range">Estimated range <span data-hc-range>${esc(formatUsdRangeWhole(range.low, range.high))}</span> a month</p>${extra}
   <p class="hc-headline-context">${esc(context)}</p>
@@ -4740,6 +4758,29 @@ export function scheduledCostLine(state, result) {
 export function resultsLiveHTML(state, result) {
   if (!result) return '';
   return resultLiveHTML(state, result);
+}
+
+/**
+ * Compact live echo of the headline for narrow viewports (A10 · M1).
+ *
+ * Below the 1100 px desktop breakpoint the result card sits under all three
+ * controls, so tapping a usage tile or a model chip changed the total off
+ * screen. This small bar is pinned to the bottom of the viewport while the
+ * visitor is in the estimator (or an open Customize panel): it shows the same
+ * whole-dollar total and range, and links to the full result card. It is NOT a
+ * live region (the real headline already announces changes), CSS hides it at
+ * >=1100 px, and the client script hides it whenever the real total is on screen.
+ */
+export function miniLiveHTML(state, result) {
+  if (!result) return '';
+  const c = result.cost_usd;
+  const range = result.range_usd;
+  return `<a class="hc-mini-link" href="#your-monthly-cost">
+  <span class="hc-mini-label"><span class="hc-mini-label-full">Estimated</span><span class="hc-mini-label-short">Est.</span></span>
+  <span class="hc-mini-total"><strong data-hc-mini-total>${esc(formatUsdWhole(c.total_monthly_expected))}</strong> <span class="hc-mini-unit">/ month</span></span>
+  <span class="hc-mini-range">range <span data-hc-mini-range>${esc(formatUsdRangeWhole(range.low, range.high))}</span></span>
+  <span class="hc-mini-cta" aria-hidden="true">Details ↓</span>
+</a>`;
 }
 
 /** Everything after the live region: exact cost lines, warnings, assumptions link. */
