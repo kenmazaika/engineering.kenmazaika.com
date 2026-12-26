@@ -155,12 +155,28 @@ describe('built calculator page (static content)', { skip: built ? false : 'dist
 		assert.match(visibleHtml, /Interactive controls need JavaScript/);
 	});
 
-	it('ships the V2 dimension cards and compare block, and keeps the V3 sections out of the default DOM', () => {
-		for (const needle of ['Is this setup a good fit?', 'Model costs under $10/month', 'Likely sufficient', 'Well suited to everyday tasks', 'You probably don’t need new hardware', 'Compare configurations']) {
+	it('ships the provider comparison centerpiece and keeps the assessments inside a closed details', () => {
+		for (const needle of [
+			'What the same work costs on other models',
+			'Same workload, same computer, same tokens',
+			'Token use is held constant and no model is marked "best"',
+			'Is this setup a good fit?',
+			'Model costs under $10/month',
+			'Likely sufficient',
+			'Well suited to everyday tasks',
+			'You probably don’t need new hardware',
+		]) {
 			assert.ok(visibleText.includes(needle), `static HTML contains ${needle}`);
 		}
 		assert.match(html, /data-hc-v3="work"/);
 		assert.match(html, /data-hc-compare/);
+		assert.match(html, /data-hc-cmp-qual/);
+		const compareSection = html.slice(html.indexOf('id="compare"'), html.indexOf('id="customize"'));
+		assert.ok(compareSection.includes('Is this setup a good fit?'), 'fit verdicts live in the compare section');
+		const dimsOpen = compareSection.match(/<details[^>]*data-hc-cmp-dims[^>]*>/);
+		assert.ok(dimsOpen && !/\bopen\b/.test(dimsOpen[0]), 'the assessment details ships closed');
+		const breakdown = html.slice(html.indexOf('id="bill-breakdown"'), html.indexOf('id="compare"'));
+		assert.ok(!breakdown.includes('Is this setup a good fit?'), 'the result panel no longer repeats the fit cards');
 		assert.ok(!visibleText.includes('Power-user setup: continuous work'), 'V3 sections are not in the default no-JS HTML');
 		assert.match(html, /data-hc-field="power-switch"/);
 		assert.ok(!/unlimited|free forever|no limits/i.test(visibleText));

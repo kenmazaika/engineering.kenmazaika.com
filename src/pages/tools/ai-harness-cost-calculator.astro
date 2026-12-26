@@ -17,7 +17,6 @@ import {
 	computeResults,
 	costDriverSentence,
 	defaultState,
-	dimensionCardsHTML,
 	editorDeck,
 	editorFootHTML,
 	editorHeaderHTML,
@@ -269,10 +268,10 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 					</section>
 
 
-					<!-- ── Compare configurations / model routes ────────────────── -->
+					<!-- ── Provider comparison centerpiece (A04) ────────────────── -->
 					<section class="hc-section" id="compare" aria-labelledby="hc-compare-heading">
-						<h2 class="hc-h2" id="hc-compare-heading" tabindex="-1" data-hc-compare-heading>Compare configurations</h2>
-						<p class="hc-deck" data-hc-compare-deck>Your personal assistant, with typical usage and the same computer. Only the way you pay for the model changes.</p>
+						<h2 class="hc-h2" id="hc-compare-heading" tabindex="-1" data-hc-compare-heading>What the same work costs on other models</h2>
+						<p class="hc-deck" data-hc-compare-deck>Same workload, same computer, same tokens — priced at each model's list rates.</p>
 						<div data-hc-compare set:html={compareHTML(state, result)}></div>
 					</section>
 

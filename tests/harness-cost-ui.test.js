@@ -53,9 +53,10 @@ import {
 	breakdownHTML as breakdownHTMLM06,
 	busyMonthHTML,
 	capacityPanelHTML,
-	compareCards,
 	compareHTML,
 	compareIntro,
+	comparisonHTML,
+	comparisonRows,
 	defaultAdvanced,
 	defaultPower,
 	dimensionCards,
@@ -744,39 +745,47 @@ describe('M06 · subscriptions, fallback share, DeepSeek windows', () => {
 describe('M06 · comparisons, what-ifs, dimension cards, grouped breakdown', () => {
 	it('compares configurations on the identical workload for V2, without ranking', () => {
 		const computed = computeResults(defaultState());
-		const cards = compareCards(computed.state, computed.result);
-		assert.equal(cards[0].key, 'current');
-		assert.equal(cards[0].total, 6.68);
-		assert.equal(cards[0].current, true);
-		const sub = cards.find((c) => c.key === 'subscription');
-		assert.equal(sub.total, 23.42);
-		assert.match(sub.sub, /Conditional estimate/);
-		const premium = cards.filter((c) => c.key.startsWith('premium-'));
-		assert.equal(premium.length, 2);
-		assert.ok(premium.every((c) => c.label.startsWith('HYPOTHETICAL')));
-		const html = compareHTML(computed.state, computed.result);
-		assert.match(html, /Current setup/);
-		assert.doesNotMatch(html, /\bwinner\b|\branking\b/i);
-		assert.equal((html.match(/is-current/g) ?? []).length, 1, 'only the current setup is marked');
+		const { rows } = comparisonRows(computed.state, computed.result);
+		assert.equal(rows.length, 6);
+		const current = rows.find((row) => row.current === true);
+		assert.equal(current.key, 'current');
+		assert.equal(current.total, 6.68);
+		assert.equal(rows.filter((row) => row.current === true).length, 1, 'only the current setup is marked');
+		const plan = rows.find((row) => row.key === 'subscription');
+		assert.equal(plan.total, 23.42);
+		assert.equal(plan.evidence, 'CONDITIONAL');
+		const premium = rows.find((row) => row.key === 'gpt-6-2-sol');
+		assert.equal(premium.evidence, 'HYPOTHETICAL');
+		assert.equal(premium.total, 91.09);
+		const html = comparisonHTML(computed.state, computed.result);
+		assert.match(html, /Your selection/);
+		assert.match(html, /Token use is held constant and no model is marked/);
+		assert.match(html, /not a test of how well a model does the work/);
+		assert.doesNotMatch(html, /\bwinner\b/i);
+		const bars = html.slice(html.indexOf('<ol class="hc-cmp-bars">'), html.indexOf('</ol>'));
+		assert.doesNotMatch(bars, /\branking\b/i);
+		assert.equal((html.match(/class="hc-cmp-bar-row is-current"/g) ?? []).length, 1, 'only the current setup is marked');
 		const intro = compareIntro(computed.state, computed.result);
-		assert.equal(intro.heading, 'Compare configurations');
+		assert.equal(intro.heading, 'What the same work costs on other models');
 	});
 
 	it('compares model routes in V3 with the current route marked', () => {
 		const computed = computeResults(decodeState('?p=power_user'));
-		const cards = compareCards(computed.state, computed.result);
-		assert.equal(cards[0].key, 'current');
-		assert.equal(cards[0].total, 62.09);
-		const mixed = cards.find((c) => c.key === 'deepseek-mixed');
+		const { rows } = comparisonRows(computed.state, computed.result);
+		const current = rows.find((row) => row.current === true);
+		assert.equal(current.total, 62.09);
+		const mixed = rows.find((row) => row.key === 'deepseek_mixed');
 		assert.equal(mixed.total, 74.6);
-		assert.ok(cards.some((c) => c.key === 'plan'));
-		const premium = cards.find((c) => c.key === 'premium');
-		assert.ok(premium.label.startsWith('HYPOTHETICAL'));
-		const html = compareHTML(computed.state, computed.result);
-		assert.match(html, /not a performance comparison/);
-		assert.doesNotMatch(html, /\bwinner\b/i);
-		assert.equal((html.match(/is-current/g) ?? []).length, 1, 'only the current route is marked');
-		assert.equal(compareIntro(computed.state, computed.result).heading, 'Compare model routes');
+		assert.ok(rows.some((row) => row.key === 'subscription'));
+		const premium = rows.find((row) => row.key === 'gpt-6-2-sol');
+		assert.equal(premium.evidence, 'HYPOTHETICAL');
+		const html = comparisonHTML(computed.state, computed.result);
+		assert.match(html, /Token use is held constant and no model is marked/);
+		assert.match(html, /not a test of how well a model does the work/);
+		const bars = html.slice(html.indexOf('<ol class="hc-cmp-bars">'), html.indexOf('</ol>'));
+		assert.doesNotMatch(bars, /\bwinner\b|\branking\b/i);
+		assert.equal((html.match(/class="hc-cmp-bar-row is-current"/g) ?? []).length, 1, 'only the current route is marked');
+		assert.equal(compareIntro(computed.state, computed.result).heading, 'What the same work costs on other models');
 	});
 
 	it('builds what-if previews from the engine and tags price comparisons as constant-token', () => {

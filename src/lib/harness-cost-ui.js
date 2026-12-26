@@ -3473,264 +3473,505 @@ ${cards
 </div>`;
 }
 
-/* ---- Comparisons: V2 configurations, V3 model routes -------------------- */
+/* ---- Provider comparison centerpiece (A04) ------------------------------ */
 
-function compareRowHTML(title, sub, total, range, label, rows, isCurrent) {
-  const rowLine = (key, value) => `<div class="hc-cmp-row"><span class="hc-cmp-key">${esc(key)}</span><span class="hc-cmp-val">${esc(value)}</span></div>`;
-  return `<div class="hc-cmp-card${isCurrent ? ' is-current' : ''}">
-  <p class="hc-eyebrow">${esc(title)}${isCurrent ? ' · Current setup' : ''}</p>
-  <p class="hc-cmp-sub">${esc(sub)}</p>
-  <p class="hc-cmp-amount">${esc(formatUsd(total))}<span class="hc-stat-unit">/mo</span></p>
-  <p class="hc-cmp-range">${esc(formatUsdRange(range.low, range.high))}</p>
-  <p class="hc-cmp-label">${esc(label)}</p>
-  ${rows.map(([k, v]) => rowLine(k, v)).join('\n')}
-</div>`;
+const COMPARE_WINDOW_LABELS = Object.freeze({
+  off_peak: 'off-peak',
+  peak: 'peak hours',
+  mixed_uniform: 'mixed hours',
+  schedule: 'custom schedule',
+});
+
+const COMPARE_EVIDENCE_NOTE =
+  'HYPOTHETICAL = the same tokens priced at another model. CONDITIONAL = assumes a plan covers conversation work (plans don’t publish allowances).';
+const COMPARE_LOCAL_NOTE =
+  'Local model: no API fee. Needs a GPU you host — not included unless you add it under Customize my setup.';
+const COMPARE_QUALIFICATION =
+  'Token use is held constant and no model is marked "best". A price comparison is not a test of how well a model does the work.';
+
+/** Curated route record → the route object the engine expects. */
+function comparisonRoute(routeKey) {
+  const curated = routeByKey(routeKey);
+  if (!curated) return null;
+  return { provider: curated.provider, model: curated.model, regime: curated.regime, routeKey: curated.routeKey };
 }
 
-function oneLineDimensions(state, result) {
-  const cards = dimensionCards(state, result);
-  const cost = cards.find((c) => c.key === 'cost');
-  const capacity = cards.find((c) => c.key === 'capacity');
-  const capability = cards.find((c) => c.key === 'capability');
-  const infra = cards.find((c) => c.key === 'infrastructure');
-  return [
-    ['Cost', cost?.verdict ?? ''],
-    ['Capacity', capacity?.verdict ?? ''],
-    ['Capability', capability?.verdict ?? ''],
-    ['Infrastructure', infra?.verdict ?? ''],
-  ];
+/** The DeepSeek pricing window the current state actually prices on. */
+function deepseekWindowFor(state) {
+  if (powerEnabled(state)) return state.power?.priceWindow ?? 'off_peak';
+  return state.route?.regime === 'peak' ? 'peak' : 'off_peak';
 }
 
-/** Compare cards for V2 (configurations) and V3 (model routes). */
-export function compareCards(state, result) {
-  if (!result) return [];
-  const powerOn = powerEnabled(state);
-  if (powerOn) return compareRouteCards(state, result);
-  const cards = [];
-  const host = hostingShortLabel(result.hosting_detail?.hosting_id ?? resolvedHostingId(state));
-  const totalNow = result.cost_usd.total_monthly_expected;
-  cards.push({
-    key: 'current',
-    current: true,
-    title: `${routeLabel(state.route)} · API`,
-    sub: `Your ${profileLabel(state.profile).toLowerCase()}, with typical usage and the same computer. Only the way you pay for the model changes.`,
-    total: totalNow,
-    range: result.range_usd,
-    label: `Estimate · ${routeSubLabel(state.route)}`,
-    rows: oneLineDimensions(state, result),
-  });
+/** Row title: "DeepSeek V4.1 Flash · off-peak", "GPT-6 Luna · OpenAI". */
+function comparisonRouteTitle(route, state, explicitWindow = null) {
+  const curated = route?.routeKey ? routeByKey(route.routeKey) : null;
+  const label = curated?.label ?? routeLabel(route);
+  if ((route?.provider ?? '') === 'deepseek') {
+    const win = explicitWindow ?? deepseekWindowFor(state);
+    return `${label} · ${COMPARE_WINDOW_LABELS[win] ?? 'off-peak'}`;
+  }
+  if ((route?.provider ?? '') === 'local') return label;
+  const sub = curated?.subLine ?? routeSubLabel(route);
+  const providerShort = String(sub).split(' · ')[0].replace(/ API$/, '');
+  return providerShort ? `${label} · ${providerShort}` : label;
+}
 
-  // Subscription comparison: current plan, or Plus when it pays for itself.
-  const plusPlanId = state.subscription.planId ?? 'openai-plus-plan';
-  const plusState = {
-    ...state,
-    subscription: { ...state.subscription, enabled: true, planId: plusPlanId, alreadyPaid: true },
+const comparisonCents = (value) => Math.round(Number(value) * 100);
+
+/** Ratio text for CD-5.5: one decimal under 10×, whole number at 10× and above. */
+function comparisonRatioText(ratio) {
+  const n = ratio >= 1 ? ratio : 1 / ratio;
+  if (n >= 10) return String(Math.round(n));
+  return (Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, '');
+}
+
+/** "about the same" inside ±10%, otherwise "{n}× more" / "{n}× less". */
+function comparisonDelta(total, currentTotal) {
+  if (!(currentTotal > 0) || !Number.isFinite(total)) return '';
+  const ratio = total / currentTotal;
+  if (Math.abs(ratio - 1) < 1e-9) return '';
+  if (ratio >= 0.9 && ratio <= 1.1) return 'about the same';
+  return ratio > 1 ? `${comparisonRatioText(ratio)}× more` : `${comparisonRatioText(1 / ratio)}× less`;
+}
+
+function comparisonFootnote(labels) {
+  const unique = [...new Set(labels.filter(Boolean))];
+  if (!unique.length) return '';
+  if (unique.length === 1) return `Same estimate as ${unique[0]}`;
+  return `Same estimate as ${unique[0]} and ${unique.length - 1} more`;
+}
+
+/**
+ * The provider comparison rows for the selected workload (REDESIGN-SPEC §5.2).
+ * Every route is priced on the same tokens: other models through
+ * `compareModelRoutes`, window and plan rows through a copy of the state.
+ * Returns `{ rows, all }` — the up-to-six visible bar rows (sorted ascending by
+ * exact total, whole dollars for the bar table) and the all-routes detail rows.
+ */
+export function comparisonRows(state, result) {
+  if (!state || !result) return { rows: [], all: [] };
+  const currentTotal = result.cost_usd.total_monthly_expected;
+  const currentCents = comparisonCents(currentTotal);
+  const curRoute = state.route ?? {};
+  const curIsDeepSeek = (curRoute.provider ?? '') === 'deepseek';
+  const curWindow = curIsDeepSeek ? deepseekWindowFor(state) : null;
+  const plan = state.subscription?.enabled ? planById(state.subscription.planId) : null;
+
+  const candidates = [];
+  const seen = new Map();
+  const add = (row) => {
+    const cents = comparisonCents(row.total);
+    const prior = seen.get(cents);
+    row.hidden = false;
+    row.dupes = [];
+    if (prior) {
+      row.hidden = true;
+      prior.dupes.push(row);
+    } else {
+      seen.set(cents, row);
+    }
+    candidates.push(row);
+    return row;
   };
-  const plus = computeResults(plusState);
-  if (plus.ok) {
-    const plan = planById(plusPlanId);
-    const price = plan?.monthlyPriceUsd ?? 0;
-    const interactive = plus.result.cost_usd.interactive_api_equivalent ?? 0;
-    const show = state.subscription.enabled || interactive >= price;
-    if (show && plan) {
-      cards.push({
-        key: 'subscription',
-        title: `${planLabel(plan)} + ${routeLabel(state.route)}`,
-        sub: 'Conditional estimate · if the plan covers conversations',
-        total: plus.result.cost_usd.total_monthly_expected,
-        range: plus.result.range_usd,
-        label: `Conditional · ${formatUsdExact(plus.result.cost_usd.incremental_monthly_expected)} extra if already paid`,
-        rows: [
-          ['Cost', `${formatUsdExact(plus.result.cost_usd.incremental_monthly_expected)} extra if already paid`],
-          ['Capacity', 'Plan limits may pause conversations'],
-          ['Capability', 'Premium conversation model'],
-          ['Infrastructure', host],
-        ],
-      });
+  const visible = () => candidates.filter((r) => !r.hidden);
+
+  const repriced = (routeKey) => {
+    const curated = routeByKey(routeKey);
+    if (!curated) return null;
+    try {
+      const base = computeResults(state);
+      if (!base.ok || !base.config) return null;
+      const cmp = compareModelRoutes(
+        base.config,
+        [{ provider: curated.provider, model: curated.model, regime: curated.regime }],
+        DATASET,
+      );
+      const row = cmp.rows[0];
+      if (!row) return null;
+      return { total: row.result.cost_usd.total_monthly_expected, range: row.result.range_usd };
+    } catch {
+      return null;
     }
-  }
+  };
 
-  // Premium repricing on the identical workload (HYPOTHETICAL).
-  const routes = [
-    { provider: 'openai', model: 'gpt-6.2-sol', regime: 'standard' },
-    { provider: 'anthropic', model: 'claude-sonnet-5-6', regime: 'standard' },
-  ];
-  try {
-    const comparison = compareModelRoutes(computeResults(state).config, routes, DATASET);
-    comparison.rows.forEach((row, i) => {
-      const route = routes[i];
-      cards.push({
-        key: `premium-${route.model}`,
-        title: `${routeLabel({ provider: route.provider, model: route.model, regime: route.regime })} · API`,
-        sub: 'Hypothetical constant-token repricing; not a performance comparison.',
-        total: row.result.cost_usd.total_monthly_expected,
-        range: row.result.range_usd,
-        label: row.hypothetical ? 'HYPOTHETICAL · same token usage' : 'ESTIMATE',
-        rows: [
-          ['Cost', `About ${formatUsd(Math.max(0, row.result.cost_usd.total_monthly_expected - totalNow))} more than ${routeLabel(state.route)}`],
-          ['Capacity', route.provider === 'openai' ? 'Depends on API tier limits' : 'Limits not published by the provider'],
-          ['Capability', 'Well suited; premium reasoning'],
-          ['Infrastructure', host],
-        ],
-      });
-    });
-  } catch {
-    /* premium repricing omitted when a route cannot be priced */
-  }
-  return cards;
-}
+  const windowRow = (routeKey, windowKey) => {
+    try {
+      const route = comparisonRoute(routeKey);
+      if (!route) return null;
+      const computed = computeResults({ ...state, route, power: { ...state.power, priceWindow: windowKey } });
+      if (!computed.ok) return null;
+      return { total: computed.result.cost_usd.total_monthly_expected, range: computed.result.range_usd };
+    } catch {
+      return null;
+    }
+  };
 
-function compareRouteCards(state, result) {
-  const cards = [];
-  const host = hostingShortLabel(result.hosting_detail?.hosting_id ?? resolvedHostingId(state));
-  const windowKey = state.power?.priceWindow ?? 'off_peak';
-  const windowRow = DATASET.peakModes.find((m) => m.key === windowKey);
-
-  cards.push({
+  /* 1 · the visitor's current selection */
+  add({
     key: 'current',
-    current: true,
-    title: `${routeLabel(state.route)} · API`,
-    sub: windowRow?.subLine ?? 'Off-peak reference. Long jobs may cross surge windows.',
-    total: result.cost_usd.total_monthly_expected,
+    title: comparisonRouteTitle(curRoute, state),
+    label: routeLabel(curRoute),
+    sub: '',
+    total: currentTotal,
     range: result.range_usd,
-    label: 'Estimate · same workload and host',
-    rows: oneDimensionLines(state, result),
+    evidence: plan ? 'CONDITIONAL' : 'ESTIMATE',
+    current: true,
+    routeKey: curRoute.routeKey ?? null,
+    route: curRoute,
   });
 
-  if (state.route.provider === 'deepseek' && windowKey !== 'mixed_uniform') {
-    const mixed = computeResults({ ...state, power: { ...state.power, priceWindow: 'mixed_uniform', enabled: true } });
-    if (mixed.ok) {
-      cards.push({
-        key: 'deepseek-mixed',
-        title: 'DeepSeek · mixed hours',
-        sub: 'Uniform weekly peak/off-peak exposure.',
-        total: mixed.result.cost_usd.total_monthly_expected,
-        range: mixed.result.range_usd,
-        label: 'Estimate · same tokens spread evenly across the week',
-        rows: oneDimensionLines(mixed.state, mixed.result),
+  /* 2 · the other DeepSeek window (peak when off-peak is selected) */
+  const contrastKey = curIsDeepSeek && curWindow === 'off_peak' ? 'deepseek-flash-peak' : 'deepseek-flash';
+  const contrastWindow = contrastKey === 'deepseek-flash-peak' ? 'peak' : 'off_peak';
+  if (!(curIsDeepSeek && curWindow === contrastWindow)) {
+    const w = windowRow(contrastKey, contrastWindow);
+    const route = comparisonRoute(contrastKey);
+    if (w && route) {
+      add({
+        key: 'deepseek_contrast',
+        title: comparisonRouteTitle(route, state, contrastWindow),
+        label: routeByKey(contrastKey)?.label ?? 'DeepSeek V4.1 Flash',
+        sub: contrastWindow === 'peak' ? 'Same work in peak pricing windows.' : 'Same work in off-peak pricing windows.',
+        total: w.total,
+        range: w.range,
+        evidence: 'ESTIMATE',
+        routeKey: contrastKey,
+        route,
       });
     }
   }
 
-  // Cheapest other flash route with Adequate / Well suited for the dominant workload.
-  const cats = dominantWorkloadCategories(result, 1);
-  const topCat = cats[0]?.workloadId ?? 'C08';
-  const flashRoute = DATASET.curatedRoutes.find((r) => r.routeKey === 'gpt-6-luna');
-  if (flashRoute && flashRoute.routeKey !== state.route.routeKey) {
-    const optionId = suitabilityOptionForRoute(flashRoute);
-    const cell = optionId ? DATASET.suitability.matrix[optionId]?.[topCat] : null;
-    if (cell && ['Adequate', 'Well suited'].includes(cell.suitability)) {
-      const candidate = { ...state, route: { provider: flashRoute.provider, model: flashRoute.model, regime: flashRoute.regime, routeKey: flashRoute.routeKey } };
-      const computed = computeResults(candidate);
+  /* 3 · DeepSeek mixed-hours window (power workloads only) */
+  if (powerEnabled(state) && curIsDeepSeek && curWindow !== 'mixed_uniform') {
+    try {
+      const computed = computeResults({ ...state, power: { ...state.power, priceWindow: 'mixed_uniform', enabled: true } });
+      const route = { ...comparisonRoute('deepseek-flash'), routeKey: 'deepseek-flash-mixed' };
       if (computed.ok) {
-        cards.push({
-          key: 'gpt-6-luna',
-          title: `${flashRoute.label} · API`,
-          sub: 'Routine work may fit; complex autonomous tasks need testing.',
+        add({
+          key: 'deepseek_mixed',
+          title: 'DeepSeek V4.1 Flash · mixed hours',
+          label: 'DeepSeek V4.1 Flash',
+          sub: 'Work spread evenly across peak and off-peak hours all week.',
           total: computed.result.cost_usd.total_monthly_expected,
           range: computed.result.range_usd,
-          label: 'HYPOTHETICAL · same token usage',
-          rows: oneDimensionLines(state, computed.result),
+          evidence: 'ESTIMATE',
+          routeKey: 'deepseek-flash-mixed',
+          route,
         });
       }
+    } catch {
+      /* mixed-hours row omitted when it cannot be priced */
     }
   }
 
-  // Plan + API for autonomous work.
-  const planId = state.subscription.planId ?? 'openai-pro-plan';
-  const plan = planById(planId);
-  if (plan) {
-    const candidate = { ...state, subscription: { ...state.subscription, enabled: true, planId, alreadyPaid: true } };
-    const computed = computeResults(candidate);
-    if (computed.ok) {
-      cards.push({
-        key: 'plan',
-        title: `${planLabel(plan)} + ${routeLabel(state.route)}`,
-        sub: 'If plan covers conversations; autonomous work remains on API.',
-        total: computed.result.cost_usd.total_monthly_expected,
-        range: computed.result.range_usd,
-        label: 'Conditional estimate · plan allowance unverified',
-        rows: oneDimensionLines(candidate, computed.result),
+  /* 4–5 · cheapest non-DeepSeek reference and the premium reference */
+  for (const key of ['gpt-6-luna', 'gpt-6-2-sol']) {
+    if (curRoute.routeKey === key) continue;
+    const rp = repriced(key);
+    const route = comparisonRoute(key);
+    if (!rp || !route) continue;
+    add({
+      key,
+      title: comparisonRouteTitle(route, state),
+      label: routeByKey(key)?.label ?? key,
+      sub: '',
+      total: rp.total,
+      range: rp.range,
+      evidence: 'HYPOTHETICAL',
+      routeKey: key,
+      route,
+    });
+  }
+
+  /* 6 · subscription-plus-API, or the same setup without the plan */
+  if (state.subscription?.enabled) {
+    try {
+      const apiOnly = computeResults({ ...state, subscription: { ...state.subscription, enabled: false } });
+      if (apiOnly.ok && Math.abs(apiOnly.result.cost_usd.total_monthly_expected - currentTotal) >= 1) {
+        add({
+          key: 'api_only',
+          title: 'Same setup without your plan',
+          label: 'Same setup without your plan',
+          sub: 'API-only pricing for the same work.',
+          total: apiOnly.result.cost_usd.total_monthly_expected,
+          range: apiOnly.result.range_usd,
+          evidence: 'ESTIMATE',
+          routeKey: null,
+          route: null,
+        });
+      }
+    } catch {
+      /* api-only row omitted when it cannot be priced */
+    }
+  } else {
+    try {
+      const plusPlanId = state.subscription?.planId ?? 'openai-plus-plan';
+      const plusPlan = planById(plusPlanId);
+      const price = Number(plusPlan?.monthlyPriceUsd ?? 0);
+      const plus = computeResults({
+        ...state,
+        subscription: { ...state.subscription, enabled: true, planId: plusPlanId, alreadyPaid: true },
+      });
+      const interactive = plus.ok ? Number(plus.result.cost_usd.interactive_api_equivalent ?? 0) : 0;
+      if (plus.ok && plusPlan && interactive >= price) {
+        add({
+          key: 'subscription',
+          title: `${planLabel(plusPlan)} + ${routeLabel(curRoute)}`,
+          label: `${planLabel(plusPlan)} + ${routeLabel(curRoute)}`,
+          sub: 'If your plan covers conversation work; autonomous work stays on the API.',
+          total: plus.result.cost_usd.total_monthly_expected,
+          range: plus.result.range_usd,
+          evidence: 'CONDITIONAL',
+          routeKey: null,
+          route: null,
+        });
+      }
+    } catch {
+      /* plan row omitted when it cannot be priced */
+    }
+  }
+
+  /* 7 · mid reference only when the list is still short */
+  if (visible().length < 6 && curRoute.routeKey !== 'glm-5-3-flash') {
+    const rp = repriced('glm-5-3-flash');
+    const route = comparisonRoute('glm-5-3-flash');
+    if (rp && route) {
+      add({
+        key: 'glm-5-3-flash',
+        title: comparisonRouteTitle(route, state),
+        label: routeByKey('glm-5-3-flash')?.label ?? 'GLM-5.3 Flash',
+        sub: '',
+        total: rp.total,
+        range: rp.range,
+        evidence: 'HYPOTHETICAL',
+        routeKey: 'glm-5-3-flash',
+        route,
       });
     }
   }
 
-  // Premium repricing on the identical workload.
-  try {
-    const comparison = compareModelRoutes(computeResults(state).config, [{ provider: 'openai', model: 'gpt-6.2-sol', regime: 'standard' }], DATASET);
-    const row = comparison.rows[0];
-    if (row) {
-      cards.push({
-        key: 'premium',
-        title: 'GPT-6.2 Sol · API',
-        sub: 'Hypothetical constant-token repricing; not a performance comparison.',
-        total: row.result.cost_usd.total_monthly_expected,
-        range: row.result.range_usd,
-        label: 'HYPOTHETICAL · same token usage',
-        rows: oneDimensionLines(state, row.result),
-      });
+  /* All-route totals (used for the details table and to fill the last row) */
+  const totalsByKey = {};
+  const rangesByKey = {};
+  for (const curated of DATASET.curatedRoutes) {
+    if (curated.routeKey === curRoute.routeKey) {
+      totalsByKey[curated.routeKey] = currentTotal;
+      rangesByKey[curated.routeKey] = result.range_usd;
+    } else if (curated.provider === 'deepseek') {
+      const win = curated.regime === 'peak' ? 'peak' : 'off_peak';
+      const w = windowRow(curated.routeKey, win);
+      totalsByKey[curated.routeKey] = w?.total ?? null;
+      rangesByKey[curated.routeKey] = w?.range ?? null;
+    } else if (curated.provider === 'local') {
+      try {
+        const computed = computeResults({ ...state, route: comparisonRoute(curated.routeKey) });
+        totalsByKey[curated.routeKey] = computed.ok ? computed.result.cost_usd.total_monthly_expected : null;
+        rangesByKey[curated.routeKey] = computed.ok ? computed.result.range_usd : null;
+      } catch {
+        totalsByKey[curated.routeKey] = null;
+        rangesByKey[curated.routeKey] = null;
+      }
+    } else {
+      const rp = repriced(curated.routeKey);
+      totalsByKey[curated.routeKey] = rp?.total ?? null;
+      rangesByKey[curated.routeKey] = rp?.range ?? null;
     }
-  } catch {
-    /* omitted when unpriced */
   }
-  return cards;
-}
 
-function oneDimensionLines(state, result) {
-  const cards = dimensionCards(state, result);
-  return [
-    ['Cost', cards.find((c) => c.key === 'cost')?.verdict ?? ''],
-    ['Capacity', cards.find((c) => c.key === 'capacity')?.verdict ?? ''],
-    ['Capability', cards.find((c) => c.key === 'capability')?.verdict ?? ''],
-    ['Infrastructure', cards.find((c) => c.key === 'infrastructure')?.verdict ?? ''],
-  ];
-}
+  /* 8 · fill up to six rows with the cheapest remaining curated routes */
+  const presentKeys = () => new Set(candidates.map((r) => r.routeKey).filter(Boolean));
+  const fillList = () =>
+    DATASET.curatedRoutes
+      .filter((r) => r.provider !== 'local' && r.routeKey !== curRoute.routeKey)
+      .filter((r) => totalsByKey[r.routeKey] != null)
+      .sort((a, b) => totalsByKey[a.routeKey] - totalsByKey[b.routeKey]);
+  let guard = 0;
+  while (visible().length < 6 && guard < 12) {
+    guard += 1;
+    const takenKeys = presentKeys();
+    const usedCents = new Set(visible().map((r) => comparisonCents(r.total)));
+    const next = fillList().find(
+      (r) => !takenKeys.has(r.routeKey) && !usedCents.has(comparisonCents(totalsByKey[r.routeKey])),
+    );
+    if (!next) break;
+    const route = comparisonRoute(next.routeKey);
+    if (!route) break;
+    const isDeepSeekFill = next.provider === 'deepseek';
+    const fillWindow = isDeepSeekFill ? (next.regime === 'peak' ? 'peak' : 'off_peak') : null;
+    add({
+      key: next.routeKey,
+      title: comparisonRouteTitle(route, state, fillWindow),
+      label: next.label,
+      sub: '',
+      total: totalsByKey[next.routeKey],
+      range: rangesByKey[next.routeKey],
+      evidence: isDeepSeekFill ? 'ESTIMATE' : 'HYPOTHETICAL',
+      routeKey: next.routeKey,
+      route,
+    });
+  }
 
-/** Heading + deck for the compare section (V2 configurations / V3 model routes). */
-export function compareIntro(state, result) {
-  if (!result) return { heading: 'Compare configurations', deck: '' };
-  if (powerEnabled(state)) {
-    const host = hostingShortLabel(result.hosting_detail?.hosting_id ?? resolvedHostingId(state));
+  /* 9 · dedupe footnotes (hidden candidates + curated routes not on the list) */
+  const candidateKeys = new Set(candidates.map((r) => r.routeKey).filter(Boolean));
+  for (const row of visible()) {
+    const cents = comparisonCents(row.total);
+    const labels = row.dupes.map((d) => d.label);
+    for (const curated of DATASET.curatedRoutes) {
+      if (curated.provider === 'local') continue;
+      if (candidateKeys.has(curated.routeKey)) continue;
+      if (totalsByKey[curated.routeKey] == null) continue;
+      if (comparisonCents(totalsByKey[curated.routeKey]) === cents) labels.push(curated.label);
+    }
+    row.footnote = comparisonFootnote(labels);
+  }
+
+  /* 10 · drop rows that say nothing (same total as the current route) */
+  const kept = visible().filter((row) => {
+    if (row.current) return true;
+    if (comparisonCents(row.total) === currentCents) return false;
+    return true;
+  });
+
+  /* 11 · delta labels against the current selection; 12 · sort ascending, cap at six */
+  const rows = kept
+    .map((row) => ({
+      ...row,
+      delta: row.current ? '' : comparisonDelta(row.total, currentTotal),
+      display: formatUsdWhole(row.total),
+    }))
+    .sort((a, b) => a.total - b.total)
+    .slice(0, 6);
+
+  /* All-routes details table */
+  const all = DATASET.curatedRoutes.map((curated) => {
+    const route = comparisonRoute(curated.routeKey);
+    const isDeepSeek = curated.provider === 'deepseek';
+    const win = isDeepSeek ? (curated.regime === 'peak' ? 'peak' : 'off_peak') : null;
     return {
-      heading: 'Compare model routes',
-      deck: `${harnessLabel(state.harness)} · ${profileLabel(state.profile)} · same workload and ${host.toLowerCase()}. Costs include estimated electricity.`,
+      key: curated.routeKey,
+      title: comparisonRouteTitle(route, state, win),
+      total: totalsByKey[curated.routeKey],
+      range: rangesByKey[curated.routeKey],
+      evidence: isDeepSeek || curated.provider === 'local' ? 'ESTIMATE' : 'HYPOTHETICAL',
+      note: curated.subLine,
+      current: curated.routeKey === curRoute.routeKey,
+      local: curated.provider === 'local',
     };
+  });
+  for (const extra of candidates.filter((r) => r.key === 'subscription' || r.key === 'api_only')) {
+    all.push({
+      key: extra.key,
+      title: extra.title,
+      total: extra.total,
+      range: extra.range ?? null,
+      evidence: extra.evidence,
+      note: extra.sub,
+      current: false,
+      local: false,
+    });
   }
+
+  return { rows, all };
+}
+
+function comparisonBarRowHTML(row, maxTotal) {
+  const pct = maxTotal > 0 ? Math.max(0, Math.min(100, (row.total / maxTotal) * 100)) : 0;
+  const tags = [
+    row.current ? '<span class="hc-cmp-tag hc-cmp-tag-you">Your selection</span>' : '',
+    `<span class="hc-cmp-tag hc-cmp-tag-ev">${esc(row.evidence)}</span>`,
+  ]
+    .filter(Boolean)
+    .join('');
+  const meta = [row.sub, row.footnote].filter(Boolean).join(' ');
+  return `<li class="hc-cmp-bar-row${row.current ? ' is-current' : ''}" data-hc-cmp-row data-hc-cmp-key="${esc(row.key)}" data-hc-cmp-total="${esc(Number(row.total).toFixed(2))}" data-hc-cmp-evidence="${esc(row.evidence)}" data-hc-cmp-delta="${esc(row.delta)}">
+  <div class="hc-cmp-bar-head">
+    <p class="hc-cmp-bar-name"><span class="hc-cmp-bar-title">${esc(row.title)}</span>${tags}</p>
+    <p class="hc-cmp-bar-amount">${esc(row.display)}</p>
+  </div>
+  <div class="hc-cmp-bar-track" aria-hidden="true"><span class="hc-cmp-bar-fill" style="width:${pct.toFixed(1)}%"></span></div>
+  ${meta || row.delta ? `<div class="hc-cmp-bar-meta"><span class="hc-cmp-bar-sub">${esc(meta)}</span><span class="hc-cmp-bar-delta">${esc(row.delta)}</span></div>` : ''}
+</li>`;
+}
+
+function comparisonTableHTML(all) {
+  const body = all
+    .map((row) => {
+      const cost = row.total == null ? '—' : formatUsd(row.total);
+      const range = row.range ? formatUsdRange(row.range.low, row.range.high) : '—';
+      return `<tr data-hc-cmp-all-row data-hc-cmp-key="${esc(row.key)}"${row.current ? ' class="is-current"' : ''}>
+  <th scope="row" data-label="Route">${esc(row.title)}</th>
+  <td data-label="Estimated monthly cost">${esc(cost)}</td>
+  <td data-label="Range">${esc(range)}</td>
+  <td data-label="Evidence">${esc(row.evidence)}</td>
+  <td data-label="Note">${esc(row.note ?? '')}</td>
+</tr>`;
+    })
+    .join('\n');
+  return `<div class="hc-cmp-table-wrap">
+<table class="hc-cmp-table">
+  <caption class="hc-sr">Every supported route priced on the same tokens, with its estimated range and evidence label</caption>
+  <thead><tr><th scope="col">Route</th><th scope="col">Estimated monthly cost</th><th scope="col">Range</th><th scope="col">Evidence</th><th scope="col">Note</th></tr></thead>
+  <tbody>
+${body}
+  </tbody>
+</table>
+</div>
+<p class="hc-caption">${esc(COMPARE_EVIDENCE_NOTE)}</p>
+<p class="hc-caption">${esc(COMPARE_LOCAL_NOTE)}</p>`;
+}
+
+/** Heading + deck for the comparison centerpiece (CD-5.1 / CD-5.2). */
+export function compareIntro(state, result) {
+  const heading = 'What the same work costs on other models';
+  if (!result) return { heading, deck: '' };
+  const host = hostingShortLabel(result.hosting_detail?.hosting_id ?? resolvedHostingId(state));
+  const sameHost = host === 'Existing computer' ? 'same computer' : 'same host';
   return {
-    heading: 'Compare configurations',
-    deck: `Your ${profileLabel(state.profile).toLowerCase()}, with typical usage and the same computer. Only the way you pay for the model changes.`,
+    heading,
+    deck: `Same workload, ${sameHost}, same tokens — priced at each model's list rates.`,
   };
 }
 
+/** The provider comparison centerpiece: bar table, qualification, details. */
 export function compareHTML(state, result) {
   if (!result) return '';
-  const cards = compareCards(state, result);
-  if (!cards.length) return '';
+  let data;
+  try {
+    data = comparisonRows(state, result);
+  } catch {
+    return `<p class="hc-caption">We can’t price another model for this setup yet.</p>`;
+  }
+  const rows = data.rows ?? [];
+  if (!rows.length) return `<p class="hc-caption">We can’t price another model for this setup yet.</p>`;
+  const maxTotal = Math.max(...rows.map((r) => r.total), 1e-9);
   const powerOn = powerEnabled(state);
-  const body = cards
-    .map((card) =>
-      compareRowHTML(
-        card.title,
-        card.sub,
-        card.total,
-        card.range,
-        card.label,
-        card.rows,
-        card.current === true,
-      ),
-    )
-    .join('\n');
-  return `<div class="hc-cmp-grid" data-hc-compare-grid>
-${body}
-</div>
-${cards.length === 1 ? '<p class="hc-caption">We only have one priced route for this setup.</p>' : ''}
+  return `<div class="hc-cmp" data-hc-cmp>
+<p class="hc-cmp-axis">Estimated monthly cost</p>
+<ol class="hc-cmp-bars">
+${rows.map((row) => comparisonBarRowHTML(row, maxTotal)).join('\n')}
+</ol>
+${rows.length === 1 ? '<p class="hc-caption">We only have one priced route for this setup.</p>' : ''}
+<p class="hc-cmp-qual" data-hc-cmp-qual>${esc(COMPARE_QUALIFICATION)}</p>
+<details class="hc-cmp-details" data-hc-cmp-details>
+  <summary>All routes and the numbers behind them ›</summary>
+  ${comparisonTableHTML(data.all ?? [])}
+</details>
+<details class="hc-cmp-details" data-hc-cmp-dims>
+  <summary>Capacity, capability and infrastructure for your selection ›</summary>
+  <h3 class="hc-h3" id="hc-fit-heading">Is this setup a good fit?</h3>
+  ${dimensionCardsHTML(state, result)}
+</details>
 <p class="hc-callout hc-callout-purple">${
     powerOn
       ? 'For long autonomous work, rate limits and completion quality matter as much as price. An inexpensive attempt that fails can cost more than a successful premium attempt.'
       : 'Price isn’t the whole story. A stronger model may finish complex work with fewer attempts. The best route depends on the task.'
   }</p>
-<p class="hc-caption">Estimates use dated list prices; actual token usage may differ. Premium comparison excludes additional cache-write fees. No row is marked “best”. Checked ${esc(formatDateLabel(provenanceInfo().pricingVerifiedAt))}.</p>`;
+<p class="hc-caption">Estimates use dated list prices; actual token usage may differ. Premium comparison excludes additional cache-write fees. No row is marked “best”. Checked ${esc(formatDateLabel(provenanceInfo().pricingVerifiedAt))}.</p>
+</div>`;
 }
+
+/** Spec name for the comparison builder (REDESIGN-SPEC §11.1). */
+export const comparisonHTML = compareHTML;
 
 /* ---- FAQ (shared verbatim with FAQPage JSON-LD) ------------------------- */
 
@@ -4228,8 +4469,6 @@ ${costLinesHTML(state, result)}
 </div>
 ${warningsHTML(state, result)}
 ${usageBoxHTML(state, result)}
-<h3 class="hc-h3" id="hc-fit-heading">Is this setup a good fit?</h3>
-${dimensionCardsHTML(state, result)}
 ${provenanceHTML()}`;
 }
 

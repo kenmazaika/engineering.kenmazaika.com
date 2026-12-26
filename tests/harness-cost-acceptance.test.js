@@ -39,8 +39,9 @@ import {
 import {
   assumptionsTableHTML,
   breakdownHTML,
-  compareCards,
   compareHTML,
+  compareIntro,
+  comparisonRows,
   computeResults,
   costLinesHTML,
   decodeState,
@@ -749,44 +750,48 @@ describe('§21 — model comparisons hold the workload constant', () => {
     assert.equal(cmp.rows[2].hypothetical, true);
   });
 
-  it('V2 compare cards reprice the same configuration (no card changes the workload)', () => {
+  it('V2 comparison rows reprice the same configuration (no row changes the workload)', () => {
     const state = decodeState('?p=personal_assistant');
     const result = computeResults(state).result;
-    const cards = compareCards(state, result);
-    assert.ok(cards.length >= 3);
-    const current = cards.find((card) => card.current === true);
+    const { rows } = comparisonRows(state, result);
+    assert.ok(rows.length >= 3);
+    const current = rows.find((row) => row.current === true);
     assert.ok(current, 'exactly one current row is marked');
     near(current.total, 6.68, TOL);
-    assert.equal(cards.filter((card) => card.current === true).length, 1, 'only one current row');
+    assert.equal(rows.filter((row) => row.current === true).length, 1, 'only one current row');
     // Conditional plan row = same workload + plan; hypothetical premium row = same tokens.
-    const planRow = cards.find((card) => card.label.includes('Conditional'));
+    const planRow = rows.find((row) => row.evidence === 'CONDITIONAL');
     near(planRow.total, 23.42, 0.02);
-    const premium = cards.filter((card) => card.label.startsWith('HYPOTHETICAL'));
-    assert.ok(premium.length >= 1);
-    for (const card of premium) near(card.total, 91.09, TOL);
+    const sol = rows.find((row) => row.key === 'gpt-6-2-sol');
+    assert.equal(sol.evidence, 'HYPOTHETICAL');
+    near(sol.total, 91.09, TOL);
     // No ranking language on any row; the caption explicitly disclaims ranking.
-    for (const card of cards) {
-      assert.ok(!/best|winner|recommended/i.test(`${card.title} ${card.label} ${card.sub}`), `${card.title}: no ranking label`);
+    for (const row of rows) {
+      assert.ok(!/best|winner|recommended/i.test(`${row.title} ${row.delta} ${row.sub}`), `${row.title}: no ranking label`);
     }
     const html = compareHTML(state, result);
     assert.match(html, /No row is marked “best”/);
   });
 
-  it('V3 compare cards keep the same workload and host across routes', () => {
+  it('V3 comparison rows keep the same workload and host across routes', () => {
     const state = decodeState('?p=power_user');
     const result = computeResults(state).result;
-    const cards = compareCards(state, result);
-    assert.equal(cards.length, 4);
-    near(cards[0].total, 62.09, TOL); // current
-    near(cards[1].total, 74.6, TOL); // mixed
-    near(cards[2].total, 144.79, TOL); // plan + API
-    near(cards[3].total, 1262.83, TOL); // premium hypothetical
-    for (const card of cards) {
-      assert.ok(card.range.low <= card.total + 1e-9 && card.total <= card.range.high + 1e-9, `${card.title}: range brackets the total`);
-      assert.ok(!/best|winner/i.test(card.label), 'no ranking label');
+    const { rows } = comparisonRows(state, result);
+    assert.equal(rows.length, 6);
+    const current = rows.find((row) => row.current === true);
+    near(current.total, 62.09, TOL);
+    const mixed = rows.find((row) => row.key === 'deepseek_mixed');
+    near(mixed.total, 74.6, TOL);
+    const plan = rows.find((row) => row.key === 'subscription');
+    near(plan.total, 64.79, TOL);
+    const sol = rows.find((row) => row.key === 'gpt-6-2-sol');
+    near(sol.total, 1262.83, TOL);
+    for (const row of rows) {
+      assert.ok(row.range.low <= row.total + 1e-9 && row.total <= row.range.high + 1e-9, `${row.title}: range brackets the total`);
+      assert.ok(!/best|winner/i.test(`${row.delta} ${row.sub}`), 'no ranking label');
     }
     const html = compareHTML(state, result);
-    assert.match(html, /same workload/);
+    assert.match(compareIntro(state, result).deck, /^Same workload, same computer, same tokens/);
     assert.match(html, /No row is marked “best”/);
   });
 
@@ -917,10 +922,10 @@ describe('§21 — changing an input recomputes every dependent result', () => {
         // Range, breakdown, summary sentence and compare rows all move with the total.
         assert.notEqual(result.range_usd.low, baseline.range_usd.low, `${name}: range low follows`);
         assert.notEqual(result.range_usd.high, baseline.range_usd.high, `${name}: range high follows`);
-        const cards = compareCards(state, result);
-        const current = cards.find((card) => card.current === true);
-        assert.ok(current, `${name}: a compare row marks the current setup`);
-        near(current.total, expected, 0.02, `${name}: compare row reflects the change`);
+        const { rows } = comparisonRows(state, result);
+        const current = rows.find((row) => row.current === true);
+        assert.ok(current, `${name}: a comparison row marks the current setup`);
+        near(current.total, expected, 0.02, `${name}: comparison row reflects the change`);
         const baselineState = decodeState('?p=personal_assistant');
         assert.notEqual(
           headlineHTML(state, result),
