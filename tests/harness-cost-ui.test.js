@@ -804,8 +804,9 @@ describe('M06 · comparisons, what-ifs, dimension cards, grouped breakdown', () 
 		const power = computeResults(decodeState('?p=power_user'));
 		const items = whatIfs(power.state, power.result);
 		assert.deepEqual(items.map((i) => i.key), ['double_autonomous', 'all_offpeak_continuous']);
-		assert.match(items[0].text, /from \$60 to about \$93/);
-		assert.match(items[1].text, /uniform weekly pricing assumption/);
+		// A06: every card quotes the total monthly estimate on both sides (CD-4.17).
+		assert.equal(items[0].text, 'Double just your autonomous workload: $62 → $95 a month (same prices, twice the autonomous work).');
+		assert.match(items[1].text, /If workers ran through peak and off-peak all week: \$62 → \$75 a month \(uniform weekly pricing assumption, same tokens held constant\)\./);
 
 		// Applying the preview reaches exactly the quoted number, including when
 		// the queue control is what drives W09.
@@ -827,7 +828,7 @@ describe('M06 · comparisons, what-ifs, dimension cards, grouped breakdown', () 
 
 		const vps = computeResults(decodeState('?hst=CFG-04'));
 		const host = whatIfs(vps.state, vps.result).find((i) => i.key === 'cheaper_host');
-		assert.match(host.text, /Move from Cloud VPS · standard/);
+		assert.equal(host.text, 'Move to the computer you already have: $29 → $7 a month (same tokens held constant).');
 		assert.match(whatIfHTML(power.state, power.result), /data-hc-whatif-apply/);
 	});
 

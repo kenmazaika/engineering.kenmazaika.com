@@ -2425,6 +2425,63 @@
   line-height: 1.45;
 }
 
+/* — Recommendations and what-if blocks (A06) — */
+
+.hc-sub-heading {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--hc-muted);
+}
+
+.hc-takeaways {
+  margin-top: 1rem;
+}
+
+.hc-takeaways-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.hc-takeaway::marker {
+  color: var(--hc-accent);
+}
+
+.hc-takeaways + div > .hc-sub-heading,
+.hc-results-aside [data-hc-whatif-block]:not(:empty) {
+  margin-top: 1rem;
+}
+
+.hc-results-aside .hc-whatifs {
+  margin-top: 0;
+}
+
+.hc-detail-assump {
+  margin: 0.6rem 0 0;
+}
+
+/* Measured spending card in the real-world usage examples (CD-7.4–7.6). */
+
+.hc-measured-card {
+  margin: 1.1rem 0;
+  padding: 0.6rem 0.9rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--hc-accent);
+  border-radius: 8px;
+  background: var(--color-bg-secondary);
+}
+
+.hc-measured-card .hc-eyebrow {
+  margin: 0;
+}
+
 .hc-extra {
   font-weight: 600;
 }

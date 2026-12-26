@@ -28,6 +28,7 @@ import {
 	encodeState,
 	headlineHTML,
 	breakdownHTML,
+	measuredCardHTML,
 	planLabel,
 	planRowsHTML,
 	planOptionsHTML,
@@ -419,7 +420,12 @@ describe('M10 minors — plan labels, holiday note, restore notice, copy spacing
 		assert.match(PAGE_SOURCE, /We restored your last setup from this browser\./);
 	});
 
-	it('m2: the editorial copy keeps a space between "about" and $48.72', () => {
-		assert.match(PAGE_SOURCE, /for 15\.1B tokens — about\{' '\}\s*\n\s*<strong>\$48\.72\/month<\/strong>/);
+	it('m2: the measured spending copy keeps its spacing (A06: measured card carries the 90-day figures)', () => {
+		// A06 replaced the old measured paragraph with the CD-7.7 copy and the
+		// CD-7.4–7.6 measured card, so the spacing check now guards the card.
+		const card = measuredCardHTML();
+		assert.match(card, /for 15\.1B tokens — about \$49\/month on average, and about \$131\/month at the December 2026 run rate/);
+		assert.match(PAGE_SOURCE, /<div set:html=\{measuredCardHTML\(\)\} \/>/);
+		assert.match(PAGE_SOURCE, /That range, \$49 to \$131 a month, is the honest shape of “what it costs”/);
 	});
 });

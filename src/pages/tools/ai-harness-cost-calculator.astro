@@ -29,6 +29,7 @@ import {
 	faqHTML,
 	formatDateLabel,
 	formatUsd,
+	formatUsdExact,
 	formatUsdWhole,
 	hostingCardsHTML,
 	hostingCustomNote,
@@ -38,6 +39,7 @@ import {
 	HOSTING_ORDER_PRIMARY,
 	includedHTML,
 	intensityHTML,
+	measuredCardHTML,
 	measuredSpending,
 	modelChipsHTML,
 	planOptionsHTML,
@@ -59,8 +61,10 @@ import {
 	routeSummaryText,
 	scheduledCostLine,
 	supportingPanelHTML,
+	takeawaysHTML,
 	usageTilesHTML,
 	v3WorkHTML,
+	whatIfBlockHTML,
 	windowPanelHTML,
 	BACKGROUND_DISPLAY,
 } from '../../lib/harness-cost-ui.js';
@@ -262,6 +266,8 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 								<div class="hc-live" data-hc-live aria-live="polite" aria-atomic="true" set:html={resultsLiveHTML(state, result)}></div>
 								<div class="hc-included" data-hc-included set:html={includedHTML(state, result)}></div>
 								<p class="hc-driver" data-hc-driver>{costDriverSentence(result)}</p>
+								<div class="hc-takeaways" data-hc-takeaways set:html={takeawaysHTML(state, result)}></div>
+								<div data-hc-whatif-block set:html={whatIfBlockHTML(state, result)}></div>
 								<p class="hc-result-links">
 									<button type="button" class="hc-linkbtn" data-hc-copy disabled>Copy scenario link</button>
 									<span class="hc-copy-status" data-hc-copy-status role="status" aria-live="polite"></span>
@@ -519,32 +525,7 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 						</div>
 					</details>
 
-					<!-- ── Limits & limitations ─────────────────────────────────── -->
-					<section class="hc-section hc-limits" id="limitations" aria-labelledby="hc-limits-heading">
-						<h2 class="hc-h2" id="hc-limits-heading">Limits and what this estimate leaves out</h2>
-						<p class="hc-range-explain">
-							Low and high are how much a month can vary for this kind of work (25th–90th percentile of real runs), not
-							a confidence interval. Your frequency is the biggest uncertainty: a month can land outside this band.
-						</p>
-						<details class="hc-notmodelled">
-							<summary>Not modelled</summary>
-							<ul>
-								<li>Taxes.</li>
-								<li>Cache writes where the provider charges them (quoted figures are a lower bound there).</li>
-								<li>Long-context price cliffs unless your selected category crosses one.</li>
-								<li>Setup time and your own maintenance.</li>
-								<li>Quality differences beyond the capability verdict.</li>
-								<li>Provider price changes after the check date ({formatDateLabel(prov.pricingVerifiedAt)}).</li>
-								<li>Long-horizon sprints are priced from 4 observed sprints (low confidence).</li>
-							</ul>
-						</details>
-						<p class="hc-caption">
-							Every figure on this page is an ESTIMATE at dated list prices unless it is labelled MEASURED (from real
-							usage, invoices or ledgers) or HYPOTHETICAL (the same tokens priced at another model). None of it is a bill.
-						</p>
-					</section>
-
-					<!-- ── Editorial ────────────────────────────────────────────── -->
+					<!-- ── Real-world usage examples (A06) ─────────────────────── -->
 					<section class="hc-section hc-editorial" id="what-it-costs" aria-labelledby="hc-what-costs-heading">
 						<h2 class="hc-h2" id="hc-what-costs-heading">What it costs to run a harness</h2>
 						<p>
@@ -558,12 +539,11 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 							ESTIMATE at DeepSeek V4.1 Flash off-peak list prices · supporting services on free tiers · electricity
 							included at the profile's default host · not a bill.
 						</p>
+						<div set:html={measuredCardHTML()} />
 						<p>
-							Those numbers are small because the unit costs are small and the measured frequencies are modest. My own
-							combined Hermes + OpenClaw usage over 90 days was <strong>$146.16</strong> for 15.1B tokens — about{' '}
-							<strong>$48.72/month</strong> on average, with December 2026 running at roughly <strong>$131/month</strong>.
-							That range, $48 to $131, is the honest shape of “what it costs”: the same person, the same harness, a
-							different month.
+							That range, $49 to $131 a month, is the honest shape of “what it costs”: the same person, the same harness,
+							a different month. Both figures are model spending only — reconstructed from my local ledgers at list
+							prices, excluding subscriptions, hosting and other extras — so they are not a complete operating cost.
 						</p>
 						<p class="hc-source">
 							Source: R04/R14 measured ledgers (Ken, Sep–Dec 2026) · R14-bundle-1.0.0, as of{' '}
@@ -597,8 +577,8 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 						<p>
 							An agent that is online all day is not an agent that is working all day. Runtime only turns into money
 							when the harness is actually churning through tasks: a queue with another card ready, a project board,
-							or a sprint that runs overnight. That is why the default experience asks what your agent does, not how
-							long it is switched on.
+							or a sprint that runs overnight. That is why the default experience asks what your agent does with it, not
+							how long it is switched on.
 						</p>
 						<p>
 							My clearest measured example: a <strong>26-hour</strong> autonomous engineering sprint on Hermes — 42
@@ -697,6 +677,31 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 							own tasks before you route a long-running workflow to it.
 						</p>
 						<p class="hc-source">Source: R08/R09 capability matrix and Terminal-Bench 4.1 classes; five-class vocabulary (Well suited · Adequate · Suitable with limitations · Not recommended · Insufficient evidence).</p>
+					</section>
+
+					<!-- ── Limits & limitations (A06: demoted below the research sections) ── -->
+					<section class="hc-section hc-limits" id="limitations" aria-labelledby="hc-limits-heading">
+						<h2 class="hc-h2" id="hc-limits-heading">Limits and what this estimate leaves out</h2>
+						<p class="hc-range-explain">
+							Low and high are how much a month can vary for this kind of work (25th–90th percentile of real runs), not
+							a confidence interval. Your frequency is the biggest uncertainty: a month can land outside this band.
+						</p>
+						<details class="hc-notmodelled">
+							<summary>Not modelled</summary>
+							<ul>
+								<li>Taxes.</li>
+								<li>Cache writes where the provider charges them (quoted figures are a lower bound there).</li>
+								<li>Long-context price cliffs unless your selected category crosses one.</li>
+								<li>Setup time and your own maintenance.</li>
+								<li>Quality differences beyond the capability verdict.</li>
+								<li>Provider price changes after the check date ({formatDateLabel(prov.pricingVerifiedAt)}).</li>
+								<li>Long-horizon sprints are priced from 4 observed sprints (low confidence).</li>
+							</ul>
+						</details>
+						<p class="hc-caption">
+							Every figure on this page is an ESTIMATE at dated list prices unless it is labelled MEASURED (from real
+							usage, invoices or ledgers) or HYPOTHETICAL (the same tokens priced at another model). None of it is a bill.
+						</p>
 					</section>
 
 					<section class="hc-section hc-editorial" id="reference" aria-labelledby="hc-reference-heading">
@@ -897,6 +902,8 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 		presetWorkloadUnits,
 		sprintWorkloadIdForSize,
 		applyWhatIfState,
+		takeawaysHTML,
+		whatIfBlockHTML,
 	} from '../../lib/harness-cost-ui.js';
 	import { HARNESS_COST_DATASET } from '../../lib/harness-cost-data.js';
 
@@ -916,6 +923,8 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			hostingCustom: q('[data-hc-hosting-custom]'),
 			included: q('[data-hc-included]'),
 			driver: q('[data-hc-driver]'),
+			takeaways: q('[data-hc-takeaways]'),
+			whatifBlock: q('[data-hc-whatif-block]'),
 			customizeStatus: q('[data-hc-customize-status]'),
 			groupValues: [...scope.querySelectorAll('[data-hc-group-value]')],
 			windows: q('[data-hc-windows]'),
@@ -996,6 +1005,8 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 			}
 			if (regions.included) setHTML(regions.included, includedHTML(state, result));
 			if (regions.driver) regions.driver.textContent = result ? costDriverSentence(result) : '';
+			if (regions.takeaways) setHTML(regions.takeaways, result ? takeawaysHTML(state, result) : '');
+			if (regions.whatifBlock) setHTML(regions.whatifBlock, result ? whatIfBlockHTML(state, result) : '');
 
 			const cStatus = customizeStatus(state, result);
 			if (regions.customizeStatus) regions.customizeStatus.textContent = cStatus.line;

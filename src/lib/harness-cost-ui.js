@@ -1992,19 +1992,14 @@ function costShareSentence(lines) {
   return parts.length ? `Share of the monthly total: ${parts.join(', ')}.` : 'No cost lines yet.';
 }
 
-export function usageBoxHTML(state, result) {
-  return `<div class="hc-usage">
-  <p class="hc-usage-title">Your typical usage</p>
-  <p class="hc-usage-text">${esc(usageSentence(result, state))}</p>
-  <p class="hc-usage-link"><a href="#activities" data-hc-open="activities">Edit usage ›</a></p>
-</div>`;
-}
+/* The redundant "typical usage" box was deleted in A06 (CD-8.10): the result
+ * panel carries the scenario context line, the takeaway block and the what-if
+ * cards instead, and per-activity frequencies live in "See the numbers" and
+ * in Customize my setup. */
 
 export function breakdownHTML(state, result) {
   if (!result) return '';
-  const whatIf = whatIfHTML(state, result);
-  const suffix = whatIf ? `\n<div class="hc-whatifs" data-hc-whatifs>${whatIf}</div>` : '';
-  if (powerEnabled(state)) return `${groupedBreakdownHTML(state, result)}${suffix}`;
+  if (powerEnabled(state)) return groupedBreakdownHTML(state, result);
   const c = result.cost_usd;
   const modelTotal = c.llm_api_expected || 0;
   const rows = (result.breakdown ?? [])
@@ -2047,7 +2042,7 @@ export function breakdownHTML(state, result) {
 <ol class="hc-brows">
 ${rowHTML}
 </ol>
-<p class="hc-caption">Shares and amounts rounded independently. Costs vary by request.</p>${suffix}`;
+<p class="hc-caption">Shares and amounts rounded independently. Costs vary by request.</p>`;
 }
 
 /** The "Show exact workload assumptions" table (PRODUCT-SPEC §5.5.3). */
@@ -2211,7 +2206,7 @@ export function subscriptionDetailsHTML(state, result) {
     <div class="hc-routing-value"><p><strong>${esc(routeLabel(state.route))}</strong></p><p class="hc-routing-alt">${esc(routeSubLabel(state.route))}</p></div>
   </div>
 </div>
-<p class="hc-caption">This scenario also routes simple web research to the API. Plans cover what you ask for interactively. Autonomous and background work usually stays on the API. We only treat a plan as covering your conversations — “included if covered”, not guaranteed.</p>
+<p class="hc-caption">This scenario also routes simple web research to the API.</p>
 ${creditsNote}
 ${payback}
 ${apiOnlyTotal ? `<p class="hc-usage-link"><a href="#compare" data-hc-open="compare">Compare with API-only setup ›</a> <span class="hc-caption">API-only estimate for the same setup: ${esc(apiOnlyTotal)}/month.</span></p>` : ''}`;
@@ -3160,40 +3155,59 @@ export function applyWhatIfState(state, spec) {
   return state;
 }
 
+function autonomousModelIsDeepSeekOffPeak(state) {
+  const am = state.power?.autonomousModel;
+  if (!am || !am.provider) return false;
+  return am.provider === 'deepseek' && am.model === 'deepseek-flash' && (am.regime ?? 'off_peak') === 'off_peak';
+}
+
+/**
+ * Engine-computed "ways to lower this bill" cards (CD-4.16–4.18, §7.4).
+ * Every card quotes the total monthly estimate on both sides, drops any card
+ * that would not change the total by at least $1, drops suggestions the state
+ * already satisfies, dedupes by candidate total (keeping the earlier key in the
+ * documented order) and returns at most two cards.
+ */
 export function whatIfs(state, result) {
   if (!result) return [];
-  const list = [];
-  const modelNow = result.cost_usd.llm_api_expected;
-  const totalNow = result.cost_usd.total_monthly_expected;
+  const candidates = [];
+  const totalNow = Number(result.cost_usd.total_monthly_expected || 0);
   const powerOn = powerEnabled(state);
-  const autoRows = (result.breakdown ?? []).filter((r) => ['W09', 'W10', 'W11'].includes(r.workload_id) && Number(r.units_per_month) > 0);
-  const add = (key, label, text, apply) => list.push({ key, label, text, apply });
+  const autoRows = (result.breakdown ?? []).filter((r) => AUTONOMOUS_WORKLOADS.includes(r.workload_id) && Number(r.units_per_month) > 0);
+  const add = (key, label, text, apply, candidateTotal) =>
+    candidates.push({ key, label, text, apply, total: Number(candidateTotal || 0) });
+  const totalPhrase = (candidateTotal) =>
+    `${formatUsdWhole(totalNow)} → ${formatUsdWhole(candidateTotal)} a month`;
 
   if (autoRows.length) {
     const doubledState = applyWhatIfState(state, { kind: 'double_autonomous' });
     const doubled = computeResults(doubledState);
     if (doubled.ok) {
+      const label = 'Double just your autonomous workload';
       add(
         'double_autonomous',
-        'Double just your autonomous workload',
-        `Double just your autonomous workload. The estimated model bill rises from ${formatUsd(modelNow)} to about ${formatUsd(doubled.result.cost_usd.llm_api_expected)}, before any changes to other work or timing.`,
+        label,
+        `${label}: ${totalPhrase(doubled.result.cost_usd.total_monthly_expected)} (same prices, twice the autonomous work).`,
         { kind: 'double_autonomous' },
+        doubled.result.cost_usd.total_monthly_expected,
       );
     }
   }
 
-  if (autoRows.length && (state.route.provider !== 'deepseek' || state.route.regime !== 'off_peak')) {
+  if (autoRows.length && (state.route.provider !== 'deepseek' || state.route.regime !== 'off_peak') && !autonomousModelIsDeepSeekOffPeak(state)) {
     const candidate = {
       ...state,
       power: { ...state.power, autonomousModel: { provider: 'deepseek', model: 'deepseek-flash', regime: 'off_peak', routeKey: 'deepseek-flash' }, enabled: true },
     };
     const computed = computeResults(candidate);
     if (computed.ok) {
+      const label = 'Run autonomous work on DeepSeek V4.1 Flash off-peak';
       add(
         'autonomous_offpeak',
-        'Run autonomous work on DeepSeek V4.1 Flash off-peak',
-        `Run autonomous work on DeepSeek V4.1 Flash off-peak: ${formatUsd(totalNow)} → ${formatUsd(computed.result.cost_usd.total_monthly_expected)} a month (same tokens held constant).`,
+        label,
+        `${label}: ${totalPhrase(computed.result.cost_usd.total_monthly_expected)} (same tokens held constant).`,
         { kind: 'autonomous_model', routeKey: 'deepseek-flash' },
+        computed.result.cost_usd.total_monthly_expected,
       );
     }
   }
@@ -3202,11 +3216,13 @@ export function whatIfs(state, result) {
     const candidate = { ...state, route: { provider: 'deepseek', model: 'deepseek-flash', regime: 'off_peak', routeKey: 'deepseek-flash' } };
     const computed = computeResults(candidate);
     if (computed.ok) {
+      const label = 'Move every job to DeepSeek off-peak hours';
       add(
         'all_offpeak',
-        'Move every job to DeepSeek off-peak hours',
-        `Move every job to DeepSeek off-peak hours: ${formatUsd(totalNow)} → ${formatUsd(computed.result.cost_usd.total_monthly_expected)} a month.`,
+        label,
+        `${label}: ${totalPhrase(computed.result.cost_usd.total_monthly_expected)} (same tokens held constant).`,
         { kind: 'route', routeKey: 'deepseek-flash' },
+        computed.result.cost_usd.total_monthly_expected,
       );
     }
   }
@@ -3216,11 +3232,13 @@ export function whatIfs(state, result) {
     const candidate = { ...state, hosting: { ...state.hosting, id: 'CFG-02', touched: true, ownershipOptIn: false } };
     const computed = computeResults(candidate);
     if (computed.ok) {
+      const label = 'Move to the computer you already have';
       add(
         'cheaper_host',
-        'Move to the computer you already have',
-        `Move from ${hostingLabel(hostId)} to the computer you already have: ${formatUsd(totalNow)} → ${formatUsd(computed.result.cost_usd.total_monthly_expected)} a month.`,
+        label,
+        `${label}: ${totalPhrase(computed.result.cost_usd.total_monthly_expected)} (same tokens held constant).`,
         { kind: 'hosting', id: 'CFG-02' },
+        computed.result.cost_usd.total_monthly_expected,
       );
     }
   }
@@ -3229,11 +3247,13 @@ export function whatIfs(state, result) {
     const candidate = { ...state, power: { ...state.power, priceWindow: 'mixed_uniform', enabled: true } };
     const computed = computeResults(candidate);
     if (computed.ok) {
+      const label = 'If workers ran through peak and off-peak all week';
       add(
         'all_offpeak_continuous',
-        'If workers ran through peak and off-peak all week',
-        `If your workers ran through peak and off-peak all week, this mix is about ${formatUsd(computed.result.cost_usd.total_monthly_expected)}/month including electricity (uniform weekly pricing assumption).`,
+        label,
+        `${label}: ${totalPhrase(computed.result.cost_usd.total_monthly_expected)} (uniform weekly pricing assumption, same tokens held constant).`,
         { kind: 'window', window: 'mixed_uniform' },
+        computed.result.cost_usd.total_monthly_expected,
       );
     }
   }
@@ -3242,20 +3262,33 @@ export function whatIfs(state, result) {
     const candidate = { ...state, route: { provider: 'deepseek', model: 'deepseek-flash', regime: 'off_peak', routeKey: 'deepseek-flash' } };
     const computed = computeResults(candidate);
     if (computed.ok) {
+      const label = 'Run the same work on DeepSeek V4.1 Flash off-peak';
       add(
         'cheaper_model',
-        'Run the same work on DeepSeek V4.1 Flash off-peak',
-        `Run the same work on DeepSeek V4.1 Flash off-peak: ${formatUsd(totalNow)} → ${formatUsd(computed.result.cost_usd.total_monthly_expected)} a month (same tokens held constant).`,
+        label,
+        `${label}: ${totalPhrase(computed.result.cost_usd.total_monthly_expected)} (same tokens held constant).`,
         { kind: 'route', routeKey: 'deepseek-flash' },
+        computed.result.cost_usd.total_monthly_expected,
       );
     }
   }
 
-  return list;
+  /* No-change guard (§7.4): a suggestion must move the total by at least $1. */
+  const meaningful = candidates.filter((item) => Math.abs(item.total - totalNow) >= 1);
+  /* Dedupe by candidate total to the cent, keeping the earlier key. */
+  const seen = new Set();
+  const unique = [];
+  for (const item of meaningful) {
+    const cents = comparisonCents(item.total);
+    if (seen.has(cents)) continue;
+    seen.add(cents);
+    unique.push({ key: item.key, label: item.label, text: item.text, apply: item.apply, total: item.total });
+  }
+  return unique.slice(0, 2);
 }
 
 export function whatIfHTML(state, result) {
-  const items = whatIfs(state, result).slice(0, 3);
+  const items = whatIfs(state, result);
   if (!items.length) return '';
   return items
     .map(
@@ -3265,6 +3298,16 @@ export function whatIfHTML(state, result) {
 </div>`,
     )
     .join('\n');
+}
+
+/** "Ways to lower this bill" block (CD-4.16) — empty when no card survives. */
+export function whatIfBlockHTML(state, result) {
+  const cards = whatIfHTML(state, result);
+  if (!cards) return '';
+  return `<h3 class="hc-sub-heading">Ways to lower this bill</h3>
+<div class="hc-whatifs" data-hc-whatifs>
+${cards}
+</div>`;
 }
 
 /* ---- Four dimension cards (COST · CAPACITY · CAPABILITY · INFRASTRUCTURE) */
@@ -4448,6 +4491,158 @@ export function costDriverSentence(result) {
   return `${phrasing.phrase} ${phrasing.verb} ${formatPct(driver.share)} of your estimated model bill.`;
 }
 
+/* -------------------------------------------------------------------------- */
+/* Recommendations (CD-4.30, REDESIGN-SPEC §7.2)                              */
+/* -------------------------------------------------------------------------- */
+
+const PREMIUM_ROUTE_KEYS = new Set(['gpt-6-2-sol', 'claude-sonnet-5-6', 'gemini-3-8-flash']);
+const PREMIUM_ROUTE_MODELS = new Set(['gpt-6.2-sol', 'claude-sonnet-5-6', 'gemini-3-8-flash']);
+const AUTONOMOUS_WORKLOADS = Object.freeze(['W09', 'W10', 'W11']);
+
+function routeIsPremium(route) {
+  if (!route) return false;
+  return PREMIUM_ROUTE_KEYS.has(route.routeKey ?? '') || PREMIUM_ROUTE_MODELS.has(String(route.model ?? '').toLowerCase());
+}
+
+/** Autonomous work's share of the estimated model bill (0–1). */
+function autonomousBillShare(result) {
+  const bill = Number(result?.cost_usd?.llm_api_expected || 0);
+  if (!(bill > 0)) return 0;
+  const amount = (result.breakdown ?? [])
+    .filter((r) => AUTONOMOUS_WORKLOADS.includes(r.workload_id))
+    .reduce((sum, r) => sum + (Number(r.subtotal_expected_usd) || 0), 0);
+  return amount / bill;
+}
+
+/**
+ * The same work repriced on another curated route (tokens held constant).
+ * Returns `{ total }` or null when the engine cannot price the route.
+ */
+function repricedRouteTotal(state, routeKey) {
+  const route = comparisonRoute(routeKey);
+  if (!route) return null;
+  try {
+    const base = computeResults(state);
+    if (!base.ok || !base.config) return null;
+    const cmp = compareModelRoutes(base.config, [{ provider: route.provider, model: route.model, regime: route.regime }], DATASET);
+    const row = cmp.rows[0];
+    if (!row) return null;
+    return { total: row.result.cost_usd.total_monthly_expected };
+  } catch {
+    return null;
+  }
+}
+
+/** The same state priced on DeepSeek V4.1 Flash off-peak. */
+function offPeakDeepSeekTotal(state) {
+  const route = comparisonRoute('deepseek-flash');
+  if (!route) return null;
+  try {
+    const computed = computeResults({ ...state, route, power: { ...state.power, priceWindow: 'off_peak' } });
+    if (!computed.ok) return null;
+    return { total: computed.result.cost_usd.total_monthly_expected };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * One or two contextually relevant takeaways (REDESIGN-SPEC §7.2). Every
+ * number comes from the current result or an engine repricing of the same
+ * tokens; nothing here makes a claim about model quality, plan coverage or
+ * reliability.
+ */
+export function recommendations(state, result) {
+  if (!state || !result) return [];
+  const out = [];
+  const push = (key, text) => {
+    if (out.length < 2) out.push({ key, text });
+  };
+  const c = result.cost_usd;
+  const total = Number(c.total_monthly_expected || 0);
+  const route = state.route ?? {};
+  const isDeepSeek = (route.provider ?? '') === 'deepseek';
+  const window = isDeepSeek ? deepseekWindowFor(state) : null;
+  const hostId = result.hosting_detail?.hosting_id ?? resolvedHostingId(state);
+  const share = autonomousBillShare(result);
+
+  /* 1 · premium route vs DeepSeek off-peak for the same tokens */
+  if (routeIsPremium(route)) {
+    const ds = repricedRouteTotal(state, 'deepseek-flash');
+    if (ds && ds.total > 0 && ds.total <= total * (2 / 3)) {
+      push(
+        'premium_route',
+        `You picked a premium model: about ${comparisonRatioText(total / ds.total)}× what the same work costs on DeepSeek V4.1 Flash off-peak.`,
+      );
+    }
+  }
+
+  /* 2 · autonomous-heavy workload already on DeepSeek off-peak */
+  let cheapestFired = false;
+  if (share >= 0.4 && isDeepSeek && window === 'off_peak') {
+    const sol = repricedRouteTotal(state, 'gpt-6-2-sol');
+    if (sol && total > 0 && sol.total >= total * 1.5) {
+      cheapestFired = true;
+      push(
+        'autonomous_cheapest',
+        `Autonomous work is ${formatPct(share)} of your model bill. DeepSeek V4.1 Flash is the cheapest route here — about ${comparisonRatioText(sol.total / total)}× less than GPT-6.2 Sol for the same tokens.`,
+      );
+    }
+  }
+
+  /* 3 · autonomous-heavy workload anywhere else */
+  if (share >= 0.4 && !cheapestFired) {
+    push('autonomous_generic', `Autonomous work is ${formatPct(share)} of your model bill — the part where the model choice matters most.`);
+  }
+
+  /* 4 · DeepSeek priced at peak hours */
+  if (isDeepSeek && (window === 'peak' || route.regime === 'peak')) {
+    const off = offPeakDeepSeekTotal(state);
+    if (off && total > 0 && off.total <= total * 0.9) {
+      const save = Math.round((1 - off.total / total) * 100);
+      push('deepseek_peak', `Peak-hour DeepSeek pricing is double off-peak. The same work off-peak is about ${save}% less.`);
+    }
+  }
+
+  /* 5 · a plan covers conversations; autonomous work stays on the API */
+  const extra = Number(c.incremental_monthly_expected || 0);
+  if (state.subscription?.enabled && extra > 0) {
+    const extraWhole = Math.round(extra);
+    const extraText = extraWhole > 0 ? formatUsdWhole(extraWhole) : 'under $1';
+    push(
+      'subscription_plus_api',
+      `A plan can cover your conversations; autonomous work stays on the API. This estimate is ${formatUsdWhole(total)} a month, of which ${extraText} is on top of the plan.`,
+    );
+  }
+
+  /* 6 · hosting is a big slice of the monthly bill */
+  const hostingTotal = Number(result.hosting_detail?.total_monthly_usd ?? 0);
+  if (!['CFG-01', 'CFG-02'].includes(hostId) && total > 0 && hostingTotal / total >= 0.25) {
+    push('hosting_biggest', `Hosting is ${formatPct(hostingTotal / total)} of your monthly bill — the line you control most.`);
+  }
+
+  /* 7 · an existing computer is enough */
+  if (['CFG-01', 'CFG-02'].includes(hostId)) {
+    const electricity = Number(result.hosting_detail?.electricity_usd ?? hostingTotal);
+    push(
+      'existing_computer',
+      `Your existing computer is enough for this workload: hosting adds only ${formatUsdWhole(electricity)} a month of electricity.`,
+    );
+  }
+
+  return out;
+}
+
+/** The "What this means for you" block in the result panel (CD-4.19). */
+export function takeawaysHTML(state, result) {
+  const items = recommendations(state, result);
+  if (!items.length) return '';
+  const body = items
+    .map((item) => `<li class="hc-takeaway" data-hc-takeaway="${esc(item.key)}">${esc(item.text)}</li>`)
+    .join('\n');
+  return `<h3 class="hc-sub-heading">What this means for you</h3>\n<ul class="hc-takeaways-list">\n${body}\n</ul>`;
+}
+
 const EVIDENCE_LEGEND = `<details class="hc-what"><summary>What does this mean?</summary><div class="hc-what-body"><p><strong>ESTIMATE</strong> — estimated from measured activity costs and dated list prices; not a bill.</p><p><strong>MEASURED</strong> — measured from real usage, invoices or ledgers.</p><p><strong>HYPOTHETICAL</strong> — the same token usage priced at another model; not a benchmark.</p><p><strong>CONDITIONAL</strong> — assumes a plan covers conversation work; plans don’t publish token allowances (UNVERIFIED).</p><p><strong>UNVERIFIED</strong> — the research could not confirm this.</p></div></details>`;
 
 /**
@@ -4512,6 +4707,16 @@ export function measuredSpending() {
   };
 }
 
+/** Measured 90-day spend card for the real-world usage examples (CD-7.4–7.6). */
+export function measuredCardHTML() {
+  const m = measuredSpending();
+  return `<aside class="hc-measured-card" data-hc-measured-card>
+  <p class="hc-eyebrow">My measured 90-day spend</p>
+  <p class="hc-measured-line">${esc(formatUsdExact(m.ninetyDayTotal))} over 90 days for ${esc(m.tokensLabel)} tokens — about ${esc(formatUsdWhole(m.ninetyDay))}/month on average, and about ${esc(formatUsdWhole(m.decemberRunRate))}/month at the December 2026 run rate (first 23 days).</p>
+  <p class="hc-measured-note">MEASURED model spending · reconstructed from local Hermes + OpenClaw ledgers at dated list prices (Hermes off-peak, OpenClaw per-call peak). Excludes subscriptions, hosting and other extras. Not a complete operating cost.</p>
+</aside>`;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Composite result blocks                                                     */
 /* -------------------------------------------------------------------------- */
@@ -4537,14 +4742,14 @@ export function resultsLiveHTML(state, result) {
   return resultLiveHTML(state, result);
 }
 
-/** Everything after the live region: cost lines, warnings, usage, fit, provenance. */
+/** Everything after the live region: exact cost lines, warnings, assumptions link. */
 export function resultsDetailHTML(state, result) {
   if (!result) return '';
   return `<div class="hc-costblock">
 ${costLinesHTML(state, result)}
 </div>
 ${warningsHTML(state, result)}
-${usageBoxHTML(state, result)}
+<p class="hc-caption hc-detail-assump"><a href="#assumptions" data-hc-open="assumptions">Detailed workload assumptions ›</a></p>
 ${provenanceHTML()}`;
 }
 
