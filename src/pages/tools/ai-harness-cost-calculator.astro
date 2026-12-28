@@ -178,7 +178,6 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 				</figure>
 				<div class="article-shell hc-intro-shell">
 					<header class="article-header hc-header">
-						<p class="hc-eyebrow">Tools / AI agent costs</p>
 						<h1>AI harness cost calculator: OpenClaw &amp; Hermes</h1>
 					</header>
 				</div>
@@ -186,89 +185,69 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 
 			<div class="article-shell hc-tool-shell">
 				<div class="hc-tool" data-hc-root>
-					<!-- ── The compact answer + personal setup overview ─────────── -->
-					<section class="hc-overview" id="the-answer" aria-labelledby="hc-answer-heading">
+					<!-- ── Editorial lead: answer, personal note, my setup, Try my setup ── -->
+					<section class="hc-overview" id="the-answer" aria-label="Cost summary and my setup">
 						<div id="my-setup">
-							<div class="hc-overview-head">
-								<p class="hc-eyebrow">The short answer</p>
-								<h2 class="hc-answer-headline" id="hc-answer-heading">
-									Running OpenClaw or Hermes with DeepSeek costs roughly{' '}
-									<span class="hc-answer-range">$6–$200 a month</span>.
-								</h2>
-								<p class="hc-answer-sub">
-									It depends on workload and model: light use costs a few dollars; heavy use and premium models
-									cost considerably more.
-								</p>
-							</div>
-							<div class="hc-overview-grid">
-								<div class="hc-overview-copy">
-									<p class="hc-personal-lead">
-										When I started with AI agents, cost was my biggest concern. I’d read horror stories about enormous
-										API bills—and the cheaper models I’d tried weren’t capable enough.
-									</p>
-									<div class="hc-overview-measured-block">
-										<p class="hc-overview-measured">
-											<strong>About $49 a month</strong> average API model spending (90 days).{' '}
-											<strong>$131 a month</strong> at the December 2026 run rate (first 23 days).
+							<p class="hc-answer-lead" id="hc-answer-heading">
+								<strong class="hc-answer-range">$6–$200 a month</strong> with DeepSeek, depending on your workload.
+							</p>
+							<p class="hc-personal-lead">
+								When I started with AI agents, cost was my biggest concern. After months with OpenClaw and
+								Hermes, I do most of my agent work with DeepSeek and use ChatGPT Plus when I need a frontier
+								model.
+							</p>
+							<p class="hc-recommend">
+								<span class="hc-kicker">My setup</span>
+								<strong>ChatGPT Plus ($20/month)</strong> through Codex for frontier work, plus{' '}
+								<strong>DeepSeek V4.1 Flash</strong> (off-peak API) for everyday agents.
+							</p>
+							<p class="hc-spend">
+								My average API model spending: <strong>about $49 a month</strong> over 90 days.
+								<span class="hc-spend-note">Model spending only; excludes subscriptions, hosting and hardware.</span>
+							</p>
+							<div class="hc-actions">
+								<button type="button" class="hc-btn hc-btn-primary" data-hc-my-setup aria-describedby="hc-prefill-note">Try my setup</button>
+								<span class="hc-sr-only" id="hc-prefill-note">
+									Pre-fills my setup — about {formatUsdWhole(mySetupResult.cost_usd.total_monthly_expected)}/month total
+									operating cost at list prices, plan + electricity included.
+								</span>
+								<details class="hc-why" id="why-this-setup">
+									<summary>Why I settled on this setup</summary>
+									<div class="hc-why-body">
+										<p>
+											When I started, I’d read horror stories about enormous API bills. The expensive part is
+											rarely an ordinary conversation. It’s the frontier-model bill from
+											long autonomous runs: a single agent sprint can make thousands of model calls, and at
+											premium API prices one long run can cost more than a month of everyday chat usage.
 										</p>
-										<p class="hc-measured-note">
-											Measured model spending, reconstructed from my local Hermes/OpenClaw ledgers at dated list
-											prices; excludes subscriptions, hosting, hardware and other extras—not a complete operating cost.
+										<p>
+											DeepSeek changed that. In my experience, DeepSeek is capable enough for the vast majority of
+											my agent’s work. I still reach for a frontier model when I need one, but I don’t need to pay
+											frontier prices for everything.
+										</p>
+										<p>
+											Autonomous work is where the economics matter most. A long-running agent can make thousands of
+											model calls in a day, and at premium API prices that adds up fast. Running comparable workloads
+											entirely on premium APIs could easily push $49/month into four figures.
+										</p>
+										<p>
+											DeepSeek’s off-peak pricing—and keeping most of the heavy lifting on DeepSeek—is the
+											difference between an affordable hobby and something that costs as much as rent. My $49
+											average excludes subscriptions, hosting and electricity; at the December 2026 run rate
+											(first 23 days), model spending was $131 a month.
+										</p>
+										<p>
+											This calculator won’t predict your exact bill. Instead, it’s a sandbox for exploring what’s
+											possible, experimenting with different setups, and finding something that makes sense for your
+											budget. Light use costs a few dollars; heavy use and premium models cost considerably more.
+											Measured spending is reconstructed from my local Hermes and OpenClaw ledgers at dated list
+											prices, not a complete operating cost.
 										</p>
 									</div>
-								</div>
-								<aside class="hc-overview-setup" aria-label="My recommended setup">
-									<p class="hc-eyebrow">My recommended setup</p>
-									<h3 class="hc-overview-setup-title">ChatGPT Plus + DeepSeek</h3>
-									<ul class="hc-overview-setup-list">
-										<li><strong>ChatGPT Plus ($20/month)</strong> through Codex for frontier work.</li>
-										<li>
-											<strong>DeepSeek V4.1 Flash</strong> (off-peak API) for everyday agents and long-running
-											projects.
-										</li>
-									</ul>
-									<p class="hc-overview-cta">
-										<button type="button" class="hc-btn hc-btn-primary" data-hc-my-setup>Try my setup</button>
-									</p>
-									<p class="hc-caption">
-										Pre-fills my setup (~{formatUsdWhole(mySetupResult.cost_usd.total_monthly_expected)}/month total
-										operating cost at list prices, plan + electricity included).
-									</p>
-								</aside>
+								</details>
 							</div>
-
-							<details class="hc-why" id="why-this-setup">
-								<summary>Why I settled on this setup</summary>
-								<div class="hc-why-body">
-									<p>
-										The expensive part is rarely an ordinary conversation. It’s the frontier-model bill from long
-										autonomous runs: a single agent sprint can make thousands of model calls, and at premium API
-										prices one long run can cost more than a month of everyday chat usage.
-									</p>
-									<p>
-										DeepSeek changed that. In my experience, DeepSeek is capable enough for the vast majority of my
-										agent’s work. I still reach for a frontier model when I need one, but I don’t need to pay
-										frontier prices for everything.
-									</p>
-									<p>
-										Autonomous work is where the economics matter most. A long-running agent can make thousands of
-										model calls in a day, and at premium API prices that adds up fast. Running comparable workloads
-										entirely on premium APIs could easily push $49/month into four figures.
-									</p>
-									<p>
-										DeepSeek’s off-peak pricing—and keeping most of the heavy lifting on DeepSeek—is the difference
-										between an affordable hobby and something that costs as much as rent.
-									</p>
-									<p>
-										This calculator won’t predict your exact bill. Instead, it’s a sandbox for exploring what’s
-										possible, experimenting with different setups, and finding something that makes sense for your
-										budget.
-									</p>
-								</div>
-							</details>
-
 							<p class="hc-answer-foot">
-								Based on 90 days of my OpenClaw and Hermes usage · prices checked <time datetime={prov.pricingVerifiedAt}>{formatDateLabel(prov.pricingVerifiedAt)}</time> · <a
+								90 days of my usage · prices checked <time datetime={prov.pricingVerifiedAt}>{formatDateLabel(prov.pricingVerifiedAt)}</time> · <a
 									href="#how-built" data-hc-open="how-built">How these numbers were built ›</a
 								>
 							</p>
@@ -286,7 +265,6 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 					<!-- ── Primary estimator (A03): three controls, live result beside/below ── -->
 					<section class="hc-section hc-setup" id="build-your-setup" aria-labelledby="hc-setup-heading">
 						<h2 class="hc-h2" id="hc-setup-heading" tabindex="-1">Estimate your monthly cost</h2>
-						<p class="hc-deck hc-setup-lead">Three choices. The estimate updates as you change them.</p>
 						<p class="hc-notice" id="hc-notice" data-hc-notice hidden role="status"></p>
 						<div class="hc-estimator-grid">
 							<div class="hc-controls" data-hc-controls>

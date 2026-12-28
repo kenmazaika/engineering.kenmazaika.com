@@ -425,29 +425,31 @@ describe('A03 · built page: answer in the first screen, three controls, live de
 	const estimator = noScript.slice(noScript.indexOf('id="build-your-setup"'), noScript.indexOf('id="compare"'));
 	const estimatorControls = estimator.slice(0, estimator.indexOf('id="your-monthly-cost"'));
 
-	it('the immediate answer block carries the headline framing, both measured figures and the qualification', () => {
+	it('the editorial lead carries the answer, personal note, setup, both measured figures and the qualification', () => {
 		assert.ok(noScript.includes('id="the-answer"'));
 		const start = noScript.indexOf('id="the-answer"');
 		const end = noScript.indexOf('id="build-your-setup"');
 		const answerText = noScript.slice(start, end).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 		assert.ok(answerText.includes('$6–$200 a month'));
-		assert.ok(answerText.includes('heavy use and premium models cost considerably more'));
-		// Layout refinement keeps both measured figures in the compact overview:
-		// $49/month as the 90-day average and $131/month as the December run rate.
-		assert.ok(answerText.includes('About $49 a month average API model spending (90 days).'));
-		assert.ok(answerText.includes('$131 a month at the December 2026 run rate (first 23 days).'));
-		assert.ok(!answerText.includes('About $49 a month averaged over 90 days'), 'answer does not repeat the intro average');
-		const intro = noScript.slice(noScript.indexOf('id="my-setup"'), noScript.indexOf('id="build-your-setup"')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-		assert.ok(intro.includes('About $49 a month average API model spending'));
-		assert.ok(intro.includes('My recommended setup'));
-		assert.ok(intro.includes('Try my setup'));
+		assert.ok(answerText.includes('with DeepSeek, depending on your workload'));
+		assert.ok(answerText.includes('My average API model spending: about $49 a month over 90 days.'));
+		assert.ok(answerText.includes('at the December 2026 run rate (first 23 days), model spending was $131 a month.'));
+		assert.ok(!answerText.includes('About $49 a month averaged over 90 days'), 'lead does not repeat the measured average');
+		const lead = noScript.slice(noScript.indexOf('id="my-setup"'), noScript.indexOf('id="build-your-setup"')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+		assert.ok(lead.includes('My setup'));
+		assert.ok(lead.includes('ChatGPT Plus ($20/month)'));
+		assert.ok(lead.includes('DeepSeek V4.1 Flash'));
+		assert.ok(lead.includes('Try my setup'));
 		for (const phrase of [
-			'Measured model spending',
-			'reconstructed',
-			'excludes subscriptions, hosting, hardware and other extras',
+			'Why I settled on this setup',
+			'horror stories about enormous API bills',
+			'Light use costs a few dollars; heavy use and premium models cost considerably more',
+			'Measured spending is reconstructed from my local Hermes and OpenClaw ledgers',
+			'excludes subscriptions, hosting and hardware',
 			'not a complete operating cost',
+			'total operating cost at list prices, plan + electricity included',
 		]) {
-			assert.ok(answerText.includes(phrase), `answer block states: ${phrase}`);
+			assert.ok(answerText.includes(phrase), `lead/details state: ${phrase}`);
 		}
 		assert.ok(start < noScript.indexOf('id="build-your-setup"'), 'answer precedes the estimator');
 	});

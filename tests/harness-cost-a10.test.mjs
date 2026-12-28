@@ -217,7 +217,7 @@ describe('A10 m3 — the first-screen basis line drops the token count', () => {
 		assert.doesNotMatch(foot, /tokens/, 'no token wording in the answer foot');
 		assert.doesNotMatch(foot, /tokensLabel/);
 		assert.doesNotMatch(foot, /spending\.ninetyDayTotalDisplay/, 'the answer foot does not repeat the measured total');
-		assert.match(foot, /Based on 90 days of my OpenClaw and Hermes usage · prices checked/);
+		assert.match(foot, /90 days of my usage · prices checked/);
 	});
 
 	it('the token count is still on the page, in the measured-spending card', () => {
@@ -226,14 +226,15 @@ describe('A10 m3 — the first-screen basis line drops the token count', () => {
 		assert.ok(state && result);
 	});
 
-	it('built page: no tokens in the answer foot, measured spending copy stays visible', { skip: built ? false : 'dist/ not built — run npm run build first' }, () => {
+	it('built page: no tokens in the answer foot, measured spending copy stays in the lead and disclosure', { skip: built ? false : 'dist/ not built — run npm run build first' }, () => {
 		const foot = builtHtml.slice(builtHtml.indexOf('class="hc-answer-foot"'), builtHtml.indexOf('class="hc-answer-foot"') + 500);
 		assert.ok(foot.length > 0);
 		assert.doesNotMatch(foot.replace(/<[^>]+>/g, ' '), /token/i);
-		const measured = builtHtml.slice(builtHtml.indexOf('hc-overview-measured'),
-			builtHtml.indexOf('hc-overview-measured') + 1300).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-		assert.match(measured, /\$131 a month at the December 2026 run rate/);
-		assert.match(measured, /Measured model spending/);
+		const measured = builtHtml.slice(builtHtml.indexOf('id="my-setup"'), builtHtml.indexOf('id="build-your-setup"'))
+			.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+		assert.match(measured, /about \$49 a month over 90 days/);
+		assert.match(measured, /at the December 2026 run rate \(first 23 days\), model spending was \$131 a month/);
+		assert.match(measured, /Measured spending is reconstructed from my local Hermes and OpenClaw ledgers/);
 	});
 
 	it('the ledger token label is unchanged in the data layer', () => {
