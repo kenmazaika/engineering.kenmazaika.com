@@ -156,9 +156,10 @@ describe('built page — redesigned structure preserved', () => {
 		assert.match(answer, /\$131/);
 		assert.match(answer, /measured/i);
 		assert.ok(!/methodology/i.test(answer), 'answer does not lead with methodology');
-		const intro = /<section[^>]*id="my-setup"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
+		const intro = html.slice(html.indexOf('id="my-setup"'), html.indexOf('id="build-your-setup"'));
 		assert.match(intro, /\$49/);
 		assert.match(intro, /Try my setup/);
+		assert.match(intro, /Why I settled on this setup/);
 	});
 
 	it('primary estimator has exactly three control groups and no harness question', { skip: !built }, () => {

@@ -230,7 +230,8 @@ describe('A10 m3 — the first-screen basis line drops the token count', () => {
 		const foot = builtHtml.slice(builtHtml.indexOf('class="hc-answer-foot"'), builtHtml.indexOf('class="hc-answer-foot"') + 500);
 		assert.ok(foot.length > 0);
 		assert.doesNotMatch(foot.replace(/<[^>]+>/g, ' '), /token/i);
-		const measured = builtHtml.slice(builtHtml.indexOf('hc-measured"'), builtHtml.indexOf('hc-measured"') + 900);
+		const measured = builtHtml.slice(builtHtml.indexOf('hc-overview-measured'),
+			builtHtml.indexOf('hc-overview-measured') + 1300).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 		assert.match(measured, /\$131 a month at the December 2026 run rate/);
 		assert.match(measured, /Measured model spending/);
 	});

@@ -349,20 +349,21 @@ describe('A06 · editorial hierarchy (built page)', { skip: built ? false : 'dis
 		}
 	});
 
-	it('the personal introduction carries the measured average and the Try my setup action', () => {
+	it('the compact personal overview carries the measured average and the Try my setup action', () => {
 		const intro = visibleText;
 		for (const needle of [
-			'When I first started using AI agents, one of my biggest concerns was cost.',
-			'I’ve averaged about $49 a month in API model costs.',
-			'ChatGPT Plus ($20/month) through Codex',
-			'DeepSeek’s API',
+			'When I started with AI agents, cost was my biggest concern.',
+			'About $49 a month average API model spending (90 days).',
+			'ChatGPT Plus ($20/month)',
+			'DeepSeek V4.1 Flash',
 			'Try my setup',
+			'Why I settled on this setup',
 			'This calculator won’t predict your exact bill.',
 		]) {
 			assert.ok(intro.includes(needle), `personal intro contains ${needle}`);
 		}
 		assert.ok(visibleText.includes('$131 a month at the December 2026 run rate (first 23 days).'));
-		assert.ok(visibleText.includes('Measured model spending, reconstructed from my local Hermes and OpenClaw ledgers'));
+		assert.ok(visibleText.includes('Measured model spending, reconstructed from my local Hermes/OpenClaw ledgers'));
 	});
 
 	it('preserves the substantive research content and the CD-8.3 sentence', () => {

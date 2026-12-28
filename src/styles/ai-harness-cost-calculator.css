@@ -48,30 +48,28 @@
 .hc-masthead-img {
   display: block;
   width: 100%;
-  height: auto;
+  height: clamp(88px, 22vw, 104px);
+  object-fit: cover;
+  object-position: center 52%;
 }
 
-/* Desktop: a full 16:9 hero would push the tool itself below the fold, so the
-   art keeps its full-bleed width but is height-capped like a banner. */
+/* The lobster is a compact banner now, not a 16:9 hero: the artwork keeps its
+   personality and full-bleed width without delaying the tool. */
 @media (min-width: 761px) {
   .hc-masthead-img {
-    max-height: 58vh;
-    object-fit: cover;
-    object-position: center;
+    height: clamp(104px, 11vw, 132px);
   }
 }
 
-/* Desktop: cap the hero hard so the immediate answer lands in the first
-   viewport (addendum §2, A02 §1.2). The art keeps full-bleed width. */
 @media (min-width: 1024px) {
   .hc-masthead-img {
-    max-height: min(26vh, 288px);
+    height: clamp(82px, 6.4vw, 92px);
   }
 }
 
 .hc-page .hc-intro-shell {
-  padding-top: clamp(1rem, 1.6vw, 1.5rem);
-  padding-bottom: clamp(0.8rem, 1.2vw, 1.1rem);
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
 }
 
 .hc-header {
@@ -80,11 +78,11 @@
 }
 
 .hc-header h1 {
-  max-width: 26ch;
-  margin: 0.3rem 0 0.6rem;
-  font-size: clamp(1.9rem, 3.1vw, 2.5rem);
+  max-width: 34ch;
+  margin: 0.12rem 0 0;
+  font-size: clamp(1.55rem, 2.4vw, 1.95rem);
   font-weight: 500;
-  line-height: 1.02;
+  line-height: 1.04;
   letter-spacing: -0.03em;
 }
 
@@ -109,7 +107,7 @@
 }
 
 .hc-page .hc-tool-shell {
-  padding-top: 1.1rem;
+  padding-top: 0.65rem;
 }
 
 .hc-tool {
@@ -1387,13 +1385,14 @@
 }
 
 .hc-notice {
-  margin: 0 0 1rem;
-  padding: 0.6rem 0.75rem;
-  border-radius: 6px;
+  margin: 0 0 0.8rem;
+  padding: 0.45rem 0.65rem;
+  border-left: 2px solid var(--hc-amber-line);
+  border-radius: 0 6px 6px 0;
   background: var(--hc-amber-bg);
   color: var(--hc-amber-ink);
-  font-size: 0.84rem;
-  line-height: 1.5;
+  font-size: 0.8rem;
+  line-height: 1.45;
 }
 
 .hc-notice[hidden] {
@@ -1621,85 +1620,218 @@
 
 /* ── Orbit / related / newsletter ───────────────────────────────────────── */
 
-/* ── Personal editorial intro (shipping pass) ───────────────────────────── */
+/* ── Compact answer + personal setup overview ───────────────────────────── */
 
-.hc-personal {
+.hc-overview {
+  margin: 0;
+  padding: 0.65rem 1rem 0.4rem;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-bg);
+}
+
+.hc-overview-head .hc-eyebrow {
+  margin-bottom: 0.25rem;
+}
+
+.hc-overview-head .hc-answer-headline {
+  margin: 0 0 0.25rem;
+  max-width: none;
+  font-size: clamp(1.45rem, 2.1vw, 1.7rem);
+  line-height: 1.1;
+}
+
+.hc-overview-head .hc-answer-sub {
+  margin: 0 0 0.3rem;
+  max-width: none;
+  font-size: 0.83rem;
+  line-height: 1.42;
+}
+
+.hc-overview-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
-  gap: 1.4rem 1.8rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.45rem 1.1rem;
   align-items: start;
 }
 
-.hc-personal-copy p {
-  margin: 0.65rem 0;
-  font-size: 0.96rem;
-  line-height: 1.65;
+.hc-answer-range {
+  white-space: nowrap;
+  font-weight: 600;
 }
 
-.hc-personal-list {
-  margin: 0.5rem 0 0.7rem;
-  padding-left: 1.15rem;
-  font-size: 0.95rem;
-  line-height: 1.6;
+.hc-personal-lead {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.52;
 }
 
-.hc-personal-list li {
-  margin: 0.3rem 0;
+.hc-overview-measured-block {
+  margin-top: 0.45rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--color-border);
 }
 
-.hc-personal-setup {
-  padding: 1rem 1.1rem;
+.hc-overview-setup {
+  padding: 0.62rem 0.78rem;
   border: 1px solid var(--color-border);
   border-left: 3px solid var(--hc-accent);
   border-radius: 10px;
   background: var(--color-bg-secondary);
 }
 
-.hc-personal-setup .hc-eyebrow {
-  margin-bottom: 0.25rem;
+.hc-overview-setup .hc-eyebrow {
+  margin-bottom: 0.2rem;
 }
 
-.hc-personal-setup-title {
-  margin: 0 0 0.55rem;
+.hc-overview-setup-title {
+  margin: 0 0 0.35rem;
   padding: 0;
   border: 0;
-  font-size: 1.05rem;
-  line-height: 1.3;
+  font-family: var(--font-heading);
+  font-size: 1.08rem;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
-.hc-personal-setup-list {
-  margin: 0 0 0.8rem;
-  padding-left: 1.1rem;
-  font-size: 0.9rem;
-  line-height: 1.55;
+.hc-overview-setup-list {
+  margin: 0 0 0.45rem;
+  padding-left: 0.95rem;
+  font-size: 0.77rem;
+  line-height: 1.38;
 }
 
-.hc-personal-setup-list li {
-  margin: 0.25rem 0;
+.hc-overview-setup-list li {
+  margin: 0.18rem 0;
 }
 
-.hc-personal-setup .hc-btn {
+.hc-overview-measured {
+  margin: 0 0 0.2rem;
+  padding: 0;
+  border: 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.hc-overview-setup .hc-measured-note {
+  margin: 0;
+  font-size: 0.69rem;
+  line-height: 1.38;
+}
+
+.hc-overview-cta {
+  margin: 0.45rem 0 0;
+}
+
+.hc-overview-cta .hc-btn {
   width: 100%;
+  min-height: 44px;
   justify-content: center;
 }
 
-.hc-personal-setup .hc-caption {
-  margin: 0.65rem 0 0;
-  color: var(--hc-muted);
-  font-size: 0.78rem;
-  line-height: 1.45;
+.hc-overview-setup .hc-caption {
+  margin: 0.35rem 0 0;
+  font-size: 0.69rem;
+  line-height: 1.38;
 }
 
-.hc-personal-close {
-  grid-column: 1 / -1;
-  margin: 0;
-  font-size: 0.98rem;
-  line-height: 1.65;
+.hc-tool > .hc-setup {
+  margin-top: 0.55rem;
+  padding-top: 0.55rem;
+}
+
+.hc-why {
+  margin-top: 0.55rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.hc-why summary {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.25rem 0 0.1rem;
+  color: var(--hc-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.hc-why summary::-webkit-details-marker {
+  display: none;
+}
+
+.hc-why summary::before {
+  content: "+";
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: 0 0 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  color: var(--hc-accent);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.hc-why[open] summary::before {
+  content: "−";
+}
+
+.hc-why summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.hc-why-body {
+  max-width: 72ch;
+  padding: 0.15rem 0 0.25rem 1.7rem;
+}
+
+.hc-why-body p {
+  margin: 0.45rem 0;
+  font-size: 0.9rem;
+  line-height: 1.62;
+}
+
+.hc-overview .hc-answer-foot {
+  margin: 0.35rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
 }
 
 @media (max-width: 760px) {
-  .hc-personal {
+  .hc-overview {
+    padding: 0.75rem 0.85rem 0.65rem;
+    border-radius: 12px;
+  }
+
+  .hc-overview-grid {
     grid-template-columns: 1fr;
+    gap: 0.7rem;
+  }
+
+  .hc-overview-head .hc-answer-headline {
+    font-size: 1.22rem;
+  }
+
+  .hc-overview-setup {
+    padding: 0.7rem 0.8rem;
+  }
+
+  .hc-overview-setup-list {
+    font-size: 0.8rem;
+  }
+
+  .hc-why-body {
+    padding-left: 0;
+  }
+
+  .hc-why-body p {
+    font-size: 0.88rem;
   }
 
   .hc-method-summary {
@@ -2867,11 +2999,11 @@
 @media (max-width: 760px) {
   .hc-page .hc-intro-shell {
     width: 100%;
-    padding: 1.3rem 1.4rem 1.4rem;
+    padding: 0.45rem 1.25rem 0.5rem;
   }
 
   .hc-header h1 {
-    font-size: clamp(1.75rem, 7.6vw, 2.1rem);
+    font-size: clamp(1.5rem, 6.8vw, 1.8rem);
   }
 
   .hc-intro {
@@ -2936,7 +3068,7 @@
   }
 
   .hc-page .hc-tool-shell {
-    padding-top: 0.75rem;
+    padding-top: 0.45rem;
   }
 
   .hc-header h1 {

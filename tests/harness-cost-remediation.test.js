@@ -420,13 +420,14 @@ describe('M10 minors — plan labels, holiday note, restore notice, copy spacing
 		assert.match(PAGE_SOURCE, /We restored your last setup from this browser\./);
 	});
 
-	it('m2: the measured spending copy keeps its spacing and the personal intro owns the $49 average', () => {
-		// The shipping pass moved the 90-day average into the personal intro and
-		// left the December run rate in the answer's measured-spending box.
+	it('m2: the measured spending copy keeps its spacing and the compact overview owns the $49 average', () => {
+		// Layout refinement keeps the measured average and December run rate in
+		// the consolidated overview while the supporting measured card retains
+		// the token-count detail.
 		const card = measuredCardHTML();
 		assert.match(card, /for 15\.1B tokens — about \$49\/month on average, and about \$131\/month at the December 2026 run rate/);
-		assert.match(PAGE_SOURCE, /\{spending\.decemberDisplay\} a month at the December 2026 run rate \(first 23 days\)\./);
-		assert.match(PAGE_SOURCE, /averaged about \{formatUsdWhole\(spending\.ninetyDay\)\} a month in API model costs/);
+		assert.match(PAGE_SOURCE, /<strong>About \$49 a month<\/strong> average API model spending \(90 days\)\./);
+		assert.match(PAGE_SOURCE, /<strong>\$131 a month<\/strong> at the December 2026 run rate \(first 23 days\)\./);
 		assert.match(PAGE_SOURCE, /data-hc-my-setup/);
 	});
 });

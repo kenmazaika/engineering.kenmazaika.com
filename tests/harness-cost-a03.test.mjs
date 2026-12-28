@@ -399,12 +399,13 @@ describe('A03 · source structure', () => {
 		assert.equal(stickyCount, 1, 'exactly one sticky rule, inside the desktop grid');
 	});
 
-	it('the hero is capped to 42vh or less on desktop and the primary controls are 44px targets', () => {
-		// A03 measured the first-viewport budget at 1440x900: a 26vh / 288px cap puts
-		// #the-answer at y 639 and the measured-spending qualification at y 889.
-		assert.match(css, /@media \(min-width: 1024px\) \{[\s\S]{0,160}?\.hc-masthead-img \{\s*\n\s*max-height: min\(26vh, 288px\)/);
-		const cap = css.match(/@media \(min-width: 1024px\) \{[\s\S]{0,160}?max-height: min\((\d+)vh/);
-		assert.ok(cap && Number(cap[1]) <= 42, 'desktop hero cap stays at or below the 42vh spec ceiling');
+	it('the hero is a compact banner on desktop and the primary controls are 44px targets', () => {
+		// Layout refinement: the lobster is a short banner, not a 16:9 hero, so the
+		// calculator begins inside a typical desktop viewport.
+		assert.match(css, /@media \(min-width: 1024px\) \{[\s\S]{0,160}?\.hc-masthead-img \{\s*\n\s*height: clamp\(82px, 6\.4vw, 92px\)/);
+		const cap = css.match(/@media \(min-width: 1024px\) \{[\s\S]{0,160}?height: clamp\((\d+)px/);
+		assert.ok(cap && Number(cap[1]) <= 92, 'desktop hero banner stays at or below 92px');
+		assert.match(css, /\.hc-masthead-img \{[\s\S]{0,160}?object-fit: cover;\s*\n\s*object-position: center 52%;/);
 		for (const selector of ['.hc-tile {', '.hc-model-chip {']) {
 			const block = css.slice(css.indexOf(selector));
 			assert.match(block.slice(0, block.indexOf('}')), /min-height:\s*(44|52)px/, `${selector} needs a 44px target`);
@@ -430,13 +431,15 @@ describe('A03 · built page: answer in the first screen, three controls, live de
 		const end = noScript.indexOf('id="build-your-setup"');
 		const answerText = noScript.slice(start, end).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 		assert.ok(answerText.includes('$6–$200 a month'));
-		assert.ok(answerText.includes('Premium models cost considerably more'));
-		// The $49 average now lives once in the personal introduction; the answer
-		// block carries the $131 December run rate and the measured qualifier.
+		assert.ok(answerText.includes('heavy use and premium models cost considerably more'));
+		// Layout refinement keeps both measured figures in the compact overview:
+		// $49/month as the 90-day average and $131/month as the December run rate.
+		assert.ok(answerText.includes('About $49 a month average API model spending (90 days).'));
 		assert.ok(answerText.includes('$131 a month at the December 2026 run rate (first 23 days).'));
 		assert.ok(!answerText.includes('About $49 a month averaged over 90 days'), 'answer does not repeat the intro average');
 		const intro = noScript.slice(noScript.indexOf('id="my-setup"'), noScript.indexOf('id="build-your-setup"')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-		assert.ok(intro.includes('averaged about $49 a month in API model costs'));
+		assert.ok(intro.includes('About $49 a month average API model spending'));
+		assert.ok(intro.includes('My recommended setup'));
 		assert.ok(intro.includes('Try my setup'));
 		for (const phrase of [
 			'Measured model spending',
@@ -446,7 +449,6 @@ describe('A03 · built page: answer in the first screen, three controls, live de
 		]) {
 			assert.ok(answerText.includes(phrase), `answer block states: ${phrase}`);
 		}
-		assert.ok(answerText.includes('Estimate your own setup'));
 		assert.ok(start < noScript.indexOf('id="build-your-setup"'), 'answer precedes the estimator');
 	});
 

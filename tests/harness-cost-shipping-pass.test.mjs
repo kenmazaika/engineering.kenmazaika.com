@@ -124,13 +124,15 @@ describe('Shipping pass — Try my setup action', () => {
 		assert.equal(computeResults(again).result.cost_usd.total_monthly_expected, computeResults(state).result.cost_usd.total_monthly_expected);
 	});
 
-	it('the page places the action beside the personal introduction and distinguishes estimate from measured spend', () => {
+	it('the page places the action in the compact overview and distinguishes total cost from measured spend', () => {
 		const intro = PAGE_SOURCE.slice(PAGE_SOURCE.indexOf('id="my-setup"'), PAGE_SOURCE.indexOf('id="build-your-setup"'));
 		assert.match(intro, /data-hc-my-setup/);
 		assert.match(intro, /Try my setup/);
-		assert.match(intro, /total operating cost/);
-		assert.match(intro, /measured average in the introduction covers/);
-		assert.match(intro, /API model spending only/);
+		assert.match(intro, /total\s+operating cost/);
+		assert.match(intro, /plan \+ electricity included/);
+		assert.match(intro, /About \$49 a month/);
+		assert.match(intro, /ChatGPT Plus \+ DeepSeek/);
+		assert.match(intro, /<details class="hc-why" id="why-this-setup">/);
 		assert.match(PAGE_SOURCE, /harness_cost_my_setup/);
 		assert.match(PAGE_SOURCE, /id="hc-setup-heading" tabindex="-1"/);
 	});
