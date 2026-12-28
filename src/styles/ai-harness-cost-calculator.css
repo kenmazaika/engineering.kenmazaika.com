@@ -42,28 +42,31 @@
 /* Masthead art: same full-bleed treatment as the DeepSeek tool hero, stacked
    above the title block so the intro band keeps its identity. */
 .hc-masthead-art {
-  margin: 0;
+  margin: 0 0 0.4rem;
 }
 
 .hc-masthead-img {
   display: block;
   width: 100%;
-  height: clamp(88px, 22vw, 104px);
+  height: clamp(134px, 34vw, 156px);
   object-fit: cover;
-  object-position: center 52%;
+  object-position: center 46%;
 }
 
-/* The lobster is a compact banner now, not a 16:9 hero: the artwork keeps its
-   personality and full-bleed width without delaying the tool. */
+/* On wider screens the illustration sits as a contained editorial plate aligned
+   with the article column, so the winged helmet, lobster and coin read together
+   instead of being cropped into a thin full-bleed strip. */
 @media (min-width: 761px) {
-  .hc-masthead-img {
-    height: clamp(104px, 11vw, 132px);
+  .hc-masthead-art {
+    width: min(100% - 2.5rem, 840px);
+    margin: 0.55rem auto 0.4rem;
+    overflow: hidden;
+    background: #fbf7ec;
   }
-}
 
-@media (min-width: 1024px) {
   .hc-masthead-img {
-    height: clamp(82px, 6.4vw, 92px);
+    height: clamp(230px, 22vw, 280px);
+    object-position: center 44%;
   }
 }
 
@@ -94,17 +97,19 @@
   letter-spacing: 0.02em;
 }
 
-.hc-intro {
-  margin: 0;
-  max-width: 720px;
-}
-
 .hc-basis {
   margin: 0;
   color: var(--hc-muted);
   font-size: 0.82rem;
   line-height: 1.5;
 }
+
+.hc-intro {
+  margin: 0;
+  max-width: 720px;
+}
+
+
 
 .hc-page .hc-tool-shell {
   padding-top: 0.65rem;
@@ -1661,7 +1666,7 @@
 }
 
 .hc-personal-lead {
-  margin: 0 0 0.55rem;
+  margin: 0 0 0.3rem;
   max-width: 68ch;
   color: var(--hc-ink);
   font-size: 0.96rem;
@@ -1669,7 +1674,7 @@
 }
 
 .hc-recommend {
-  margin: 0 0 0.45rem;
+  margin: 0 0 0.55rem;
   max-width: 68ch;
   color: var(--hc-ink);
   font-size: 0.92rem;
@@ -1701,10 +1706,10 @@
 }
 
 .hc-spend-note {
-  display: block;
-  margin-top: 0.12rem;
+  margin: 0 0 0.55rem;
+  max-width: 68ch;
   color: var(--hc-muted);
-  font-size: 0.78rem;
+  font-size: 0.79rem;
   line-height: 1.45;
 }
 
@@ -1789,12 +1794,7 @@
   line-height: 1.62;
 }
 
-.hc-answer-foot {
-  margin: 0.1rem 0 0;
-  color: var(--hc-muted);
-  font-size: 0.71rem;
-  line-height: 1.45;
-}
+
 
 .hc-tool > .hc-setup {
   margin-top: 0.9rem;
@@ -1807,10 +1807,6 @@
 }
 
 @media (max-width: 760px) {
-  .hc-masthead-art {
-    display: none;
-  }
-
   .hc-page .hc-intro-shell {
     width: 100%;
     padding: 0.35rem 1.25rem 0.4rem;
@@ -1831,9 +1827,9 @@
   }
 
   .hc-personal-lead {
-    margin-bottom: 0.45rem;
-    font-size: 0.92rem;
-    line-height: 1.56;
+    margin-bottom: 0.25rem;
+    font-size: 0.93rem;
+    line-height: 1.58;
   }
 
   .hc-recommend {
@@ -1842,14 +1838,10 @@
     line-height: 1.5;
   }
 
-  .hc-spend {
-    margin-bottom: 0.55rem;
-    font-size: 0.86rem;
-    line-height: 1.5;
-  }
-
   .hc-spend-note {
-    font-size: 0.74rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.77rem;
+    line-height: 1.42;
   }
 
   .hc-actions {

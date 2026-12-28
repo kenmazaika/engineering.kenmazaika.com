@@ -11,6 +11,7 @@
  */
 
 import assert from 'node:assert/strict';
+const stripTags = (v) => v.replace(/<[^>]+>/g, ' ');
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
@@ -210,14 +211,14 @@ describe('A10 m2 — driver and takeaway stop repeating the autonomous share', (
 /* m3 · "15.1B tokens" out of the 10-second answer                            */
 /* -------------------------------------------------------------------------- */
 
-describe('A10 m3 — the first-screen basis line drops the token count', () => {
-	it('the answer foot no longer interpolates the token label', () => {
-		const foot = PAGE_SOURCE.slice(PAGE_SOURCE.indexOf('class="hc-answer-foot"'), PAGE_SOURCE.indexOf('class="hc-answer-foot"') + 700);
-		assert.ok(foot.length > 0);
-		assert.doesNotMatch(foot, /tokens/, 'no token wording in the answer foot');
-		assert.doesNotMatch(foot, /tokensLabel/);
-		assert.doesNotMatch(foot, /spending\.ninetyDayTotalDisplay/, 'the answer foot does not repeat the measured total');
-		assert.match(foot, /90 days of my usage · prices checked/);
+describe('A10 m3 — the lead has no token count or dated methodology; the method below carries it', () => {
+	it('the intro lead has no foot, token wording or pricing date', () => {
+		assert.doesNotMatch(PAGE_SOURCE, /class="hc-answer-foot"/);
+		const lead = PAGE_SOURCE.slice(PAGE_SOURCE.indexOf('id="the-answer"'), PAGE_SOURCE.indexOf('id="build-your-setup"'));
+		assert.ok(lead.length > 0);
+		assert.doesNotMatch(lead, /tokens/i, 'no token wording in the editorial lead');
+		assert.doesNotMatch(lead, /tokensLabel/);
+		assert.doesNotMatch(lead, /pricingVerifiedAt|prices checked|90 days of my usage/i, 'dated methodology moved below the calculator');
 	});
 
 	it('the token count is still on the page, in the measured-spending card', () => {
@@ -226,15 +227,14 @@ describe('A10 m3 — the first-screen basis line drops the token count', () => {
 		assert.ok(state && result);
 	});
 
-	it('built page: no tokens in the answer foot, measured spending copy stays in the lead and disclosure', { skip: built ? false : 'dist/ not built — run npm run build first' }, () => {
-		const foot = builtHtml.slice(builtHtml.indexOf('class="hc-answer-foot"'), builtHtml.indexOf('class="hc-answer-foot"') + 500);
-		assert.ok(foot.length > 0);
-		assert.doesNotMatch(foot.replace(/<[^>]+>/g, ' '), /token/i);
-		const measured = builtHtml.slice(builtHtml.indexOf('id="my-setup"'), builtHtml.indexOf('id="build-your-setup"'))
-			.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-		assert.match(measured, /about \$49 a month over 90 days/);
-		assert.match(measured, /at the December 2026 run rate \(first 23 days\), model spending was \$131 a month/);
-		assert.match(measured, /Measured spending is reconstructed from my local Hermes and OpenClaw ledgers/);
+	it('built page: the method section carries the dated provenance and run rate', { skip: built ? false : 'dist/ not built — run npm run build first' }, () => {
+		const lead = builtHtml.slice(builtHtml.indexOf('id="the-answer"'), builtHtml.indexOf('id="build-your-setup"'));
+		assert.ok(lead.length > 0);
+		assert.doesNotMatch(stripTags(lead), /token/i);
+		const method = builtHtml.slice(builtHtml.indexOf('id="how-built"'), builtHtml.indexOf('id="faq"')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+		assert.match(method, /The 90-day measured average \(about \$49 a month\) is reconstructed from my local OpenClaw and Hermes ledgers at dated list prices/);
+		assert.match(method, /At the December 2026 run rate \(first 23 days\), API model spending was \$131 a month/);
+		assert.match(method, /Prices were last verified/);
 	});
 
 	it('the ledger token label is unchanged in the data layer', () => {
@@ -243,10 +243,6 @@ describe('A10 m3 — the first-screen basis line drops the token count', () => {
 		assert.equal(`${(tokens / 1e9).toFixed(1)}B`, '15.1B');
 	});
 });
-
-/* -------------------------------------------------------------------------- */
-/* m4 · plan coverage stated once per context                                 */
-/* -------------------------------------------------------------------------- */
 
 describe('A10 m4 — plan coverage wording is tightened when a subscription is on', () => {
 	const paid = computedFor('?p=personal_assistant&s=1&plan=openai-plus-plan');

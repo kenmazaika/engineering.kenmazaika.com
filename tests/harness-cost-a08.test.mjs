@@ -149,17 +149,19 @@ describe('built page — published release and SEO preserved', () => {
 /* ========================================================================== */
 
 describe('built page — redesigned structure preserved', () => {
-	it('immediate answer states the $6–$200 framing and measured spending', { skip: !built }, () => {
+	it('immediate answer states the $6–$200 framing, $49 average and premium-API contrast', { skip: !built }, () => {
 		const answer = /<section[^>]*id="the-answer"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
 		assert.ok(answer, 'the-answer section exists');
 		assert.match(answer, /\$6\s*[–-]\s*\$200/);
-		assert.match(answer, /\$131/);
-		assert.match(answer, /measured/i);
+		assert.match(answer, /\$49/);
+		assert.match(answer, /could cost thousands/);
 		assert.ok(!/methodology/i.test(answer), 'answer does not lead with methodology');
 		const intro = html.slice(html.indexOf('id="my-setup"'), html.indexOf('id="build-your-setup"'));
-		assert.match(intro, /\$49/);
 		assert.match(intro, /Try my setup/);
-		assert.match(intro, /Why I settled on this setup/);
+		assert.match(intro, /Why this combination\?/);
+		const method = html.slice(html.indexOf('id="how-built"'), html.indexOf('id="faq"'));
+		assert.match(method, /\$131 a month/);
+		assert.match(method, /reconstructed from my local OpenClaw and Hermes ledgers/);
 	});
 
 	it('primary estimator has exactly three control groups and no harness question', { skip: !built }, () => {

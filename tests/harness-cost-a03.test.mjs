@@ -399,13 +399,12 @@ describe('A03 · source structure', () => {
 		assert.equal(stickyCount, 1, 'exactly one sticky rule, inside the desktop grid');
 	});
 
-	it('the hero is a compact banner on desktop and the primary controls are 44px targets', () => {
-		// Layout refinement: the lobster is a short banner, not a 16:9 hero, so the
-		// calculator begins inside a typical desktop viewport.
-		assert.match(css, /@media \(min-width: 1024px\) \{[\s\S]{0,160}?\.hc-masthead-img \{\s*\n\s*height: clamp\(82px, 6\.4vw, 92px\)/);
-		const cap = css.match(/@media \(min-width: 1024px\) \{[\s\S]{0,160}?height: clamp\((\d+)px/);
-		assert.ok(cap && Number(cap[1]) <= 92, 'desktop hero banner stays at or below 92px');
-		assert.match(css, /\.hc-masthead-img \{[\s\S]{0,160}?object-fit: cover;\s*\n\s*object-position: center 52%;/);
+	it('the artwork is a compact mobile banner and a contained desktop plate, and the primary controls are 44px targets', () => {
+		// Editorial/visual refinement: the lobster stays recognizable on mobile and
+		// sits as a contained plate aligned with the article column on desktop.
+		assert.match(css, /\.hc-masthead-img \{[\s\S]{0,160}?height: clamp\(134px, 34vw, 156px\);\s*\n\s*object-fit: cover;\s*\n\s*object-position: center 46%;/);
+		assert.match(css, /@media \(min-width: 761px\) \{[\s\S]{0,220}?\.hc-masthead-art \{[\s\S]{0,120}?width: min\(100% - 2\.5rem, 840px\);[\s\S]{0,200}?\.hc-masthead-img \{\s*\n\s*height: clamp\(230px, 22vw, 280px\);/);
+		assert.ok(!/@media \(max-width: 760px\)[\s\S]{0,200}?\.hc-masthead-art \{[^}]*display: none/.test(css), 'mobile artwork is not hidden');
 		for (const selector of ['.hc-tile {', '.hc-model-chip {']) {
 			const block = css.slice(css.indexOf(selector));
 			assert.match(block.slice(0, block.indexOf('}')), /min-height:\s*(44|52)px/, `${selector} needs a 44px target`);
@@ -425,33 +424,37 @@ describe('A03 · built page: answer in the first screen, three controls, live de
 	const estimator = noScript.slice(noScript.indexOf('id="build-your-setup"'), noScript.indexOf('id="compare"'));
 	const estimatorControls = estimator.slice(0, estimator.indexOf('id="your-monthly-cost"'));
 
-	it('the editorial lead carries the answer, personal note, setup, both measured figures and the qualification', () => {
+	it('the editorial lead carries the visible story, setup, measured average and qualification', () => {
 		assert.ok(noScript.includes('id="the-answer"'));
 		const start = noScript.indexOf('id="the-answer"');
 		const end = noScript.indexOf('id="build-your-setup"');
 		const answerText = noScript.slice(start, end).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-		assert.ok(answerText.includes('$6–$200 a month'));
-		assert.ok(answerText.includes('with DeepSeek, depending on your workload'));
-		assert.ok(answerText.includes('My average API model spending: about $49 a month over 90 days.'));
-		assert.ok(answerText.includes('at the December 2026 run rate (first 23 days), model spending was $131 a month.'));
-		assert.ok(!answerText.includes('About $49 a month averaged over 90 days'), 'lead does not repeat the measured average');
-		const lead = noScript.slice(noScript.indexOf('id="my-setup"'), noScript.indexOf('id="build-your-setup"')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-		assert.ok(lead.includes('My setup'));
-		assert.ok(lead.includes('ChatGPT Plus ($20/month)'));
-		assert.ok(lead.includes('DeepSeek V4.1 Flash'));
-		assert.ok(lead.includes('Try my setup'));
 		for (const phrase of [
-			'Why I settled on this setup',
-			'horror stories about enormous API bills',
+			'$6–$200 a month',
+			'with DeepSeek, depending on your workload',
+			'When I started using AI agents, I was worried about enormous API bills',
+			'heard horror stories',
+			'the cheaper models I tried weren’t capable enough for my work',
+			'After months running OpenClaw and Hermes',
+			'averages about $49 a month in API model costs',
+			'Running comparable workloads on premium APIs could cost thousands',
+			'That average is API model spending only; it excludes the ChatGPT Plus subscription, hosting and hardware',
+			'My setup',
+			'ChatGPT Plus ($20/month) through Codex',
+			'DeepSeek V4.1 Flash off-peak',
+			'a combination I see other serious agent users gravitating toward',
+			'Try my setup',
+			'Why this combination?',
+			'frontier-model bill from long autonomous runs',
+			'costs as much as rent',
+			'This calculator won’t predict your exact bill',
 			'Light use costs a few dollars; heavy use and premium models cost considerably more',
-			'Measured spending is reconstructed from my local Hermes and OpenClaw ledgers',
-			'excludes subscriptions, hosting and hardware',
-			'not a complete operating cost',
 			'total operating cost at list prices, plan + electricity included',
 		]) {
 			assert.ok(answerText.includes(phrase), `lead/details state: ${phrase}`);
 		}
 		assert.ok(start < noScript.indexOf('id="build-your-setup"'), 'answer precedes the estimator');
+		assert.ok(!answerText.includes('$131'), 'run-rate detail lives below the calculator');
 	});
 
 	it('the primary estimator has exactly three fieldsets, 15 radios, and no select, switch or submit button', () => {
