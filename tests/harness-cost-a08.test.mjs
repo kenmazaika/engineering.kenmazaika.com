@@ -135,7 +135,7 @@ describe('built page — published release and SEO preserved', () => {
 	});
 
 	it('hero picture is still rendered with fetchpriority and a lobster description', { skip: !built }, () => {
-		const figure = /<figure class="hc-masthead-art">[\s\S]*?<\/figure>/.exec(html)?.[0] ?? '';
+		const figure = /<figure class="tool-masthead-art">[\s\S]*?<\/figure>/.exec(html)?.[0] ?? '';
 		assert.ok(figure, 'hero figure exists');
 		assert.match(figure, /<picture/);
 		assert.match(figure, /fetchpriority="high"/);
@@ -150,15 +150,15 @@ describe('built page — published release and SEO preserved', () => {
 
 describe('built page — redesigned structure preserved', () => {
 	it('immediate answer states the $6–$200 framing, $49 average and premium-API contrast', { skip: !built }, () => {
-		const answer = /<section[^>]*id="the-answer"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
-		assert.ok(answer, 'the-answer section exists');
+		const answer = html.slice(html.indexOf('id="the-answer"'), html.indexOf('id="build-your-setup"'));
+		assert.ok(answer, 'the-answer band exists');
 		assert.match(answer, /\$6\s*[–-]\s*\$200/);
 		assert.match(answer, /\$49/);
-		assert.match(answer, /could cost thousands/);
+		assert.match(answer, /can cost thousands/);
 		assert.ok(!/methodology/i.test(answer), 'answer does not lead with methodology');
 		const intro = html.slice(html.indexOf('id="my-setup"'), html.indexOf('id="build-your-setup"'));
 		assert.match(intro, /Try my setup/);
-		assert.match(intro, /Why this combination\?/);
+		assert.match(intro, /Why I use both models/);
 		const method = html.slice(html.indexOf('id="how-built"'), html.indexOf('id="faq"'));
 		assert.match(method, /\$131 a month/);
 		assert.match(method, /reconstructed from my local OpenClaw and Hermes ledgers/);

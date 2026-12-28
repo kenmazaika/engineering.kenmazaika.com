@@ -1,0 +1,78 @@
+/*
+ * Shared tool intro band — used by Notes from the Loop interactive tools
+ * (DeepSeek Usage Windows, AI Harness Cost Calculator).
+ *
+ * Full-bleed masthead artwork on the blog's pale lavender band, with the page
+ * headline stacked below the art and a dark rule separating the band from the
+ * white tool surface. Typography and spacing follow the harness masthead.
+ */
+
+.tool-intro-band {
+  background: var(--color-bg-secondary);
+  border-bottom: 1px solid var(--color-text);
+}
+
+.tool-intro-band .tool-masthead-art {
+  margin: 0;
+}
+
+.tool-intro-band .tool-masthead-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Desktop: a full 16:9 hero would push the tool itself below the fold, so the
+   art keeps its full-bleed width but is height-capped like a banner. */
+@media (min-width: 761px) {
+  .tool-intro-band .tool-masthead-img {
+    max-height: var(--tool-intro-art-max, 58vh);
+    object-fit: cover;
+    object-position: var(--tool-intro-art-position, center);
+  }
+}
+
+.tool-intro-band .article-shell.tool-intro-shell {
+  padding-top: var(--tool-intro-pad-top, clamp(1.6rem, 3.5vw, 3.25rem));
+  padding-bottom: var(--tool-intro-pad-bottom, clamp(1.15rem, 2vw, 1.6rem));
+}
+
+.tool-intro-band .tool-intro-header {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.tool-intro-band .tool-intro-title {
+  max-width: var(--tool-intro-title-max, 13ch);
+  margin: 0 0 var(--tool-intro-title-gap, 1rem);
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: var(--tool-intro-title-size, clamp(2.65rem, 6vw, 5rem));
+  font-weight: 500;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.tool-intro-band .tool-intro-opening {
+  max-width: var(--tool-intro-opening-max, 620px);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: clamp(1.02rem, 1.5vw, 1.18rem);
+  line-height: 1.62;
+}
+
+@media (max-width: 760px) {
+  .tool-intro-band .article-shell.tool-intro-shell {
+    width: 100%;
+    padding: var(--tool-intro-mobile-pad, 2rem 1.4rem 2.35rem);
+  }
+
+  .tool-intro-band .tool-intro-title {
+    font-size: var(--tool-intro-title-mobile-size, clamp(2.3rem, 10.5vw, 3rem));
+  }
+
+  .tool-intro-band .tool-intro-opening {
+    max-width: var(--tool-intro-mobile-opening-max, 34ch);
+  }
+}

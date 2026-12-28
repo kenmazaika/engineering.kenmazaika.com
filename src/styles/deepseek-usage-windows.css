@@ -19,37 +19,11 @@
 }
 
 /*
- * Introduction band.
- *
- * Reuses the light lavender treatment blog posts get from the `harness`
- * masthead (global.css: .variant-harness .article-masthead and
- * .masthead-content, lines 983-1051) with the same tokens and type scale.
- * The one deliberate difference: the band is full-bleed at every width,
- * where a blog masthead is capped at min(100% - 3rem, 1180px) above 760px.
+ * Introduction band layout (lavender background, full-bleed masthead art,
+ * shell and headline) lives in the shared tool-intro.css stylesheet, used by
+ * both this tool and the AI Harness Cost Calculator. The style below keeps
+ * this page's opening copy treatment.
  */
-.dw-intro-band {
-  background: var(--color-bg-secondary);
-  border-bottom: 1px solid var(--color-text);
-}
-
-.dw-page .dw-intro-shell {
-  padding-top: clamp(1.6rem, 3.5vw, 3.25rem);
-  padding-bottom: clamp(1.15rem, 2vw, 1.6rem);
-}
-
-.dw-header {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-
-.dw-header h1 {
-  max-width: 13ch;
-  margin: 0 0 1rem;
-  font-size: clamp(2.65rem, 6vw, 5rem);
-  font-weight: 500;
-  line-height: 0.98;
-  letter-spacing: -0.045em;
-}
 
 .dw-intro {
   max-width: 620px;
@@ -65,28 +39,6 @@
   color: var(--color-text-secondary);
   font-size: clamp(1.02rem, 1.5vw, 1.18rem);
   line-height: 1.62;
-}
-
-/* Masthead art: same full-bleed treatment as a blog hero, stacked above the
-   title block so the purple band keeps its identity. */
-.dw-masthead-art {
-  margin: 0;
-}
-
-.dw-masthead-img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-/* Desktop: a full 16:9 hero would push the tool itself below the fold, so the
-   art keeps its full-bleed width but is height-capped like a banner. */
-@media (min-width: 761px) {
-  .dw-masthead-img {
-    max-height: 58vh;
-    object-fit: cover;
-    object-position: center;
-  }
 }
 
 /* Bookmark notice: pale yellow, compact, no decoration. Hidden until the
@@ -918,19 +870,7 @@
   }
 }
 
-/* Blog masthead's mobile treatment (global.css:1225-1258): the band goes
-   edge-to-edge with 1.4rem inner gutters and a 2rem / 2.35rem vertical
-   rhythm, and the headline steps down. */
 @media (max-width: 760px) {
-  .dw-page .dw-intro-shell {
-    width: 100%;
-    padding: 2rem 1.4rem 2.35rem;
-  }
-
-  .dw-header h1 {
-    font-size: clamp(2.3rem, 10.5vw, 3rem);
-  }
-
   .dw-intro,
   .dw-intro-note {
     max-width: 34ch;

@@ -202,7 +202,7 @@ describe('responsive static CSS review — mobile, tablet, desktop', () => {
     // 760–1080 (tablet/laptop) keeps the desktop layout: the global shell caps at 840px.
     assert.match(css, /\.hc-page \.article-shell \{[\s\S]{0,120}?width: min\(100% - 2\.5rem, 840px\)/);
     assert.match(css, /\.hc-tool \{\s*\n\s*max-width: 840px/);
-    assert.match(css, /\.hc-intro \{[\s\S]{0,60}?max-width: 720px/);
+    assert.match(css, /\.hc-personal-lead \{[\s\S]{0,140}?max-width: 760px/);
   });
 
   it('no fixed element widths that would overflow a 360 px viewport', () => {

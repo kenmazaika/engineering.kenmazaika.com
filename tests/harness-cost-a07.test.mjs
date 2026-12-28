@@ -500,7 +500,7 @@ describe('A07 · 8 · harness selection is gone from the primary estimator and c
 	});
 
 	it('both names stay in the title and #why-bills-differ still explains they cost the same per token', () => {
-		if (built) assert.match(html, /<h1>AI harness cost calculator: OpenClaw &amp; Hermes<\/h1>/);
+		if (built) assert.match(html, /<h1[^>]*>How much does it cost to run OpenClaw or Hermes\?<\/h1>/);
 		const why = sectionBetween(PAGE_SOURCE, 'id="why-bills-differ"', 'id="autonomous-work"');
 		assert.match(why, /OpenClaw and Hermes cost the same\s+per token\s+through the same routes/);
 	});

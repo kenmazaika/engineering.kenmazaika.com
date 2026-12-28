@@ -399,12 +399,17 @@ describe('A03 · source structure', () => {
 		assert.equal(stickyCount, 1, 'exactly one sticky rule, inside the desktop grid');
 	});
 
-	it('the artwork is a compact mobile banner and a contained desktop plate, and the primary controls are 44px targets', () => {
-		// Editorial/visual refinement: the lobster stays recognizable on mobile and
-		// sits as a contained plate aligned with the article column on desktop.
-		assert.match(css, /\.hc-masthead-img \{[\s\S]{0,160}?height: clamp\(134px, 34vw, 156px\);\s*\n\s*object-fit: cover;\s*\n\s*object-position: center 46%;/);
-		assert.match(css, /@media \(min-width: 761px\) \{[\s\S]{0,220}?\.hc-masthead-art \{[\s\S]{0,120}?width: min\(100% - 2\.5rem, 840px\);[\s\S]{0,200}?\.hc-masthead-img \{\s*\n\s*height: clamp\(230px, 22vw, 280px\);/);
-		assert.ok(!/@media \(max-width: 760px\)[\s\S]{0,200}?\.hc-masthead-art \{[^}]*display: none/.test(css), 'mobile artwork is not hidden');
+	it('the hero reuses the shared tool intro band and the primary controls are 44px targets', () => {
+		// Hero refinement: the calculator imports and uses the same shared
+		// tool-intro band as DeepSeek Usage Windows, with the original lobster art.
+		const sharedCss = readFileSync(new URL('../src/styles/tool-intro.css', import.meta.url), 'utf8');
+		assert.match(pageSource, /import '\.\.\/\.\.\/styles\/tool-intro\.css';/);
+		assert.match(pageSource, /<div class="tool-intro-band hc-hero-band" id="the-answer"/);
+		assert.match(pageSource, /class="tool-masthead-img"/);
+		assert.match(sharedCss, /\.tool-intro-band \{[\s\S]{0,120}?background: var\(--color-bg-secondary\);[\s\S]{0,80}?border-bottom: 1px solid var\(--color-text\);/);
+		assert.match(sharedCss, /\.tool-intro-band \.tool-masthead-img \{\s*\n\s*display: block;\s*\n\s*width: 100%;\s*\n\s*height: auto;/);
+		assert.match(sharedCss, /@media \(min-width: 761px\) \{[\s\S]{0,180}?\.tool-intro-band \.tool-masthead-img \{[\s\S]{0,120}?max-height: var\(--tool-intro-art-max, 58vh\);/);
+		assert.match(css, /\.hc-hero-band \{[\s\S]{0,260}?--tool-intro-title-size: clamp\(2\.35rem, 4\.6vw, 4rem\);/);
 		for (const selector of ['.hc-tile {', '.hc-model-chip {']) {
 			const block = css.slice(css.indexOf(selector));
 			assert.match(block.slice(0, block.indexOf('}')), /min-height:\s*(44|52)px/, `${selector} needs a 44px target`);
@@ -430,22 +435,17 @@ describe('A03 · built page: answer in the first screen, three controls, live de
 		const end = noScript.indexOf('id="build-your-setup"');
 		const answerText = noScript.slice(start, end).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 		for (const phrase of [
+			'How much does it cost to run OpenClaw or Hermes?',
+			'Using DeepSeek, you can run OpenClaw or Hermes for roughly',
 			'$6–$200 a month',
-			'with DeepSeek, depending on your workload',
-			'When I started using AI agents, I was worried about enormous API bills',
-			'heard horror stories',
-			'the cheaper models I tried weren’t capable enough for my work',
-			'After months running OpenClaw and Hermes',
-			'averages about $49 a month in API model costs',
-			'Running comparable workloads on premium APIs could cost thousands',
-			'That average is API model spending only; it excludes the ChatGPT Plus subscription, hosting and hardware',
-			'My setup',
-			'ChatGPT Plus ($20/month) through Codex',
-			'DeepSeek V4.1 Flash off-peak',
-			'a combination I see other serious agent users gravitating toward',
+			'depending on your workload. Heavy agent workloads on premium APIs can cost thousands.',
+			'When I started, I was worried about runaway API bills.',
+			'ChatGPT Plus ($20/month) through Codex for frontier work and DeepSeek off-peak for most of my agent work.',
+			'My API costs averaged $49/month over 90 days, before subscriptions and hosting.',
 			'Try my setup',
-			'Why this combination?',
+			'Why I use both models',
 			'frontier-model bill from long autonomous runs',
+			'could easily push my average into four figures',
 			'costs as much as rent',
 			'This calculator won’t predict your exact bill',
 			'Light use costs a few dollars; heavy use and premium models cost considerably more',
@@ -474,7 +474,7 @@ describe('A03 · built page: answer in the first screen, three controls, live de
 			assert.ok(!estimatorControls.includes(needle), `primary estimator has no harness control (${needle})`);
 		}
 		assert.ok(noScript.includes('id="customize"'), 'the harness question survives under Customize');
-		assert.match(noScript, /<h1>AI harness cost calculator: OpenClaw &amp; Hermes<\/h1>/, 'both names stay in the title');
+		assert.match(noScript, /<h1[^>]*>How much does it cost to run OpenClaw or Hermes\?<\/h1>/, 'headline names both harnesses');
 	});
 
 	it('the default state ships a whole-dollar result, the included rows and the cost driver without JS', () => {

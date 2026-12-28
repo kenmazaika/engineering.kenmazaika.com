@@ -36,6 +36,7 @@ import {
 	zoneSelectOptionsHTML,
 } from '../../lib/deepseek-usage-windows-ui.js';
 import { PRICING_DATASET } from '../../lib/deepseek-pricing-data.js';
+import '../../styles/tool-intro.css';
 import '../../styles/deepseek-usage-windows.css';
 
 // Static output: this render is a build-time snapshot in UTC so the page is
@@ -161,8 +162,8 @@ const faqSchema = {
 		<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MF3D6HNN" height="0" width="0" style="display:none;visibility:hidden" aria-hidden="true"></iframe></noscript>
 		<Header />
 		<main id="main" class="dw-page">
-			<div class="dw-intro-band">
-				<figure class="dw-masthead-art">
+			<div class="tool-intro-band dw-intro-band">
+				<figure class="tool-masthead-art dw-masthead-art">
 					<Picture
 						src={mastheadArt}
 						formats={['avif', 'webp']}
@@ -172,12 +173,12 @@ const faqSchema = {
 						loading="eager"
 						decoding="async"
 						fetchpriority="high"
-						class="dw-masthead-img"
+						class="tool-masthead-img dw-masthead-img"
 					/>
 				</figure>
-				<div class="article-shell dw-intro-shell">
-					<header class="article-header dw-header">
-						<h1>DeepSeek Usage Windows</h1>
+				<div class="article-shell tool-intro-shell dw-intro-shell">
+					<header class="article-header tool-intro-header dw-header">
+						<h1 class="tool-intro-title">DeepSeek Usage Windows</h1>
 						<p class="article-deck dw-intro">
 							See when DeepSeek Flash is cheaper or in surge, so you can plan longer runs and heavier agent usage.
 						</p>

@@ -5,6 +5,7 @@ import Header from '../../components/Header.astro';
 import NewsletterSignup from '../../components/NewsletterSignup.astro';
 import { Picture } from 'astro:assets';
 import mastheadArt from '../../assets/headers/ai-harness-cost-calculator.jpg';
+import '../../styles/tool-intro.css';
 import '../../styles/ai-harness-cost-calculator.css';
 import {
 	INTENSITY_ASSUMPTION_COPY,
@@ -162,8 +163,8 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 		<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MF3D6HNN" height="0" width="0" style="display:none;visibility:hidden" aria-hidden="true"></iframe></noscript>
 		<Header />
 		<main id="main" class="hc-page">
-			<div class="hc-intro-band">
-				<figure class="hc-masthead-art">
+			<div class="tool-intro-band hc-hero-band" id="the-answer" aria-label="Cost summary">
+				<figure class="tool-masthead-art">
 					<Picture
 						src={mastheadArt}
 						formats={['avif', 'webp']}
@@ -173,79 +174,66 @@ const supportingPricing = HARNESS_COST_DATASET.supporting.pricing;
 						loading="eager"
 						decoding="async"
 						fetchpriority="high"
-						class="hc-masthead-img"
+						class="tool-masthead-img"
 					/>
 				</figure>
-				<div class="article-shell hc-intro-shell">
-					<header class="article-header hc-header">
-						<h1>AI harness cost calculator: OpenClaw &amp; Hermes</h1>
+				<div class="article-shell tool-intro-shell">
+					<header class="article-header tool-intro-header">
+						<h1 class="tool-intro-title hc-hero-title">How much does it cost to run OpenClaw or Hermes?</h1>
+						<p class="tool-intro-opening hc-hero-opening" id="hc-answer-heading">
+							Using DeepSeek, you can run OpenClaw or Hermes for roughly <strong>$6–$200 a month</strong>, depending on your workload. Heavy agent workloads on premium APIs can cost thousands.
+						</p>
 					</header>
 				</div>
 			</div>
 
 			<div class="article-shell hc-tool-shell">
 				<div class="hc-tool" data-hc-root>
-					<!-- ── Editorial lead: answer, personal story, my setup, Try my setup ── -->
-					<section class="hc-overview" id="the-answer" aria-label="Cost summary and my setup">
-						<div id="my-setup">
-							<p class="hc-answer-lead" id="hc-answer-heading">
-								<strong class="hc-answer-range">$6–$200 a month</strong> with DeepSeek, depending on your workload.
-							</p>
-							<p class="hc-personal-lead">
-								When I started using AI agents, I was worried about enormous API bills. I’d heard horror
-								stories, and the cheaper models I tried weren’t capable enough for my work. After months
-								running OpenClaw and Hermes, I’ve landed on a setup that averages about{' '}
-								<strong>$49 a month</strong> in API model costs. Running comparable workloads on premium APIs
-								could cost thousands.
-							</p>
-							<p class="hc-spend-note">
-								That average is API model spending only; it excludes the ChatGPT Plus subscription, hosting
-								and hardware.
-							</p>
-							<p class="hc-recommend">
-								<span class="hc-kicker">My setup</span>
-								<strong>ChatGPT Plus ($20/month)</strong> through Codex for frontier reasoning when I need it,
-								and <strong>DeepSeek V4.1 Flash</strong> off-peak for everyday and autonomous work. It’s a
-								combination I see other serious agent users gravitating toward.
-							</p>
-							<div class="hc-actions">
-								<button type="button" class="hc-btn hc-btn-primary" data-hc-my-setup aria-describedby="hc-prefill-note">Try my setup</button>
-								<span class="hc-sr-only" id="hc-prefill-note">
-									Pre-fills my setup — about {formatUsdWhole(mySetupResult.cost_usd.total_monthly_expected)}/month total
-									operating cost at list prices, plan + electricity included.
-								</span>
-								<details class="hc-why" id="why-this-setup">
-									<summary>Why this combination?</summary>
-									<div class="hc-why-body">
-										<p>
-											The expensive part is rarely an ordinary conversation. It’s the frontier-model bill from
-											long autonomous runs: a single agent sprint can make thousands of model calls, and at
-											premium API prices one long run can cost more than a month of everyday chat usage.
-										</p>
-										<p>
-											DeepSeek changed that. In my experience, DeepSeek is capable enough for the vast majority of
-											my agent’s work. I still reach for a frontier model when I need one, but I don’t need to pay
-											frontier prices for everything.
-										</p>
-										<p>
-											Autonomous work is where the economics matter most. A long-running agent can make thousands of
-											model calls in a day, and at premium API prices that adds up fast. Running comparable workloads
-											entirely on premium APIs could easily push my average into four figures.
-										</p>
-										<p>
-											DeepSeek’s off-peak pricing, plus keeping most of the heavy lifting on DeepSeek, is the
-											difference between an affordable hobby and something that costs as much as rent.
-										</p>
-										<p>
-											This calculator won’t predict your exact bill. It’s a sandbox for exploring what’s possible,
-											experimenting with different setups, and finding something that makes sense for your budget. Light
-											use costs a few dollars; heavy use and premium models cost considerably more.
-										</p>
-									</div>
-								</details>
-							</div>
+					<!-- ── Personal editorial lead on white; then directly into the calculator ── -->
+					<div class="hc-overview" id="my-setup">
+						<p class="hc-personal-lead">
+							When I started, I was worried about runaway API bills. I now use{' '}
+							<strong>ChatGPT Plus ($20/month)</strong> through Codex for frontier work and{' '}
+							<strong>DeepSeek</strong> off-peak for most of my agent work. My API costs averaged{' '}
+							<strong>$49/month</strong> over 90 days, before subscriptions and hosting.
+						</p>
+						<div class="hc-actions">
+							<button type="button" class="hc-btn hc-btn-primary" data-hc-my-setup aria-describedby="hc-prefill-note">Try my setup</button>
+							<span class="hc-sr-only" id="hc-prefill-note">
+								Pre-fills my setup — about {formatUsdWhole(mySetupResult.cost_usd.total_monthly_expected)}/month total
+								operating cost at list prices, plan + electricity included.
+							</span>
+							<details class="hc-why" id="why-this-setup">
+								<summary>Why I use both models</summary>
+								<div class="hc-why-body">
+									<p>
+										The expensive part is rarely an ordinary conversation. It’s the frontier-model bill from
+										long autonomous runs: a single agent sprint can make thousands of model calls, and at
+										premium API prices one long run can cost more than a month of everyday chat usage.
+									</p>
+									<p>
+										DeepSeek changed that. In my experience, DeepSeek is capable enough for the vast majority of
+										my agent’s work. I still reach for a frontier model when I need one, but I don’t need to pay
+										frontier prices for everything.
+									</p>
+									<p>
+										Autonomous work is where the economics matter most. A long-running agent can make thousands of
+										model calls in a day, and at premium API prices that adds up fast. Running comparable workloads
+										entirely on premium APIs could easily push my average into four figures.
+									</p>
+									<p>
+										DeepSeek’s off-peak pricing, plus keeping most of the heavy lifting on DeepSeek, is the
+										difference between an affordable hobby and something that costs as much as rent.
+									</p>
+									<p>
+										This calculator won’t predict your exact bill. It’s a sandbox for exploring what’s possible,
+										experimenting with different setups, and finding something that makes sense for your budget. Light
+										use costs a few dollars; heavy use and premium models cost considerably more.
+									</p>
+								</div>
+							</details>
 						</div>
-					</section>
+					</div>
 
 					<noscript>
 						<p class="hc-fallback">

@@ -130,11 +130,11 @@ describe('Shipping pass — Try my setup action', () => {
 		assert.match(intro, /Try my setup/);
 		assert.match(intro, /total\s+operating cost/);
 		assert.match(intro, /plan \+ electricity included/);
-		assert.match(intro, /about\{' '\}\s*\n\s*<strong>\$49 a month<\/strong> in API model costs/);
+		assert.match(intro, /My API costs averaged\{' '\}\s*\n\s*<strong>\$49\/month<\/strong> over 90 days, before subscriptions and hosting\./);
 		assert.match(intro, /ChatGPT Plus \(\$20\/month\)/);
-		assert.match(intro, /DeepSeek V4\.1 Flash/);
+		assert.match(intro, /DeepSeek/);
 		assert.match(intro, /<details class="hc-why" id="why-this-setup">/);
-		assert.match(intro, /<summary>Why this combination\?<\/summary>/);
+		assert.match(intro, /<summary>Why I use both models<\/summary>/);
 		assert.match(PAGE_SOURCE, /harness_cost_my_setup/);
 		assert.match(PAGE_SOURCE, /id="hc-setup-heading" tabindex="-1"/);
 	});
