@@ -27,8 +27,6 @@ export const HIDDEN_PATHS = [
 	'/popup-start-test/',
 	'/popup-obsidian-test/',
 	'/newsletter/',
-	// Unlisted release: direct URL only — no nav/internal links, sitemap or index.
-	'/tools/ai-harness-cost-calculator/',
 ];
 
 // ~60 characters is a guideline for how much of a title search results show, not a

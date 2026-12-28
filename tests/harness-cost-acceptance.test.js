@@ -712,7 +712,11 @@ describe('§21 — hidden power-user inputs never affect ordinary-mode totals', 
       const base = resultFor(`?p=${profileId}`).result;
       const on = decodeState(`?p=${profileId}&pw=1&q=h6_12.d5.f1&pr=2&win=peak`);
       assert.equal(uiPowerEnabled(on), true);
-      const off = { ...on, power: { ...on.power, explicit: false } };
+      const off = {
+      	...on,
+      	route: { provider: 'deepseek', model: 'deepseek-flash', regime: 'off_peak', routeKey: 'deepseek-flash' },
+      	power: { ...on.power, explicit: false },
+      };
       const back = computeResults(off).result;
       assert.equal(back.cost_usd.total_monthly_expected, base.cost_usd.total_monthly_expected, `${profileId}: same total`);
       assert.deepEqual(back.breakdown, base.breakdown, `${profileId}: same breakdown`);

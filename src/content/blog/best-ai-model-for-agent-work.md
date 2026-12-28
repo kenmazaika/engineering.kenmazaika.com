@@ -263,7 +263,7 @@ One more lesson, for the failures: when a model's behavior surprises you, [check
 
 **Which model is best for vision / design work?** Grok. It was tier one in the blind-ranked vision test (deepest critique of its own chart), and it built the best PRD in the battery. For image work, pay-per-token is for testing; the $30/month quota is worth it if you actually use it.
 
-**Should I use a subscription or pay-per-token?** Both, for different jobs. The OpenAI subscription is the quality anchor for anything polished (a document someone else reads, a report you're putting your name on) at $0 marginal cost. Pay-per-token (DeepSeek, grok) is for volume and for things where the price is small enough that you don't watch the meter. My real $60.49 bill shows the mix in practice.
+**Should I use a subscription or pay-per-token?** Both, for different jobs. The OpenAI subscription is the quality anchor for anything polished (a document someone else reads, a report you're putting your name on) at $0 marginal cost. Pay-per-token (DeepSeek, grok) is for volume and for things where the price is small enough that you don't watch the meter. My real $60.49 bill shows the mix in practice. You can price your own mix in the [AI harness cost calculator](/tools/ai-harness-cost-calculator/).
 
 **Which models should I avoid?** The negative results matter as much as the winners. glm-4.5 and glm-4.5-flash were the weak end of the battery — generic output and the outlier $90.67 cost figure. luna consistently estimated instead of computing ($112.26). Knowing which to ignore is as valuable as knowing which to use — the side-by-side lets you show it rather than assert it.
 

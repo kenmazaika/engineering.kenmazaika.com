@@ -468,6 +468,51 @@ export function routeByKey(routeKey) {
   return DATASET.curatedRoutes.find((r) => r.routeKey === routeKey) ?? null;
 }
 
+/**
+ * Ken's real-world setup for the "Try my setup" action: the observed
+ * power-user workload, DeepSeek V4.1 Flash at off-peak assumptions, ChatGPT
+ * Plus, and the existing always-on computer. Built from the same dataset and
+ * defaults as every other scenario, never hard-coded estimates.
+ */
+export function mySetupState() {
+  const route = routeByKey('deepseek-flash');
+  let state = defaultState({
+    profile: 'power_user',
+    route: route
+      ? { provider: route.provider, model: route.model, regime: route.regime, routeKey: route.routeKey }
+      : undefined,
+  });
+  state.hosting = { ...state.hosting, id: 'CFG-02', touched: true };
+  state.subscription = {
+    ...state.subscription,
+    enabled: true,
+    planId: 'openai-plus-plan',
+    alreadyPaid: true,
+    fallbackShare: 0,
+    fallbackModel: null,
+  };
+  state.power = {
+    ...state.power,
+    priceWindow: 'off_peak',
+    touched: { ...state.power.touched, window: true },
+  };
+  return normalizeState(state);
+}
+
+/** Keep the DeepSeek model chip and the pricing window describing one answer. */
+function syncDeepSeekWindowAndRoute(state) {
+  if (state.route?.provider !== 'deepseek' || state.route?.model !== 'deepseek-flash') return state;
+  // The window only prices when power is on; otherwise hidden V3 parameters
+  // stay inert (matching the ordinary-mode contract).
+  if (!powerEnabled(state)) return state;
+  const win = state.power?.priceWindow ?? 'off_peak';
+  const key = win === 'peak' ? 'deepseek-flash-peak' : 'deepseek-flash';
+  const curated = routeByKey(key);
+  if (!curated) return state;
+  state.route = { provider: curated.provider, model: curated.model, regime: curated.regime, routeKey: curated.routeKey };
+  return state;
+}
+
 export function profileById(profileId) {
   return DATASET.profiles.find((p) => p.profileId === profileId) ?? null;
 }
@@ -934,6 +979,11 @@ export function decodeState(search) {
     const curated = routeByKey(m);
     if (curated) {
       state.route = { provider: curated.provider, model: curated.model, regime: curated.regime, routeKey: curated.routeKey };
+      // A DeepSeek chip implies its pricing window. An explicit `win=` below
+      // wins over the implied one; the final sync keeps the chip and result aligned.
+      if (curated.provider === 'deepseek' && curated.model === 'deepseek-flash' && (curated.regime === 'peak' || curated.regime === 'off_peak')) {
+        state.power.priceWindow = curated.regime === 'peak' ? 'peak' : 'off_peak';
+      }
     } else if (m.includes('/')) {
       const [provider, ...rest] = m.split('/');
       const regime = rest.pop();
@@ -1161,6 +1211,10 @@ export function decodeState(search) {
     }
   }
   if (params.get('mode') === 'busy' && powerEnabled(state)) state.view.scenario = 'busy';
+
+  // If a shared link mixed an older model parameter with a pricing-window
+  // parameter, make the model selector describe the window actually priced.
+  syncDeepSeekWindowAndRoute(state);
 
   state.notices = [...new Set(notices)];
   return normalizeState(state);
@@ -1864,7 +1918,10 @@ export function routeSummaryText(state, result) {
   const sub = state.subscription?.enabled ? planById(state.subscription.planId) : null;
   return {
     label: routeLabel(state.route),
-    subLine: routeSubLabel(state.route),
+    subLine:
+      state.route?.provider === 'deepseek' && powerEnabled(state)
+        ? `API · ${COMPARE_WINDOW_LABELS[state.power?.priceWindow ?? 'off_peak'] ?? 'off-peak'}`
+        : routeSubLabel(state.route),
     amount: cost ? `≈ ${formatUsd(cost.expected)}/mo` : '',
     range: cost ? `${formatUsdRange(cost.low, cost.high)} for this workload` : '',
     subscriptionNote: sub ? `Plan: ${planLabel(sub)}` : '',
@@ -3300,11 +3357,11 @@ export function whatIfHTML(state, result) {
     .join('\n');
 }
 
-/** "Ways to lower this bill" block (CD-4.16) — empty when no card survives. */
+/** "Explore other scenarios" block (CD-4.16) — empty when no card survives. */
 export function whatIfBlockHTML(state, result) {
   const cards = whatIfHTML(state, result);
   if (!cards) return '';
-  return `<h3 class="hc-sub-heading">Ways to lower this bill</h3>
+  return `<h3 class="hc-sub-heading">Explore other scenarios</h3>
 <div class="hc-whatifs" data-hc-whatifs>
 ${cards}
 </div>`;
@@ -4775,11 +4832,11 @@ export function miniLiveHTML(state, result) {
   if (!result) return '';
   const c = result.cost_usd;
   const range = result.range_usd;
-  return `<a class="hc-mini-link" href="#your-monthly-cost">
+  return `<a class="hc-mini-link" href="#bill-breakdown" data-hc-open="bill-breakdown" aria-label="View full cost breakdown">
   <span class="hc-mini-label"><span class="hc-mini-label-full">Estimated</span><span class="hc-mini-label-short">Est.</span></span>
   <span class="hc-mini-total"><strong data-hc-mini-total>${esc(formatUsdWhole(c.total_monthly_expected))}</strong> <span class="hc-mini-unit">/ month</span></span>
   <span class="hc-mini-range">range <span data-hc-mini-range>${esc(formatUsdRangeWhole(range.low, range.high))}</span></span>
-  <span class="hc-mini-cta" aria-hidden="true">Details ↓</span>
+  <span class="hc-mini-cta" aria-hidden="true">Breakdown ↓</span>
 </a>`;
 }
 

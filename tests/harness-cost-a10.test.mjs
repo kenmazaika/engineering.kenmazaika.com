@@ -55,7 +55,9 @@ describe('A10 M1 — compact live echo of the total below 1100px', () => {
 			const range = formatUsdRangeWhole(result.range_usd.low, result.range_usd.high);
 			assert.ok(html.includes(`data-hc-mini-total>${total}<`), `${query}: echo total equals the card total`);
 			assert.ok(html.includes(`data-hc-mini-range>${range}<`), `${query}: echo range equals the card range`);
-			assert.match(html, /href="#your-monthly-cost"/, 'echo links to the full result card');
+			assert.match(html, /href="#bill-breakdown"/, 'echo links to the full cost breakdown');
+			assert.match(html, /data-hc-open="bill-breakdown"/, 'the action opens the breakdown details');
+			assert.match(html, /Breakdown ↓/, 'the action is labelled for the breakdown');
 			assert.ok(!/\$\d+\.\d/.test(html), `${query}: echo is whole dollars only`);
 		}
 	});
@@ -86,7 +88,9 @@ describe('A10 M1 — compact live echo of the total below 1100px', () => {
 
 	it('CSS hides it by default, pins it only below 1100px, and never adds a sticky rule', () => {
 		assert.match(CSS, /\.hc-mini \{\s*\n\s*display: none;/);
-		assert.match(CSS, /@media \(max-width: 1099px\) \{\s*\n\s*\.hc-mini:not\(\[hidden\]\) \{[^}]*position: fixed;/);
+		assert.match(CSS, /@media \(max-width: 1099px\) \{[\s\S]*?\.hc-mini:not\(\[hidden\]\) \{[^}]*position: fixed;/);
+		assert.match(CSS, /body\.hc-mini-visible \{\s*\n\s*padding-bottom: 64px;/);
+		assert.match(CSS, /body\.hc-mini-visible \.hc-customize \{\s*\n\s*padding-bottom: 72px;/);
 		assert.doesNotMatch(CSS.slice(CSS.indexOf('.hc-mini {')), /position:\s*sticky/);
 		const stickyCount = (CSS.match(/position:\s*sticky/g) ?? []).length;
 		assert.equal(stickyCount, 1, 'the desktop aside stays the only sticky element');
@@ -107,7 +111,11 @@ describe('A10 M1 — compact live echo of the total below 1100px', () => {
 	it('the client shows it only when narrow, the estimator (or open Customize) is in view, and the real total is off screen', () => {
 		assert.match(PAGE_SOURCE, /window\.matchMedia\('\(max-width: 1099px\)'\)/);
 		assert.match(PAGE_SOURCE, /totalOnScreen = r\.height > 0 && r\.top >= 0 && r\.bottom <= window\.innerHeight/);
-		assert.match(PAGE_SOURCE, /show = !totalOnScreen && \(inView\(document\.getElementById\('build-your-setup'\)\) \|\| \(customize\?\.open === true && inView\(customize\)\)\)/);
+		assert.match(PAGE_SOURCE, /const breakdown = document\.getElementById\('bill-breakdown'\);/);
+		assert.match(PAGE_SOURCE, /breakdownOpenInView = breakdown\?\.open === true && inView\(breakdown\)/);
+		assert.match(PAGE_SOURCE, /const controls = scope\.querySelector\('\[data-hc-controls\]'\);/);
+		assert.match(PAGE_SOURCE, /controlsInView = !!controlsRect && controlsRect\.top < window\.innerHeight \* 0\.8/);
+		assert.match(PAGE_SOURCE, /show = !totalOnScreen && !breakdownOpenInView && \(controlsInView \|\| \(customize\?\.open === true && inView\(customize\)\)\);/);
 		assert.match(PAGE_SOURCE, /mini\.hidden = !show;/);
 		assert.match(PAGE_SOURCE, /window\.addEventListener\('scroll', scheduleMiniBar, \{ passive: true \}\)/);
 		assert.match(PAGE_SOURCE, /window\.addEventListener\('resize', scheduleMiniBar\)/);
@@ -116,7 +124,7 @@ describe('A10 M1 — compact live echo of the total below 1100px', () => {
 
 	it('built page carries the echo (hidden) and no horizontal overflow risk from it', { skip: built ? false : 'dist/ not built — run npm run build first' }, () => {
 		assert.match(builtHtml, /<div class="hc-mini" data-hc-mini hidden>/);
-		assert.match(builtHtml, /class="hc-mini-link" href="#your-monthly-cost"/);
+		assert.match(builtHtml, /class="hc-mini-link" href="#bill-breakdown" data-hc-open="bill-breakdown"/);
 		assert.match(builtHtml, /data-hc-mini-total>\$7</, 'SSR echo matches the $7 default');
 		assert.match(builtHtml, /data-hc-mini-range>\$4 – \$11</);
 	});
@@ -208,7 +216,8 @@ describe('A10 m3 — the first-screen basis line drops the token count', () => {
 		assert.ok(foot.length > 0);
 		assert.doesNotMatch(foot, /tokens/, 'no token wording in the answer foot');
 		assert.doesNotMatch(foot, /tokensLabel/);
-		assert.match(foot, /Based on 90 days of my OpenClaw and Hermes usage · \{spending\.ninetyDayTotalDisplay\} at/);
+		assert.doesNotMatch(foot, /spending\.ninetyDayTotalDisplay/, 'the answer foot does not repeat the measured total');
+		assert.match(foot, /Based on 90 days of my OpenClaw and Hermes usage · prices checked/);
 	});
 
 	it('the token count is still on the page, in the measured-spending card', () => {
@@ -217,13 +226,13 @@ describe('A10 m3 — the first-screen basis line drops the token count', () => {
 		assert.ok(state && result);
 	});
 
-	it('built page: no tokens in the answer foot, 15.1B still in the measured card', { skip: built ? false : 'dist/ not built — run npm run build first' }, () => {
+	it('built page: no tokens in the answer foot, measured spending copy stays visible', { skip: built ? false : 'dist/ not built — run npm run build first' }, () => {
 		const foot = builtHtml.slice(builtHtml.indexOf('class="hc-answer-foot"'), builtHtml.indexOf('class="hc-answer-foot"') + 500);
 		assert.ok(foot.length > 0);
 		assert.doesNotMatch(foot.replace(/<[^>]+>/g, ' '), /token/i);
-		const measured = builtHtml.slice(builtHtml.indexOf('hc-measured-card'), builtHtml.indexOf('hc-measured-card') + 900);
-		assert.match(measured, /15\.1B tokens/);
-		assert.match(measured, /MEASURED model spending/);
+		const measured = builtHtml.slice(builtHtml.indexOf('hc-measured"'), builtHtml.indexOf('hc-measured"') + 900);
+		assert.match(measured, /\$131 a month at the December 2026 run rate/);
+		assert.match(measured, /Measured model spending/);
 	});
 
 	it('the ledger token label is unchanged in the data layer', () => {

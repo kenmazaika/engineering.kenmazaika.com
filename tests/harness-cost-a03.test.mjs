@@ -431,8 +431,13 @@ describe('A03 · built page: answer in the first screen, three controls, live de
 		const answerText = noScript.slice(start, end).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 		assert.ok(answerText.includes('$6–$200 a month'));
 		assert.ok(answerText.includes('Premium models cost considerably more'));
-		assert.ok(answerText.includes('About $49 a month averaged over 90 days'));
+		// The $49 average now lives once in the personal introduction; the answer
+		// block carries the $131 December run rate and the measured qualifier.
 		assert.ok(answerText.includes('$131 a month at the December 2026 run rate (first 23 days).'));
+		assert.ok(!answerText.includes('About $49 a month averaged over 90 days'), 'answer does not repeat the intro average');
+		const intro = noScript.slice(noScript.indexOf('id="my-setup"'), noScript.indexOf('id="build-your-setup"')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+		assert.ok(intro.includes('averaged about $49 a month in API model costs'));
+		assert.ok(intro.includes('Try my setup'));
 		for (const phrase of [
 			'Measured model spending',
 			'reconstructed',

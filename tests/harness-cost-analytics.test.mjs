@@ -29,6 +29,7 @@ const ALLOWED_EVENTS = new Set([
   'harness_cost_compare_open',
   'harness_cost_copy_link',
   'harness_cost_advanced_change',
+  'harness_cost_my_setup',
 ]);
 
 describe('A1 · analytics events use ntflTrack with the tool tag and a closed vocabulary', () => {
@@ -94,10 +95,9 @@ describe('A1 · analytics events use ntflTrack with the tool tag and a closed vo
 });
 
 describe('A2 · outbound resource links carry data-resource + data-track-placement', () => {
-  it('Orbit CTA and the DeepSeek planner are tracked from the cost calculator placement', () => {
-    assert.match(page, /href="https:\/\/orbit\.notesfromtheloop\.com\/"[\s\S]{0,120}?data-resource="orbit"[\s\S]{0,80}?data-track-placement="cost_calculator"/);
-    assert.match(page, /href="\/tools\/deepseek-usage-windows\/"[\s\S]{0,160}?data-resource="deepseek_windows_planner"[\s\S]{0,80}?data-track-placement="cost_calculator"/);
-    assert.match(ui, /data-resource="deepseek_windows_planner"[\s\S]{0,80}?data-track-placement="cost_calculator"/);
+  it('the closing CTA and DeepSeek planner stay tracked from the cost calculator placement', () => {
+    assert.match(page, /href="\/start\/"[\s\S]{0,120}?data-track-placement="cost_calculator"/);
+    assert.match(ui, /href="\/tools\/deepseek-usage-windows\/"[\s\S]{0,160}?data-resource="deepseek_windows_planner"[\s\S]{0,80}?data-track-placement="cost_calculator"/);
   });
 
   it('the DeepSeek pricing source link is attributed and points at the shared pricing metadata', () => {
@@ -115,14 +115,16 @@ describe('A2 · outbound resource links carry data-resource + data-track-placeme
   });
 });
 
-describe('A3 · header Tools entry stays unchanged (unlisted calculator)', () => {
-  it('tools[] keeps the DeepSeek planner and does not list the AI harness calculator', () => {
-    const toolsBlock = header.slice(header.indexOf('const tools = ['), header.indexOf('const tools = [') + 800);
+describe('A3 · header Tools entry includes the calculator', () => {
+  it('tools[] keeps the DeepSeek planner and lists the Cost Calculator', () => {
+    const toolsBlock = header.slice(header.indexOf('const tools = ['), header.indexOf('const tools = [') + 900);
     assert.match(toolsBlock, /label: 'DeepSeek Pricing'/);
     assert.match(toolsBlock, /href: '\/tools\/deepseek-usage-windows\/'/);
     assert.match(toolsBlock, /active: pathname\.startsWith\('\/tools\/deepseek-usage-windows'\)/);
-    assert.doesNotMatch(toolsBlock, /AI Harness Cost|\/tools\/ai-harness-cost-calculator\//);
-    assert.ok(header.includes('aria-current'), 'DeepSeek active state still marked with aria-current');
+    assert.match(toolsBlock, /label: 'Cost Calculator'/);
+    assert.match(toolsBlock, /href: '\/tools\/ai-harness-cost-calculator\/'/);
+    assert.match(toolsBlock, /active: pathname\.startsWith\('\/tools\/ai-harness-cost-calculator'\)/);
+    assert.ok(header.includes('aria-current'), 'active states are marked with aria-current');
   });
 
   it('the DeepSeek calculator stylesheet is never imported by the harness bundle', () => {

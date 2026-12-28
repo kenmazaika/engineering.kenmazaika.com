@@ -120,7 +120,7 @@ For capable, heavy personal use, I would start with **$50 a month**: $20 for pla
 
 Then I would audit scheduled work as its own route. The danger is not that an agent occasionally uses a lot of tokens. My 1.75 billion-token month shows why that number alone can mislead. The danger is paying premium prices by habit or letting a job repeat after it has stopped advancing.
 
-The recurring number is credible because its boundaries are visible. **$50.93** bought the normal operating setup. **$84.07** bought an optional premium lane. The gap between them is not mystery spend. It is a routing decision I can make again next month—or decline.
+The recurring number is credible because its boundaries are visible. **$50.93** bought the normal operating setup. **$84.07** bought an optional premium lane. The gap between them is not mystery spend. It is a routing decision I can make again next month—or decline. To try a different mix of plan, model, and host, use the [AI harness cost calculator](/tools/ai-harness-cost-calculator/).
 
 ## FAQ
 

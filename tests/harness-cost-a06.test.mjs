@@ -302,7 +302,7 @@ describe('A06 · what-if guards', () => {
 	it('the block heading appears only when a card is rendered', () => {
 		const heavy = computedFor('?p=power_user&i=heavy');
 		const block = whatIfBlockHTML(heavy.state, heavy.result);
-		assert.match(block, /<h3 class="hc-sub-heading">Ways to lower this bill<\/h3>/);
+		assert.match(block, /<h3 class="hc-sub-heading">Explore other scenarios<\/h3>/);
 		assert.match(block, /data-hc-whatifs/);
 		assert.equal((block.match(/data-hc-whatif-card=/g) ?? []).length, 2);
 	});
@@ -324,6 +324,7 @@ describe('A06 · what-if guards', () => {
 describe('A06 · editorial hierarchy (built page)', { skip: built ? false : 'dist/ not built — run npm run build first' }, () => {
 	const ORDER = [
 		'the-answer',
+		'my-setup',
 		'build-your-setup',
 		'compare',
 		'customize',
@@ -334,13 +335,13 @@ describe('A06 · editorial hierarchy (built page)', { skip: built ? false : 'dis
 		'api-vs-subscription',
 		'forgotten-costs',
 		'suitability',
-		'limitations',
 		'reference',
 		'how-built',
+		'limitations',
 		'faq',
 	];
 
-	it('sections appear in the redesigned order: tool → usage examples → research → limitations → references/FAQ', () => {
+	it('sections appear in the redesigned order: intro → tool → usage examples → research → reference/method → FAQ', () => {
 		const positions = ORDER.map((id) => [id, html.indexOf(`id="${id}"`)]);
 		for (const [id, at] of positions) assert.ok(at > 0, `#${id} present`);
 		for (let i = 1; i < positions.length; i += 1) {
@@ -348,22 +349,20 @@ describe('A06 · editorial hierarchy (built page)', { skip: built ? false : 'dis
 		}
 	});
 
-	it('the real-world usage examples carry the measured card and the scoped measured paragraph', () => {
-		const card = measuredCardHTML();
-		assert.match(card, /My measured 90-day spend/);
-		assert.match(card, /\$146\.16 over 90 days for 15\.1B tokens — about \$49\/month on average, and about \$131\/month/);
-		assert.match(card, /Not a complete operating cost\./);
+	it('the personal introduction carries the measured average and the Try my setup action', () => {
+		const intro = visibleText;
 		for (const needle of [
-			'My measured 90-day spend',
-			'$146.16 over 90 days for 15.1B tokens — about $49/month on average, and about $131/month at the December 2026 run rate (first 23 days).',
-			'MEASURED model spending · reconstructed from local Hermes + OpenClaw ledgers at dated list prices (Hermes off-peak, OpenClaw per-call peak).',
-			'That range, $49 to $131 a month, is the honest shape of “what it costs”',
-			'they are not a complete operating cost',
+			'When I first started using AI agents, one of my biggest concerns was cost.',
+			'I’ve averaged about $49 a month in API model costs.',
+			'ChatGPT Plus ($20/month) through Codex',
+			'DeepSeek’s API',
+			'Try my setup',
+			'This calculator won’t predict your exact bill.',
 		]) {
-			assert.ok(visibleText.includes(needle), `usage examples contain ${needle}`);
+			assert.ok(intro.includes(needle), `personal intro contains ${needle}`);
 		}
-		// The unscoped measured paragraph is replaced (CD-7.7).
-		assert.ok(!visibleText.includes('Those numbers are small because the unit costs are small'));
+		assert.ok(visibleText.includes('$131 a month at the December 2026 run rate (first 23 days).'));
+		assert.ok(visibleText.includes('Measured model spending, reconstructed from my local Hermes and OpenClaw ledgers'));
 	});
 
 	it('preserves the substantive research content and the CD-8.3 sentence', () => {
@@ -397,11 +396,11 @@ describe('A06 · editorial hierarchy (built page)', { skip: built ? false : 'dis
 		assert.match(visibleText, /Not modelled/);
 	});
 
-	it('keeps SEO metadata, JSON-LD and the unlisted state intact', () => {
+	it('keeps SEO metadata and JSON-LD and publishes the calculator', () => {
 		assert.equal((html.match(/<h1[\s>]/g) ?? []).length, 1);
 		assert.equal(decodeEntities(html.match(/<title>([^<]+)<\/title>/)?.[1] ?? ''), 'AI Harness Cost Calculator: OpenClaw & Hermes');
 		assert.match(html, /rel="canonical" href="https:\/\/notesfromtheloop\.com\/tools\/ai-harness-cost-calculator\/"/);
-		assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
+		assert.doesNotMatch(html, /<meta name="robots" content="noindex/);
 		assert.match(html, /"@type":"WebApplication"/);
 		assert.match(html, /"@type":"FAQPage"/);
 		assert.equal(faqEntries().length, 6);
@@ -411,11 +410,11 @@ describe('A06 · editorial hierarchy (built page)', { skip: built ? false : 'dis
 			faq.mainEntity.map((q) => q.name),
 			faqEntries().map((e) => e.question),
 		);
-		// Unlisted: no links to the calculator, no new outbound article links.
-		assert.equal((html.match(/href="\/tools\/ai-harness-cost-calculator\/"/g) ?? []).length, 0);
+		// Published: the page is linked by the site navigation and listed in the sitemap.
+		assert.ok((html.match(/href="\/tools\/ai-harness-cost-calculator\/"/g) ?? []).length >= 1);
 		const sitemapPath = fileURLToPath(new URL('../dist/sitemap-0.xml', import.meta.url));
 		if (existsSync(sitemapPath)) {
-			assert.ok(!readFileSync(sitemapPath, 'utf8').includes('https://notesfromtheloop.com/tools/ai-harness-cost-calculator/'));
+			assert.ok(readFileSync(sitemapPath, 'utf8').includes('https://notesfromtheloop.com/tools/ai-harness-cost-calculator/'));
 		}
 	});
 

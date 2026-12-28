@@ -98,7 +98,8 @@ describe('built calculator page (static content)', { skip: built ? false : 'dist
 		for (const heading of headings) {
 			assert.ok(visibleText.includes(heading), `missing section: ${heading}`);
 		}
-		assert.ok(visibleText.includes('$146.16'));
+		assert.ok(visibleText.includes('$131'));
+		assert.ok(visibleText.includes('$49'));
 		assert.ok(visibleText.includes('$7.59'));
 		assert.ok(visibleText.includes('$7.08'));
 		assert.ok(visibleText.includes('$5.24'));
@@ -134,11 +135,11 @@ describe('built calculator page (static content)', { skip: built ? false : 'dist
 		);
 	});
 
-	it('stays out of the nav surfaces and keeps the DeepSeek links', () => {
+	it('is promoted in the nav surfaces and keeps the DeepSeek links', () => {
 		const newLinks = (html.match(/href="\/tools\/ai-harness-cost-calculator\/"/g) ?? []).length;
 		const deepseekLinks = (html.match(/href="\/tools\/deepseek-usage-windows\/"/g) ?? []).length;
-		assert.equal(newLinks, 0, 'unlisted release: no links to the calculator in the rendered page chrome');
-		assert.ok(deepseekLinks >= 4, `DeepSeek nav links intact, got ${deepseekLinks}`);
+		assert.ok(newLinks >= 1, 'published release: nav links the calculator');
+		assert.ok(deepseekLinks >= 2, `DeepSeek links intact, got ${deepseekLinks}`);
 		assert.ok(!/href="\/tools\/"/.test(html), 'no link to a /tools/ index');
 	});
 
@@ -193,12 +194,12 @@ describe('built calculator page (static content)', { skip: built ? false : 'dist
 		assert.doesNotMatch(visibleText, /\bundefined\b/);
 	});
 
-	it('is excluded from the sitemap and marked noindex (unlisted release)', () => {
+	it('is indexable and included in the sitemap (published release)', () => {
 		const sitemapPath = fileURLToPath(new URL('../dist/sitemap-0.xml', import.meta.url));
 		if (existsSync(sitemapPath)) {
 			const sitemap = readFileSync(sitemapPath, 'utf8');
-			assert.ok(!sitemap.includes('https://notesfromtheloop.com/tools/ai-harness-cost-calculator/'));
+			assert.ok(sitemap.includes('https://notesfromtheloop.com/tools/ai-harness-cost-calculator/'));
 		}
-		assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
+		assert.doesNotMatch(html, /<meta name="robots" content="noindex/);
 	});
 });

@@ -112,9 +112,9 @@ describe('accessibility — phone tap targets fixed in A08', () => {
 /* 3 · Built page: unlisted posture and preserved SEO                         */
 /* ========================================================================== */
 
-describe('built page — unlisted release and SEO preserved', () => {
-	it('page is built, noindex/nofollow, canonical and self-canonical only', { skip: !built }, () => {
-		assert.match(html, /<meta name="robots" content="noindex, nofollow"/);
+describe('built page — published release and SEO preserved', () => {
+	it('page is built, indexable, canonical and self-canonical only', { skip: !built }, () => {
+		assert.doesNotMatch(html, /<meta name="robots" content="noindex/);
 		assert.match(html, new RegExp(`<link rel="canonical" href="https://notesfromtheloop\\.com${TOOL_PATH}"`));
 		assert.match(html, /<title>AI Harness Cost Calculator: OpenClaw &amp; Hermes<\/title>/);
 	});
@@ -126,12 +126,12 @@ describe('built page — unlisted release and SEO preserved', () => {
 		assert.match(joined, /"@type":"FAQPage"/);
 	});
 
-	it('stays unlisted: HIDDEN_PATHS entry, absent from sitemap, no links back', { skip: !built }, () => {
-		assert.match(CONSTS, /HIDDEN_PATHS[\s\S]{0,400}?'\/tools\/ai-harness-cost-calculator\/'/, 'HIDDEN_PATHS keeps the tool path');
-		assert.ok(!sitemap.includes(TOOL_PATH), 'sitemap must not list the tool');
+	it('is published: absent from HIDDEN_PATHS, listed in the sitemap, linked from the nav', { skip: !built }, () => {
+		assert.doesNotMatch(CONSTS, /HIDDEN_PATHS[\s\S]{0,400}?'\/tools\/ai-harness-cost-calculator\/'/, 'HIDDEN_PATHS no longer hides the tool');
+		assert.ok(sitemap.includes(TOOL_PATH), 'sitemap lists the tool');
 		const anchors = [...html.matchAll(/<a[^>]+href="([^"]*)"/g)].map((m) => m[1]);
 		const back = anchors.filter((href) => href.includes('ai-harness-cost-calculator'));
-		assert.deepEqual(back, [], 'no anchor on the page links back to the tool URL');
+		assert.ok(back.length >= 1, 'site nav links to the tool');
 	});
 
 	it('hero picture is still rendered with fetchpriority and a lobster description', { skip: !built }, () => {
@@ -153,10 +153,12 @@ describe('built page — redesigned structure preserved', () => {
 		const answer = /<section[^>]*id="the-answer"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
 		assert.ok(answer, 'the-answer section exists');
 		assert.match(answer, /\$6\s*[–-]\s*\$200/);
-		assert.match(answer, /\$49/);
 		assert.match(answer, /\$131/);
 		assert.match(answer, /measured/i);
 		assert.ok(!/methodology/i.test(answer), 'answer does not lead with methodology');
+		const intro = /<section[^>]*id="my-setup"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
+		assert.match(intro, /\$49/);
+		assert.match(intro, /Try my setup/);
 	});
 
 	it('primary estimator has exactly three control groups and no harness question', { skip: !built }, () => {

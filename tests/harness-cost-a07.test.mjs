@@ -346,7 +346,7 @@ describe('A07 · 4 · subscription coverage is explained once, not repeatedly (A
 		if (!built) return;
 		const apiVs = sectionBetween(html, 'id="api-vs-subscription"', 'id="forgotten-costs"');
 		assert.match(toText(apiVs), /subscription is an access route, not a discount/i);
-		const faq = sectionBetween(html, 'id="faq"', 'id="hc-orbit-heading"');
+		const faq = sectionBetween(html, 'id="faq"', 'id="hc-closing-heading"');
 		assert.match(toText(faq), /plan doesn’t cover unattended work/i);
 	});
 });
@@ -502,7 +502,7 @@ describe('A07 · 8 · harness selection is gone from the primary estimator and c
 	it('both names stay in the title and #why-bills-differ still explains they cost the same per token', () => {
 		if (built) assert.match(html, /<h1>AI harness cost calculator: OpenClaw &amp; Hermes<\/h1>/);
 		const why = sectionBetween(PAGE_SOURCE, 'id="why-bills-differ"', 'id="autonomous-work"');
-		assert.match(why, /OpenClaw and Hermes cost the same\s+per token through the same routes/);
+		assert.match(why, /OpenClaw and Hermes cost the same\s+per token\s+through the same routes/);
 	});
 });
 
