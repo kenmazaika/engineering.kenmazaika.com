@@ -354,14 +354,14 @@ describe('A06 · editorial hierarchy (built page)', { skip: built ? false : 'dis
 		for (const needle of [
 			'Using DeepSeek, you can run OpenClaw or Hermes for roughly $6–$200 a month',
 			'depending on your workload. Heavy agent workloads on premium APIs can cost thousands.',
-			'Heavy agent workloads on premium APIs can cost thousands.',
-			'When I started, I was worried about runaway API bills.',
-			'ChatGPT Plus ($20/month)',
-			'DeepSeek',
-			'My API costs averaged $49/month over 90 days, before subscriptions and hosting.',
+			'When I started using AI agents, I was worried about runaway API bills.',
+			'From what I’ve seen, many OpenClaw and Hermes power users have converged on a similar setup',
+			'$20/month ChatGPT Plus subscription',
+			'That’s roughly how I run my agents today.',
+			'My API costs averaged $49/month over 90 days, excluding subscriptions and hosting.',
 			'Try my setup',
-			'Why I use both models',
-			'This calculator won’t predict your exact bill.',
+			'Why this setup works',
+			'Use the calculator to explore what different configurations might cost for your own workload.',
 		]) {
 			assert.ok(intro.includes(needle), `editorial lead contains ${needle}`);
 		}

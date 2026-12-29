@@ -158,7 +158,7 @@ describe('built page — redesigned structure preserved', () => {
 		assert.ok(!/methodology/i.test(answer), 'answer does not lead with methodology');
 		const intro = html.slice(html.indexOf('id="my-setup"'), html.indexOf('id="build-your-setup"'));
 		assert.match(intro, /Try my setup/);
-		assert.match(intro, /Why I use both models/);
+		assert.match(intro, /Why this setup works/);
 		const method = html.slice(html.indexOf('id="how-built"'), html.indexOf('id="faq"'));
 		assert.match(method, /\$131 a month/);
 		assert.match(method, /reconstructed from my local OpenClaw and Hermes ledgers/);

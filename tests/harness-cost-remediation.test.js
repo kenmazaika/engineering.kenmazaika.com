@@ -425,7 +425,7 @@ describe('M10 minors — plan labels, holiday note, restore notice, copy spacing
 		// live in the method section while the supporting card keeps the token detail.
 		const card = measuredCardHTML();
 		assert.match(card, /for 15\.1B tokens — about \$49\/month on average, and about \$131\/month at the December 2026 run rate/);
-		assert.match(PAGE_SOURCE, /My API costs averaged\{' '\}\s*\n\s*<strong>\$49\/month<\/strong> over 90 days, before subscriptions and hosting\./);
+		assert.match(PAGE_SOURCE, /My API costs averaged <strong>\$49\/month<\/strong> over 90\s*\n\s*days, excluding subscriptions and hosting\./);
 		assert.match(PAGE_SOURCE, /API model spending was\s*\n\s*\$131 a month\./);
 		assert.match(PAGE_SOURCE, /data-hc-my-setup/);
 	});
