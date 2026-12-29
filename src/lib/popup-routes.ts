@@ -23,6 +23,7 @@ export const POPUP_ROUTES: Record<string, PopupCampaign> = {
 	'meta-prompting-let-ai-write-your-prompt': 'start',
 	'discord-vs-telegram-agentic-work': 'start',
 	'setting-up-voice-channels-with-openclaw-and-discord': 'start',
+	'grokbot-early-take': 'start',
 
 	// Obsidian / advanced operating system
 	'inspect-harness': 'obsidian',
