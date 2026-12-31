@@ -22,6 +22,7 @@ export const POPUP_ROUTES: Record<string, PopupCampaign> = {
 	'hermes-workflow-six-bots-one-media-company': 'start',
 	'meta-prompting-let-ai-write-your-prompt': 'start',
 	'discord-vs-telegram-agentic-work': 'start',
+	'discord-vs-telegram-vs-matrix': 'start',
 	'setting-up-voice-channels-with-openclaw-and-discord': 'start',
 	'grokbot-early-take': 'start',
 

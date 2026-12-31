@@ -15,6 +15,8 @@ related:
     url: "/blog/setting-up-voice-channels-with-openclaw-and-discord/"
 ---
 
+*Update: I've since moved my agents to Matrix. Here's what changed: [Discord vs. Telegram vs. Matrix: How I Run OpenClaw and Hermes From My Phone](/blog/discord-vs-telegram-vs-matrix/).*
+
 I've set up my agent home three times: twice on Discord, once on Telegram. Discord is where it ended up. Not because it's easier. It isn't.
 
 The setup advice everyone repeats is "use Telegram, it's the easiest" — and it is. BotFather hands you a token in five minutes and you're talking to an agent. Discord wants a developer portal, a bot application, privileged intents, an OAuth invite, and a server you control. Telegram wins setup by a mile, and that advice is still wrong for agentic work. Here's what actually happened across three setups, and the one thing Telegram still does that Discord can't.
